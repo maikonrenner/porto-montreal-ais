@@ -1,0 +1,3 @@
+Narração da abertura, gerada com o Kokoro (modelo aberto, Apache 2.0) no Mac, voz feminina francesa ff_siwis
+(conjunto SIWIS, CC BY 4.0) e inglesa af_heart. l1–l3: frases fixas; sN: "N navires sur le fleuve…" (0–80);
+tN: "Il fait N degrés à Montréal." (−40 a 40). texts.json tem o texto de cada arquivo.

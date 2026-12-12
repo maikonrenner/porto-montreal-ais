@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Baixar Saint-Constant</title>
+<style>
+  :root { --bg:#f4f6f7; --ink:#14232c; --muted:#5a6b75; --accent:#2a7763; --line:#d5dde1; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#0e171d; --ink:#e3edf2; --muted:#93a8b5; --accent:#5cc2a6; --line:#26343d; } }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif; }
+  main { max-width:560px; margin:0 auto; padding:40px 16px; }
+  h1 { font-size:22px; margin:0 0 8px; }
+  p { color:var(--muted); margin:0 0 20px; }
+  button { font:inherit; font-weight:600; padding:12px 20px; border-radius:10px; border:0; background:var(--accent); color:#fff; cursor:pointer; }
+  button:disabled { opacity:.6; cursor:default; }
+  #status { margin-top:18px; padding:12px 14px; border:1px solid var(--line); border-radius:10px; min-height:24px; white-space:pre-wrap; }
+  ol { color:var(--muted); padding-left:20px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Saint-Constant (OpenStreetMap)</h1>
+  <p>Baixa as ruas, a Autoroute 30, os prédios, os trilhos e a estação de trem, os rios, os parques e os lugares conhecidos de Saint-Constant, dentro do limite do município, e salva o arquivo <b>saint-constant.json</b>. Leva de 30 segundos a 3 minutos.</p>
+  <button id="go">Baixar o arquivo</button>
+  <div id="status">Pronto.</div>
+  <ol>
+    <li>Clique em "Baixar o arquivo" e espere.</li>
+    <li>Quando terminar, o navegador salva <b>saint-constant.json</b> (alguns MB) na pasta Downloads.</li>
+    <li>Anexe o <b>saint-constant.json</b> na conversa com o Claude (não esta página).</li>
+  </ol>
+</main>
+<script>
+const QUERY = `[out:json][timeout:240];
+area["boundary"="administrative"]["name"="Saint-Constant"]["admin_level"="8"]->.a;
+(
+  relation["boundary"="administrative"]["name"="Saint-Constant"]["admin_level"="8"];
+  way["highway"](area.a);
+  way["railway"](area.a);
+  node["railway"~"station|halt"](area.a);
+  way["building"](area.a);
+  way["landuse"](area.a);
+  way["leisure"](area.a);
+  way["natural"](area.a);
+  way["waterway"](area.a);
+  way["amenity"](area.a);
+  node["amenity"~"school|place_of_worship|hospital|townhall|library|fire_station|police"](area.a);
+  way["tourism"](area.a);
+  node["tourism"](area.a);
+);
+out geom;`;
+const SERVERS = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter', 'https://overpass.private.coffee/api/interpreter', 'https://maps.mail.ru/osm/tools/overpass/api/interpreter'];
+const btn = document.getElementById('go'), st = document.getElementById('status');
+btn.onclick = async () => {
+  btn.disabled = true;
+  for (const url of SERVERS) {
+    st.textContent = 'Baixando de ' + new URL(url).host + '…';
+    const t0 = Date.now(), tick = setInterval(() => { st.textContent = 'Baixando de ' + new URL(url).host + '… ' + Math.round((Date.now() - t0) / 1000) + ' s'; }, 1000);
+    try {
+      const res = await fetch(url, { method: 'POST', body: 'data=' + encodeURIComponent(QUERY), headers: { 'Content-Type': 'application/x-www-form-urlencoded' } });
+      clearInterval(tick);
+      if (!res.ok) { st.textContent = new URL(url).host + ' respondeu ' + res.status + '. Tentando outro servidor…'; continue; }
+      const blob = await res.blob();
+      const text = await blob.slice(0, 200).text();
+      if (!text.trim().startsWith('{')) { st.textContent = 'Resposta inesperada. Tentando outro servidor…'; continue; }
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'saint-constant.json'; document.body.appendChild(a); a.click(); a.remove();
+      st.textContent = 'Pronto: saint-constant.json (' + (blob.size / 1048576).toFixed(1) + ' MB) na pasta Downloads. Anexe esse arquivo na conversa.';
+      btn.disabled = false; return;
+    } catch (e) { clearInterval(tick); st.textContent = 'Falhou em ' + new URL(url).host + ' (' + e.message + '). Tentando outro servidor…'; }
+  }
+  st.textContent = 'Nenhum servidor respondeu agora. Espere um minuto e clique de novo.';
+  btn.disabled = false;
+};
+</script>
+</body>
+</html>

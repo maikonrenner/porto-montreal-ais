@@ -1,0 +1,511 @@
+<title>Terminal Viau en miniature</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="Le terminal Viau, au Port de Montréal, en maquette 3D vivante : heure et soleil réels, météo en direct, portiques, parc, guérite et train en activité.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800;900&family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.webgpu.js",
+  "three/webgpu": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.webgpu.js",
+  "three/tsl": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.tsl.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"
+} }
+</script>
+<style>
+/* Maquete em tela cheia com a interface por cima, no tom de sinalização de porto:
+   letreiro industrial condensado, laranja de colete refletivo, azul de planta técnica. */
+:root {
+  --sky-top: #4d8fe0; --sky-bot: #cde4f6;
+  --fg: #f5f7f8; --muted: rgba(245, 247, 248, 0.74); --faint: rgba(245, 247, 248, 0.5);
+  --chip: rgba(10, 17, 24, 0.74); --chip-hi: rgba(22, 32, 42, 0.92); --line: rgba(255, 255, 255, 0.16);
+  --accent: #ff6a1a; --accent-ink: #1d0c02; --live: #3ddc84; --sim: #ffd23f;
+  --paper: #0c1a29; --ink-plan: #9fd8ff;
+  --f-display: "Big Shoulders Display", "Arial Narrow", "Roboto Condensed", sans-serif;
+  --f-body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --f-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  color-scheme: dark;
+}
+html, body { height: 100%; }
+body { margin: 0; background: linear-gradient(180deg, var(--sky-top), var(--sky-bot)); color: var(--fg); font-family: var(--f-body); overflow: hidden; -webkit-font-smoothing: antialiased; }
+#app { position: fixed; inset: 0; overflow: hidden; }
+#scene { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; outline: none; }
+#scrim { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(270deg, rgba(5, 11, 17, 0.82) 0%, rgba(5, 11, 17, 0.55) 30%, rgba(5, 11, 17, 0) 58%); opacity: 0; transition: opacity 0.6s ease; }
+#app.inside #scrim { opacity: 1; }
+button { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.top { position: absolute; top: 0; left: 0; right: 0; display: flex; justify-content: space-between; align-items: flex-start; gap: 16px;
+  padding: max(18px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) 0 max(16px, env(safe-area-inset-left, 0px)); pointer-events: none; }
+.brand { max-width: 620px; min-width: 0; flex: 1 1 auto; text-shadow: 0 2px 18px rgba(0, 0, 0, 0.45); }
+.top .chip { flex: 0 0 auto; }
+.eyebrow { margin: 0 0 4px; font: 600 12px/1.2 var(--f-mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
+h1 { margin: 0; font: 900 clamp(40px, 5.8vw, 78px)/0.86 var(--f-display); letter-spacing: -0.01em; text-transform: uppercase; text-wrap: balance; }
+.lead { margin: 10px 0 0; font: 500 14px/1.45 var(--f-mono); color: var(--muted); max-width: 46ch; }
+#app.inside .lead { opacity: 0; } .lead { transition: opacity 0.4s; }
+.chip { pointer-events: auto; display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--chip);
+  color: var(--fg); font: 600 12px/1 var(--f-mono); letter-spacing: 0.1em; text-transform: uppercase; cursor: pointer; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); white-space: nowrap; }
+.chip:hover { background: var(--chip-hi); }
+.chip.on { background: var(--fg); color: #0b1218; border-color: transparent; }
+.chip.icon { width: 34px; padding: 0; justify-content: center; }
+
+#pins { position: absolute; inset: 0; pointer-events: none; }
+.pin { position: absolute; left: 0; top: 0; transform: translate(-50%, -100%); pointer-events: auto; display: flex; flex-direction: column; align-items: center; gap: 0; cursor: pointer; background: none; border: 0; padding: 0; transition: opacity 0.35s; }
+.pin .tag { display: inline-flex; align-items: center; gap: 7px; height: 26px; padding: 0 10px 0 6px; border-radius: 999px; background: var(--chip); border: 1px solid var(--line); font: 600 11px/1 var(--f-mono); letter-spacing: 0.12em; text-transform: uppercase; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+.pin .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 3px rgba(255, 106, 26, 0.28); }
+.pin .stem { width: 1px; height: 18px; background: linear-gradient(var(--line), rgba(255, 255, 255, 0)); }
+.pin:hover .tag, .pin:focus-visible .tag { background: var(--fg); color: #0b1218; }
+#app.inside .pin, #app.following .pin { opacity: 0; pointer-events: none; }
+.pin[data-hidden="1"] { opacity: 0; pointer-events: none; }
+
+#panel { position: absolute; top: clamp(150px, 24vh, 210px); right: max(16px, env(safe-area-inset-right, 0px)); width: min(400px, 40vw); max-height: calc(100% - 260px); overflow: auto; padding-right: 4px;
+  text-shadow: 0 1px 12px rgba(0, 0, 0, 0.4); scrollbar-width: thin; }
+#panel .kicker { margin: 0 0 8px; font: 600 11px/1 var(--f-mono); letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted); }
+#panel h2 { margin: 0 0 14px; font: 800 clamp(40px, 4.6vw, 60px)/0.9 var(--f-display); text-transform: uppercase; text-wrap: balance; }
+#panel .body { margin: 0 0 18px; font: 400 15px/1.55 var(--f-body); color: var(--muted); max-width: 46ch; }
+.cta { display: inline-flex; align-items: center; height: 40px; padding: 0 18px; border-radius: 999px; border: 0; background: var(--accent); color: var(--accent-ink); font: 600 14px/1 var(--f-body); cursor: pointer; text-shadow: none; }
+.cta:hover { filter: brightness(1.08); }
+.cta.on { background: var(--fg); }
+#panel dl { margin: 22px 0 0; display: grid; grid-template-columns: 1fr auto; gap: 0; font: 500 13px/1.3 var(--f-mono); }
+#panel dt, #panel dd { padding: 9px 0; border-top: 1px solid var(--line); margin: 0; }
+#panel dt { color: var(--muted); min-width: 0; }
+#panel dd { text-align: right; font-variant-numeric: tabular-nums; color: var(--fg); }
+.badge { display: inline-block; margin-left: 8px; padding: 2px 6px; border-radius: 4px; font: 600 9.5px/1.3 var(--f-mono); letter-spacing: 0.08em; text-transform: uppercase; vertical-align: 1px; border: 1px solid currentColor; }
+.badge.live { color: var(--live); } .badge.sim { color: var(--sim); } .badge.other { color: var(--faint); }
+#panel .hint { margin: 18px 0 0; font: 500 11.5px/1.4 var(--f-mono); color: var(--faint); }
+
+.bar { position: absolute; left: 0; right: 0; bottom: 0; display: flex; justify-content: space-between; align-items: flex-end; gap: 10px 16px; flex-wrap: wrap;
+  padding: 36px max(16px, env(safe-area-inset-right, 0px)) max(14px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); pointer-events: none;
+  background: linear-gradient(0deg, rgba(5, 11, 17, 0.78) 0%, rgba(5, 11, 17, 0.5) 55%, rgba(5, 11, 17, 0) 100%); }
+.info { display: flex; flex-direction: column; gap: 8px; min-width: 0; flex: 1 1 320px; }
+.where { display: flex; gap: 6px 14px; align-items: baseline; font: 600 12px/1.2 var(--f-mono); letter-spacing: 0.12em; text-transform: uppercase; text-shadow: 0 1px 8px rgba(0, 0, 0, 0.5); flex-wrap: wrap; }
+.where .muted { color: var(--muted); font-variant-numeric: tabular-nums; }
+.where .tt { font-variant-numeric: tabular-nums; display: inline-flex; align-items: center; gap: 6px; }
+.where .tt::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--live); box-shadow: 0 0 0 3px rgba(61, 220, 132, 0.22); }
+.where .tt[data-lvl="slow"]::before { background: #ffb020; box-shadow: 0 0 0 3px rgba(255, 176, 32, 0.25); }
+.where .tt[data-lvl="jam"]::before { background: #ff453a; box-shadow: 0 0 0 3px rgba(255, 69, 58, 0.25); }
+.alertbar { pointer-events: auto; align-self: flex-start; display: inline-flex; align-items: center; gap: 9px; max-width: 100%; min-height: 32px; padding: 5px 14px 5px 6px; border-radius: 999px; cursor: pointer;
+  border: 1px solid rgba(255, 204, 0, 0.55); background: rgba(40, 30, 4, 0.82); color: #ffe9a3; font: 600 12px/1.25 var(--f-mono); letter-spacing: 0.04em; text-align: left; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+.alertbar .ic { flex: 0 0 auto; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: #ffcc00; color: #1a1300; font: 800 14px/1 var(--f-body); }
+.alertbar .t { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.alertbar[data-sev="high"] { border-color: rgba(255, 69, 58, 0.7); background: rgba(48, 8, 6, 0.85); color: #ffd2cc; }
+.alertbar[data-sev="high"] .ic { background: #ff453a; color: #fff; animation: alertpulse 1.4s ease-in-out infinite; }
+.alertbar:hover { filter: brightness(1.15); }
+@keyframes alertpulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(255, 69, 58, 0.6); } 50% { box-shadow: 0 0 0 7px rgba(255, 69, 58, 0); } }
+@media (prefers-reduced-motion: reduce) { .alertbar .ic { animation: none !important; } }
+.ctrl { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; justify-content: flex-end; pointer-events: auto; padding: 5px; border-radius: 999px; background: rgba(10, 17, 24, 0.62); border: 1px solid var(--line); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+.ctrl .chip, .ctrl .seg { background: rgba(255, 255, 255, 0.06); border-color: transparent; backdrop-filter: none; -webkit-backdrop-filter: none; }
+.ctrl .chip:hover { background: rgba(255, 255, 255, 0.14); }
+.ctrl .chip.on { background: var(--fg); color: #0b1218; }
+.seg { display: inline-flex; height: 34px; border-radius: 999px; border: 1px solid var(--line); background: var(--chip); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); overflow: hidden; }
+.seg button { border: 0; background: none; min-width: 34px; padding: 0 10px; font: 600 12px/1 var(--f-mono); letter-spacing: 0.08em; cursor: pointer; color: var(--muted); }
+.seg button:hover { color: var(--fg); }
+.seg button svg { display: block; margin: 0 auto; }
+/* botão do início, entre as setas: maior e sempre claro, para ser achado de primeira */
+.seg button.home { min-width: 44px; color: var(--fg); }
+.seg button[aria-pressed="true"] { color: #0b1218; background: var(--fg); border-radius: 999px; }
+/* simulação ou tempo real: o seletor fica no topo, junto dos outros botões */
+.seg.mode { pointer-events: auto; padding: 2px; }
+.seg.mode button { display: inline-flex; align-items: center; gap: 7px; padding: 0 13px; text-transform: uppercase; }
+:root { --ph-arrive: #5aa9ff; --ph-discharge: #ff6a1a; --ph-load: #3ddc84; --ph-depart: #b7c2cc; }
+/* linha do tempo da simulação: faixa logo acima da barra de comandos, com a hora, a fase e a próxima etapa, as 24 h
+   com dia e noite pela altura do sol, as duas escalas com o nome de cada fase escrito dentro, e a velocidade */
+/* mesma largura e alinhamento do cartão de controles (medidos em ui.js), vidro mais transparente e mais desfocado */
+#simline { position: absolute; right: var(--ctrl-r, 16px); width: var(--ctrl-w, 420px); bottom: var(--ctrl-b, calc(var(--bar-h, 64px) + 8px)); box-sizing: border-box;
+  padding: 10px 12px 9px; border-radius: 18px; background: rgba(10, 16, 24, 0.38); border: 1px solid rgba(255, 255, 255, 0.1);
+  backdrop-filter: blur(22px) saturate(1.3); -webkit-backdrop-filter: blur(22px) saturate(1.3); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25); }
+.sl-head { display: flex; align-items: center; gap: 10px; margin-bottom: 2px; font: 600 12px/1.2 var(--f-mono); letter-spacing: 0.06em; text-transform: uppercase; }
+.sl-head b { font: 600 20px/1 var(--f-mono); letter-spacing: 0.02em; font-variant-numeric: tabular-nums; color: var(--fg); }
+#slPhase { display: inline-flex; align-items: center; gap: 8px; color: var(--fg); }
+#slPhase i { width: 10px; height: 10px; border-radius: 3px; background: var(--c, var(--muted)); }
+.sl-next { margin: 0 0 8px; color: var(--muted); font: 500 12px/1.3 var(--f-body); }
+.sl-speed { margin-left: auto; height: 28px; pointer-events: auto; background: rgba(255, 255, 255, 0.08); border-color: transparent; }
+.sl-speed button { min-width: 38px; font-size: 12px; }
+.sl-track { position: relative; height: 24px; border-radius: 7px; overflow: hidden; background: #0d1522; }
+.sl-sky { position: absolute; inset: 0; opacity: 0.9; }
+.sl-calls { position: absolute; left: 0; right: 0; top: 6px; bottom: 6px; }
+.sl-sun { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: #ffcf8a; opacity: 0.9; }
+.sl-calls i { position: absolute; top: 0; bottom: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; background: var(--c); color: #0b1218;
+  font: 700 10px/1 var(--f-mono); letter-spacing: 0.06em; text-transform: uppercase; font-style: normal; white-space: nowrap; border-right: 1px solid rgba(11, 18, 24, 0.45); }
+.sl-calls i.first { border-radius: 5px 0 0 5px; } .sl-calls i.last { border-radius: 0 5px 5px 0; border-right: 0; }
+.sl-calls i.past { filter: saturate(0.35) brightness(0.75); }
+.sl-now { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: #fff; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35), 0 0 10px rgba(255, 255, 255, 0.5); }
+.sl-hours { position: relative; height: 16px; margin-top: 5px; font: 500 10px/1 var(--f-mono); color: var(--muted); font-variant-numeric: tabular-nums; }
+.sl-hours span { position: absolute; top: 2px; transform: translateX(-50%); }
+.sl-hours span:first-child { transform: none; } .sl-hours span.end { transform: translateX(-100%); }
+.sl-hours { height: 13px; margin-top: 4px; }
+.sl-legend { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 4px; font: 500 11px/1.3 var(--f-body); color: var(--muted); }
+.sl-legend span { display: inline-flex; align-items: center; gap: 5px; }
+.sl-legend i { width: 9px; height: 9px; border-radius: 2px; background: var(--c); }
+.sl-legend .sun i { width: 2px; height: 11px; border-radius: 0; }
+#app.intro #simline, #app.capture #simline { display: none !important; }
+@media (max-width: 760px) {
+  #app.inside #simline { display: none; }
+  #simline { padding: 8px 10px 7px; bottom: calc(var(--bar-h, 64px) + 8px); } .sl-head b { font-size: 17px; } .sl-next { margin-bottom: 6px; }
+  /* celular: os botões do topo numa linha própria, acima do título (sem espremer o nome do terminal) */
+  .top { flex-wrap: wrap; gap: 10px; } .brand { flex: 1 1 100%; max-width: none; } .topbtns { order: -1; flex: 1 1 100%; justify-content: space-between; }
+  .seg.mode button { padding: 0 11px; }
+
+}
+#mIntro { position: fixed; inset: 0; z-index: 90; background: #02060b; transition: opacity 0.8s ease; }
+#mIntro video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #02060b; }
+#mIntro.out { opacity: 0; pointer-events: none; }
+#mIntro .m-btn, #mIntro .m-skip { position: absolute; bottom: max(20px, env(safe-area-inset-bottom, 0px)); height: 40px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(10, 16, 24, 0.55); color: #f5f7f8; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+#mIntro .m-btn { left: 16px; width: 40px; display: grid; place-items: center; }
+#mIntro .m-skip { right: 16px; padding: 0 16px; font: 600 12px/1 var(--f-mono); letter-spacing: 0.1em; text-transform: uppercase; }
+#mIntro .m-btn[aria-pressed="false"] .m-waves, #mIntro .m-btn[aria-pressed="true"] .m-x { display: none; }
+/* balão de mensagem: botão redondo no canto inferior esquerdo, acima da barra (e da linha do tempo, no celular) */
+#chatBtn { position: absolute; left: max(16px, env(safe-area-inset-left, 0px)); bottom: var(--panel-b, calc(var(--bar-h, 90px) + 16px)); z-index: 7;
+  width: 50px; height: 50px; border-radius: 50%; display: grid; place-items: center; cursor: pointer; color: #0b1218; background: var(--fg);
+  border: 0; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35); transition: transform 0.2s ease; }
+#chatBtn:hover { transform: translateY(-2px); }
+#chatBtn[aria-expanded="true"] { background: var(--accent); color: #fff; }
+#chatCard { position: absolute; left: max(16px, env(safe-area-inset-left, 0px)); bottom: calc(var(--panel-b, calc(var(--bar-h, 90px) + 16px)) + 62px); z-index: 7;
+  width: min(360px, calc(100% - 32px)); max-height: calc(100% - 140px); overflow: auto; padding: 18px 18px 16px; border-radius: 18px;
+  background: rgba(10, 16, 24, 0.82); border: 1px solid rgba(255, 255, 255, 0.12); backdrop-filter: blur(20px) saturate(1.2); -webkit-backdrop-filter: blur(20px) saturate(1.2);
+  box-shadow: 0 16px 44px rgba(0, 0, 0, 0.4); }
+#chatCard h2 { margin: 0 28px 6px 0; font: 800 30px/0.95 var(--f-display); text-transform: uppercase; }
+#chatCard > p { margin: 0 0 14px; font: 400 14px/1.45 var(--f-body); color: var(--muted); }
+#chatClose { position: absolute; top: 12px; right: 12px; width: 30px; height: 30px; border-radius: 50%; border: 0; background: rgba(255, 255, 255, 0.08); color: var(--fg); cursor: pointer; display: grid; place-items: center; }
+#chatForm label { display: block; margin: 10px 0 5px; font: 500 12px/1.3 var(--f-body); color: var(--muted); }
+#chatForm textarea, #chatForm input { width: 100%; box-sizing: border-box; padding: 10px 12px; border-radius: 10px; border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.06); color: var(--fg); font: 400 15px/1.4 var(--f-body); resize: vertical; }
+#chatForm textarea:focus, #chatForm input:focus { outline: none; border-color: var(--accent); background: rgba(255, 255, 255, 0.09); }
+#chatForm .hp { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+#chatErr { margin: 8px 0 0; min-height: 0; font: 500 13px/1.35 var(--f-body); color: #ff9b7a; }
+#chatErr:empty { display: none; }
+.chat-foot { display: flex; align-items: center; gap: 12px; margin-top: 14px; }
+.chat-foot small { flex: 1; font: 400 11.5px/1.35 var(--f-body); color: var(--faint); }
+#chatSend, #chatAgain { flex: 0 0 auto; height: 40px; padding: 0 18px; border-radius: 999px; border: 0; background: var(--accent); color: #fff; font: 600 14px/1 var(--f-body); cursor: pointer; }
+#chatSend:disabled { opacity: 0.6; cursor: default; }
+#chatDone p { margin: 4px 0 14px; font: 500 15px/1.45 var(--f-body); color: var(--fg); }
+#app.intro #chatBtn, #app.intro #chatCard, #app.capture #chatBtn, #app.capture #chatCard { display: none !important; }
+@media (max-width: 760px) {
+  #app.inside #chatBtn { display: none; } #chatBtn { width: 46px; height: 46px; }
+  /* celular: o cartão abre logo abaixo dos botões do topo, na largura da tela, e rola por dentro se precisar */
+  #chatCard { left: 12px; right: 12px; width: auto; top: calc(max(18px, env(safe-area-inset-top, 0px)) + 52px); bottom: auto; max-height: calc(100% - 140px); z-index: 20; }
+}
+.livedot { width: 7px; height: 7px; border-radius: 50%; background: #3ddc84; box-shadow: 0 0 0 3px rgba(61, 220, 132, 0.22); }
+.seg.mode button[aria-pressed="false"] .livedot { background: var(--muted); box-shadow: none; }
+.menuwrap { position: relative; }
+.menu { position: absolute; bottom: 42px; right: 0; min-width: 230px; padding: 8px; border-radius: 14px; background: var(--chip-hi); border: 1px solid var(--line); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); box-shadow: 0 12px 40px rgba(0, 0, 0, 0.35); }
+.menu h3 { margin: 6px 8px 4px; font: 600 10.5px/1 var(--f-mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--faint); }
+.menu button { display: flex; justify-content: space-between; width: 100%; padding: 8px 10px; border: 0; background: none; border-radius: 8px; font: 500 13px/1.2 var(--f-body); text-align: left; cursor: pointer; color: var(--fg); }
+.menu button:hover { background: rgba(255, 255, 255, 0.08); }
+.menu button[aria-checked="true"]::after { content: "●"; color: var(--accent); }
+.menu .sep { height: 1px; background: var(--line); margin: 6px 4px; }
+
+/* abertura: o rio ao vivo (linha a 58% da altura) entre duas metades que se abrem; barras de cinema no voo */
+#loader { position: absolute; inset: 0; z-index: 5; pointer-events: none; --river: 58%; }
+#loader.done { visibility: hidden; transition: visibility 0s 1.5s; }
+.ld-pane { position: absolute; left: 0; right: 0; background: var(--paper); pointer-events: auto;
+  padding-inline: max(24px, 7vw) max(24px, 7vw); transition: transform 1.5s cubic-bezier(0.7, 0, 0.2, 1); }
+.ld-top { top: 0; height: var(--river); display: flex; align-items: flex-end; padding-bottom: clamp(56px, 9vh, 104px);
+  background: radial-gradient(90% 120% at 30% 100%, #13304c 0%, var(--paper) 70%); }
+.ld-bottom { top: var(--river); bottom: 0; padding-top: clamp(40px, 6vh, 64px); }
+#loader.opening .ld-top { transform: translateY(-101%); }
+#loader.opening .ld-bottom { transform: translateY(101%); }
+#loader.fade .ld-pane { transform: none; opacity: 0; transition: opacity 0.9s ease; }
+.ld-head { display: grid; gap: 10px; }
+.ld-title { position: relative; margin: 0; font: 900 clamp(64px, 11vw, 168px)/0.82 var(--f-display); text-transform: uppercase; letter-spacing: -0.01em; color: var(--fg); }
+/* o título aparece com uma cortina da cor do fundo que desliza para a direita: animação só de transform, que o navegador
+   roda em paralelo, então não congela no meio enquanto a maquete é montada (o recorte com clip-path travava) */
+.ld-title::after { content: ""; position: absolute; inset: -0.08em -0.12em; background: var(--paper); transform-origin: 100% 50%; will-change: transform;
+  animation: ld-reveal 1.4s 0.2s cubic-bezier(0.6, 0, 0.2, 1) forwards; }
+@keyframes ld-reveal { to { transform: scaleX(0); } }
+.ld-sub { margin: 0; font: 500 15px/1.4 var(--f-body); color: var(--muted); opacity: 0; animation: ld-in 0.8s 1.2s ease forwards; }
+@keyframes ld-wipe { to { clip-path: inset(0 0 0 0); } }
+@keyframes ld-in { to { opacity: 1; } }
+.ld-river { position: absolute; left: 0; right: 0; top: var(--river); height: 0; transition: opacity 0.6s ease 0.2s; }
+#loader.opening .ld-river { opacity: 0; }
+.ld-line { position: absolute; left: 0; right: 0; top: -1px; height: 2px; background: rgba(159, 216, 255, 0.16); }
+.ld-fill { position: absolute; inset: 0; background: var(--ink-plan); transform-origin: left; transform: scaleX(0); transition: transform 0.5s ease; box-shadow: 0 0 12px rgba(159, 216, 255, 0.55); }
+.ld-bank { position: absolute; top: 14px; font: 500 12px/1 var(--f-body); color: var(--faint); }
+.ld-sw { left: max(24px, 7vw); } .ld-ne { right: max(24px, 7vw); }
+.ld-viau { position: absolute; top: -34px; transform: translateX(-50%); font: 600 13px/1 var(--f-body); color: var(--accent); padding-bottom: 12px; }
+.ld-viau::after { content: ""; position: absolute; left: 50%; bottom: -10px; width: 2px; height: 20px; margin-left: -1px; background: var(--accent); }
+.ld-ships { position: absolute; left: 0; right: 0; top: 0; }
+.ld-ship { position: absolute; top: var(--dy, 0px); width: 7px; height: 7px; margin: -3.5px 0 0 -3.5px; border-radius: 50%; background: var(--fg); opacity: 0;
+  animation: ld-in 0.5s calc(var(--i) * 60ms) ease forwards; }
+.ld-ship.moving::before { content: ""; position: absolute; top: 3px; height: 1px; width: 16px; background: linear-gradient(calc(var(--dir, 1) * 90deg), rgba(245, 247, 248, 0), rgba(245, 247, 248, 0.6));
+  right: calc(50% + var(--dir, 1) * 4px); transform: scaleX(var(--dir, 1)); transform-origin: right; }
+.ld-ship.docked { background: var(--accent); width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; box-shadow: 0 0 0 4px rgba(255, 106, 26, 0.25); }
+.ld-foot { max-width: 58ch; display: grid; gap: 18px; }
+.ld-feed { display: grid; gap: 8px; min-height: 5.4em; }
+.ld-feed p { margin: 0; font: 400 clamp(15px, 1.35vw, 18px)/1.45 var(--f-body); color: var(--fg); opacity: 0; transform: translateY(6px); animation: ld-feed 0.6s ease forwards; }
+.ld-feed p:nth-child(2) { animation-delay: 0.15s; } .ld-feed p:nth-child(3) { animation-delay: 0.3s; }
+@keyframes ld-feed { to { opacity: 1; transform: none; } }
+#loadText { margin: 0; font: 500 12px/1.4 var(--f-mono); color: var(--faint); letter-spacing: 0.04em; }
+.ld-skip { position: absolute; right: max(24px, 7vw); bottom: max(24px, env(safe-area-inset-bottom, 0px)); z-index: 6;
+  border: 1px solid var(--line); background: rgba(255, 255, 255, 0.04); color: var(--muted); border-radius: 999px; height: 34px; padding: 0 16px;
+  font: 500 13px/1 var(--f-body); cursor: pointer; transition: opacity 0.6s ease; }
+.ld-skip:hover { color: var(--fg); background: rgba(255, 255, 255, 0.1); }
+.ld-skip[hidden] { display: none; }
+#loadText[hidden] { display: none; }
+/* suspense: fundo escuro atrás do wireframe; clarão no impacto; legendas na barra de baixo */
+#night { position: absolute; inset: 0; pointer-events: none; opacity: 0; background: radial-gradient(120% 90% at 50% 62%, #071624 0%, #010307 70%); transition: opacity 3.4s ease; }
+#app.intro-dark #night { opacity: 1; transition: none; }
+#flash { position: absolute; inset: 0; z-index: 3; pointer-events: none; opacity: 0; background: radial-gradient(80% 70% at 50% 55%, #fffaf0 0%, #cfe6ff 60%, rgba(207, 230, 255, 0) 100%); }
+#app.intro-hit #flash { animation: flash 1.3s cubic-bezier(0.2, 0.7, 0.3, 1); }
+@keyframes flash { 0% { opacity: 0.35; } 100% { opacity: 0; } }
+.intro-cap { position: absolute; left: 50%; bottom: max(3vh, 16px); transform: translateX(-50%); z-index: 5; margin: 0; width: min(90vw, 60ch); text-align: center; pointer-events: none;
+  font: 400 clamp(15px, 1.45vw, 20px)/1.4 var(--f-body); color: #f5f7f8; text-shadow: 0 1px 10px rgba(0, 0, 0, 0.8); opacity: 0; transition: opacity 0.5s ease; }
+.intro-cap.on { opacity: 1; }
+#app:not(.intro):not(.intro-out) .intro-cap { opacity: 0; }
+/* filmagem para o vídeo (?capture): só o 3D; barras, legendas, cortes e títulos são feitos na montagem (Remotion) */
+#app.capture .lb, #app.capture .intro-cap, #app.capture #veil, #app.capture #flash, #app.capture .top, #app.capture #ldSkip, #app.capture #pins, #app.capture .bar { display: none !important; }
+#app.capture #night { transition: none !important; }
+/* corte no preto entre a gaivota e o texto */
+#veil { position: absolute; inset: 0; z-index: 3; background: #000; opacity: 0; pointer-events: none; transition: opacity 0.45s ease; }
+#app.intro-veil #veil { opacity: 1; }
+/* durante o voo: barras de cinema, interface escondida; o título entra na segunda metade */
+.lb { position: absolute; left: 0; right: 0; height: 0; background: #04070b; z-index: 4; transition: height 1.4s cubic-bezier(0.6, 0, 0.2, 1); pointer-events: none; }
+.lb-top { top: 0; } .lb-bot { bottom: 0; }
+#app.intro .lb { height: 11vh; transition: none; }
+#app.intro.intro-end .lb { height: 0; transition: height 1.4s cubic-bezier(0.6, 0, 0.2, 1); }
+#app.intro .top, #app.intro #pins, #app.intro .bar, #app.intro #panel, #app.intro #scrim { opacity: 0; pointer-events: none; }
+#app.intro.intro-late .top { opacity: 1; transition: opacity 1.6s ease; }
+#app.intro.intro-late .top .chip, #app.intro.intro-late .topbtns { opacity: 0; }
+#app.intro-out .top, #app.intro-out #pins, #app.intro-out .bar, #app.intro-out .topbtns { transition: opacity 1.2s ease; }
+@media (max-width: 760px) {
+  #loader { --river: 52%; }
+  .ld-top { padding-bottom: 64px; }
+  .ld-bank { font-size: 11px; }
+  .ld-feed p { font-size: 14.5px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ld-title, .ld-sub, .ld-ship, .ld-feed p { animation: none; opacity: 1; clip-path: none; transform: none; }
+  .ld-title::after { display: none; }
+  .ld-pane, .lb, .ld-fill { transition: none; }
+}
+
+#textView { position: absolute; inset: 0; z-index: 6; overflow: auto; background: var(--paper); padding: 0 max(16px, env(safe-area-inset-right, 0px)) 48px max(16px, env(safe-area-inset-left, 0px)); }
+#textView .wrap { max-width: 720px; margin: 0 auto; padding-top: max(28px, env(safe-area-inset-top, 0px)); }
+#textView h2 { font: 900 56px/0.9 var(--f-display); text-transform: uppercase; margin: 18px 0 8px; }
+#textView h3 { font: 800 28px/1 var(--f-display); text-transform: uppercase; margin: 34px 0 8px; }
+#textView p, #textView li { font: 400 16px/1.6 var(--f-body); color: var(--muted); max-width: 65ch; }
+#textView a { color: var(--ink-plan); }
+#textView dl { display: grid; grid-template-columns: 1fr auto; font: 500 13px/1.3 var(--f-mono); max-width: 560px; }
+#textView dt, #textView dd { margin: 0; padding: 8px 0; border-top: 1px solid var(--line); }
+#textView dd { text-align: right; font-variant-numeric: tabular-nums; }
+.credit { margin: 0; max-width: 64ch; font: 500 10.5px/1.4 var(--f-mono); color: var(--faint); text-shadow: 0 1px 6px rgba(0, 0, 0, 0.6); }
+
+/* o painel termina acima da barra, ou acima da linha do tempo da simulação quando ela está na tela (--panel-b, ui.js) */
+#panel { max-height: calc(100% - clamp(150px, 24vh, 210px) - var(--panel-b, calc(var(--bar-h, 90px) + 16px))); }
+/* quando o conteúdo passa da altura, a borda de baixo esmaece (mostra que rola) em vez de cortar seco */
+#panel { box-sizing: border-box; -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 26px), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 26px), transparent); padding-bottom: 22px; }
+/* com um lugar aberto, a linha do tempo fica compacta (hora, fase, velocidade e o trilho) para o painel ter espaço */
+#app.inside #simline .sl-next, #app.inside #simline .sl-hours, #app.inside #simline .sl-legend { display: none; }
+#app.inside #simline .sl-head { margin-bottom: 8px; }
+
+.topbtns { display: flex; gap: 8px; flex: 0 0 auto; pointer-events: auto; }
+#camView { position: absolute; inset: 0; z-index: 7; display: grid; place-items: center; background: rgba(4, 9, 14, 0.62); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+  padding: max(16px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) max(16px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); }
+#camView[hidden] { display: none; }
+.cam-card { width: min(720px, 100%); max-height: 100%; overflow: auto; display: grid; gap: 14px; padding: 18px; border-radius: 20px; background: rgba(8, 15, 22, 0.92); border: 1px solid var(--line); box-shadow: 0 24px 80px rgba(0, 0, 0, 0.5); }
+.cam-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.cam-head .kicker { margin: 0 0 6px; font: 600 11px/1 var(--f-mono); letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted); }
+.cam-head h2 { margin: 0; font: 800 clamp(30px, 4vw, 48px)/0.9 var(--f-display); text-transform: uppercase; text-wrap: balance; }
+.cam-frame { position: relative; overflow: hidden; border-radius: 12px; aspect-ratio: 16 / 9; background: var(--paper); border: 1px solid var(--line); }
+.cam-frame canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+.cam-frame.pan canvas { cursor: grab; } .cam-frame.pan canvas:active { cursor: grabbing; }
+.cam-frame.loading canvas { opacity: 0.35; }
+.cam-zoom { position: absolute; right: 14px; bottom: 14px; height: 24px; display: inline-flex; align-items: center; padding: 0 10px; border-radius: 999px; background: var(--chip); border: 1px solid var(--line); font: 600 10.5px/1 var(--f-mono); letter-spacing: 0.1em; color: var(--fg); pointer-events: none; }
+.cam-tools .seg button:disabled { opacity: 0.35; cursor: default; }
+.cam-tools .chip[hidden] { display: none; }
+.cam-corner { position: absolute; width: 22px; height: 22px; border: 2px solid var(--accent); pointer-events: none; }
+.cam-corner.tl { top: 10px; left: 10px; border-right: 0; border-bottom: 0; } .cam-corner.tr { top: 10px; right: 10px; border-left: 0; border-bottom: 0; }
+.cam-corner.bl { bottom: 10px; left: 10px; border-right: 0; border-top: 0; } .cam-corner.br { bottom: 10px; right: 10px; border-left: 0; border-top: 0; }
+.cam-live { position: absolute; left: 14px; bottom: 14px; display: inline-flex; align-items: center; gap: 7px; height: 24px; padding: 0 10px; border-radius: 999px; background: var(--chip); border: 1px solid var(--line); font: 600 10.5px/1 var(--f-mono); letter-spacing: 0.12em; color: var(--live); }
+.cam-live .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--live); }
+.cam-err { display: none; position: absolute; inset: 0; margin: 0; place-items: center; padding: 24px; text-align: center; font: 400 15px/1.5 var(--f-body); color: var(--muted); }
+.cam-prog { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); margin: 0; padding: 8px 14px; border-radius: 999px; background: var(--chip-hi); border: 1px solid var(--line); font: 600 11px/1 var(--f-mono); letter-spacing: 0.1em; color: var(--fg); }
+.cam-prog[hidden] { display: none; }
+.cam-frame.failed .cam-err { display: grid; } .cam-frame.failed canvas { opacity: 0; }
+.cam-tools { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.cam-note { margin: 0; max-width: 80ch; font: 400 14px/1.55 var(--f-body); color: var(--muted); }
+.cam-src { margin: 0; font: 500 11px/1.4 var(--f-mono); color: var(--faint); letter-spacing: 0.06em; }
+@media (max-width: 760px) { #camBtn .txt { display: none; } #camBtn { width: 30px; height: 30px; padding: 0; justify-content: center; } .cam-card { padding: 14px; } }
+@media (max-width: 1100px) and (min-width: 761px) { .credit { display: none; } }
+@media (max-width: 760px) {
+  .lead { font-size: 12.5px; }
+  .eyebrow { font-size: 10.5px; letter-spacing: 0.1em; }
+  #textBtn { height: 30px; padding: 0 10px; font-size: 10.5px; }
+  #panel { left: max(16px, env(safe-area-inset-left, 0px)); right: max(16px, env(safe-area-inset-right, 0px)); width: auto; top: auto; bottom: calc(var(--bar-h, 120px) + 8px); max-height: 44vh; padding: 16px; border-radius: 16px; background: rgba(6, 12, 18, 0.84); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+  #panel h2 { font-size: 38px; }
+  #scrim { display: none; }
+  .where { gap: 10px; font-size: 11px; }
+  .credit { display: none; }
+  #tourBtn .txt { display: none; }
+  .bar { padding-top: 24px; }
+  .info { flex-basis: 100%; }
+  .ctrl { width: 100%; justify-content: space-between; border-radius: 22px; }
+}
+@media (prefers-reduced-motion: reduce) { .pin, #scrim { transition: none; } }
+</style>
+
+<div id="app">
+  <div id="night" aria-hidden="true"></div>
+  <canvas id="scene" tabindex="0" aria-label="Maquette 3D du terminal Viau"></canvas>
+  <div id="flash" aria-hidden="true"></div>
+  <div id="veil" aria-hidden="true"></div>
+  <p class="intro-cap" id="introCap" aria-live="polite"></p>
+  <div id="scrim"></div>
+  <header class="top">
+    <div class="brand">
+      <p class="eyebrow" id="eyebrow">Port de Montréal · quai Viau</p>
+      <h1 id="title">Terminal Viau</h1>
+      <p class="lead" id="lead"></p>
+    </div>
+    <div class="topbtns">
+      <div class="seg mode" role="group" aria-label="Navire" id="shipSeg">
+        <button type="button" data-m="sim" aria-pressed="true">Simulation</button>
+        <button type="button" data-m="live" aria-pressed="false"><span class="livedot" aria-hidden="true"></span>En direct</button>
+      </div>
+      <button class="chip" id="camBtn" type="button"><svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 5h2.5l1.2-1.8h4.6L11.5 5H14v8H2z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><circle cx="8" cy="9" r="2.4" fill="none" stroke="currentColor" stroke-width="1.3"/></svg><span class="txt">Caméra du quai</span></button>
+      <button class="chip" id="textBtn" type="button">Version texte</button>
+    </div>
+  </header>
+  <div id="pins"></div>
+  <aside id="panel" hidden aria-live="polite">
+    <p class="kicker" id="pKicker"></p>
+    <h2 id="pTitle"></h2>
+    <p class="body" id="pText"></p>
+    <button class="cta" id="pCta" type="button"></button>
+    <dl id="pRows"></dl>
+    <p class="hint" id="pHint"></p>
+  </aside>
+  <section id="simline" hidden aria-label="Simulation">
+    <div class="sl-head">
+      <b id="slClock">08:00</b>
+      <span id="slPhase"></span>
+      <div class="seg sl-speed" role="group" aria-label="Vitesse" id="slSpeed">
+        <button type="button" data-s="1" aria-pressed="true">1×</button>
+        <button type="button" data-s="2" aria-pressed="false">2×</button>
+      </div>
+    </div>
+    <p class="sl-next" id="slNext"></p>
+    <div class="sl-track" id="slTrack">
+      <div class="sl-sky" id="slSky"></div>
+      <div class="sl-calls" id="slCalls"></div>
+      <div class="sl-now" id="slNow"><span id="slNowT"></span></div>
+    </div>
+    <div class="sl-hours" id="slHours" aria-hidden="true"></div>
+    <div class="sl-legend" id="slLegend"></div>
+  </section>
+  <!-- balão de mensagem: quem visita escreve para o autor; as mensagens aparecem no painel de acessos -->
+  <button id="chatBtn" type="button" aria-expanded="false" aria-controls="chatCard" aria-label="Écrire un message">
+    <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5h16a1.5 1.5 0 0 1 1.5 1.5v9a1.5 1.5 0 0 1-1.5 1.5H10l-4.5 3.5V17.5H4A1.5 1.5 0 0 1 2.5 16V7A1.5 1.5 0 0 1 4 5.5z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M7 10h10M7 13.2h6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+  </button>
+  <section id="chatCard" hidden aria-labelledby="chatTitle">
+    <button id="chatClose" type="button" aria-label="Fermer"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M3 3l8 8M11 3l-8 8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></button>
+    <h2 id="chatTitle">Écrivez-moi</h2>
+    <p id="chatLead"></p>
+    <form id="chatForm" novalidate>
+      <label for="chatMsg" id="chatMsgL">Message</label>
+      <textarea id="chatMsg" rows="4" maxlength="2000" required></textarea>
+      <label for="chatName" id="chatNameL">Votre nom (facultatif)</label>
+      <input id="chatName" type="text" maxlength="80" autocomplete="name">
+      <label for="chatContact" id="chatContactL">Courriel ou LinkedIn</label>
+      <input id="chatContact" type="text" maxlength="160" autocomplete="email" inputmode="email">
+      <input id="chatHp" type="text" tabindex="-1" autocomplete="off" aria-hidden="true" class="hp">
+      <p id="chatErr" role="alert"></p>
+      <div class="chat-foot"><small id="chatNote"></small><button id="chatSend" type="submit">Envoyer</button></div>
+    </form>
+    <div id="chatDone" hidden><p id="chatThanks" role="status"></p><button id="chatAgain" type="button"></button></div>
+  </section>
+  <nav class="bar" aria-label="Controls">
+    <div class="info">
+      <button type="button" class="alertbar" id="alertBar" hidden><span class="ic" aria-hidden="true">!</span><span class="t"></span></button>
+      <div class="where">
+        <span id="placeName">Le terminal</span>
+        <span class="muted" id="clock">--:--</span>
+        <span class="muted" id="heading">---°</span>
+        <span class="muted" id="wx"></span>
+        <span class="tt" id="trafficTag" hidden></span>
+      </div>
+      <p class="credit" id="credit"></p>
+    </div>
+    <div class="ctrl">
+      <div class="seg" role="group" aria-label="Places">
+        <button id="prevBtn" type="button" aria-label="Previous"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3.5 5.5 8l4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <button id="homeBtn" class="home" type="button" aria-label="Home"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M3.2 9.4 10 3.6l6.8 5.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M5.2 8.2v8h3.6v-4.6h2.4v4.6h3.6v-8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></button>
+        <button id="nextBtn" type="button" aria-label="Next"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      </div>
+      <div class="menuwrap">
+        <button class="chip" id="timeBtn" type="button" aria-haspopup="true" aria-expanded="false"><span id="timeLabel">Maintenant</span> ▴</button>
+        <div class="menu" id="timeMenu" hidden role="menu"></div>
+      </div>
+      <button class="chip" id="tourBtn" type="button" aria-pressed="false">↝ <span class="txt">Visite</span></button>
+      <div class="seg" role="group" aria-label="Langue / Language" id="langSeg">
+        <button type="button" data-lang="fr" aria-pressed="true">FR</button>
+        <button type="button" data-lang="en" aria-pressed="false">EN</button>
+      </div>
+      <button class="chip icon" id="soundBtn" type="button" aria-pressed="false" aria-label="Son">
+        <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 6h3l4-3v10l-4-3H2z" fill="currentColor"/><path id="soundWaves" d="M11 5.5c1 .8 1 4.2 0 5M12.8 4c2 1.6 2 6.4 0 8" stroke="currentColor" fill="none" stroke-width="1.3" stroke-linecap="round" opacity="0.25"/></svg>
+      </button>
+    </div>
+  </nav>
+  <div class="lb lb-top" aria-hidden="true"></div><div class="lb lb-bot" aria-hidden="true"></div>
+  <div id="loader" role="status">
+    <div class="ld-pane ld-top">
+      <div class="ld-head">
+        <h2 class="ld-title">Terminal Viau</h2>
+        <p class="ld-sub" id="ldSub">Montréal, en direct</p>
+      </div>
+    </div>
+    <div class="ld-pane ld-bottom">
+      <div class="ld-foot">
+        <div class="ld-feed" id="ldFeed" aria-live="polite"></div>
+        <p id="loadText">Montage du terminal</p>
+        <p id="loadErr" hidden></p>
+      </div>
+    </div>
+    <div class="ld-river" aria-hidden="true">
+      <span class="ld-bank ld-sw" id="ldSW">Centre-ville</span>
+      <span class="ld-bank ld-ne" id="ldNE">Montréal-Est</span>
+      <div class="ld-line"><div class="ld-fill" id="ldFill"></div></div>
+      <div class="ld-ships" id="ldShips"></div>
+      <span class="ld-viau" id="ldViau">Viau</span>
+    </div>
+  </div>
+  <button class="ld-skip" id="ldSkip" type="button">Passer l’intro</button>
+  <!-- celular: a abertura é o vídeo vertical já pronto (a abertura 3D pesa demais para o navegador do celular). Começa sem
+       som (é o que o celular deixa); um toque em qualquer lugar liga o som. A maquete carrega por trás enquanto ele roda. -->
+  <div id="mIntro" hidden>
+    <video id="mVideo" playsinline muted preload="auto" poster="media/intro-mobile.jpg"><source src="media/intro-mobile.mp4" type="video/mp4"></video>
+    <button id="mSound" class="m-btn" type="button" aria-label="Son" aria-pressed="false"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7.5h3.5L11 4v12l-4.5-3.5H3z" fill="currentColor"/><path class="m-waves" d="M13.5 7c1.2 1 1.2 5 0 6M15.6 5.2c2.4 2 2.4 7.6 0 9.6" stroke="currentColor" fill="none" stroke-width="1.6" stroke-linecap="round"/><path class="m-x" d="M13.5 7.5l4 5M17.5 7.5l-4 5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
+    <button id="mSkip" class="m-skip" type="button">Passer</button>
+  </div>
+  <div id="camView" hidden role="dialog" aria-modal="true" aria-labelledby="camTitle">
+    <div class="cam-card">
+      <div class="cam-head">
+        <div><p class="kicker" id="camKicker"></p><h2 id="camTitle"></h2></div>
+        <button class="chip icon" id="camClose" type="button">✕</button>
+      </div>
+      <div class="cam-frame" id="camFrame">
+        <canvas id="camCanvas" role="img" aria-label="Port de Montréal, caméra de Longueuil"></canvas>
+        <span class="cam-zoom" id="camZoomLbl">×3.0</span>
+        <span class="cam-corner tl"></span><span class="cam-corner tr"></span><span class="cam-corner bl"></span><span class="cam-corner br"></span>
+        <span class="cam-live"><span class="dot"></span><span id="camLive"></span></span>
+        <p class="cam-err" id="camErr"></p>
+        <p class="cam-prog" id="camProg" hidden></p>
+      </div>
+      <div class="cam-tools">
+        <div class="seg" role="group"><button type="button" id="camA" aria-pressed="true"></button><button type="button" id="camB" aria-pressed="false"></button></div>
+        <button class="chip" id="camPlay" type="button"></button>
+        <button class="chip" id="camSpeed" type="button"></button>
+        <div class="seg" role="group"><button type="button" id="camZoom" aria-pressed="true"></button><button type="button" id="camFull" aria-pressed="false"></button></div>
+        <div class="seg" role="group"><button type="button" id="camOut">−</button><button type="button" id="camIn">+</button></div>
+        <button class="chip" id="camReset" type="button"></button>
+        <button class="chip" id="camEnh" type="button" aria-pressed="true"></button>
+        <button class="chip" id="camReload" type="button"></button>
+      </div>
+      <p class="cam-note" id="camNote"></p>
+      <p class="cam-src" id="camSource"></p>
+    </div>
+  </div>
+  <section id="textView" hidden aria-label="Version texte"><div class="wrap" id="textWrap"></div></section>
+</div>
+<script type="module" src="src/main.js"></script>

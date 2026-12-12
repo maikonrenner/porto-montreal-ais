@@ -1,0 +1,22 @@
+{
+  "name": "porto-montreal-ais",
+  "version": "1.0.0",
+  "description": "Diorama 3D de Montreal com navios (AIS), aviões (ADS-B), trânsito (TomTom) e ônibus da STM (GTFS-realtime) em tempo real",
+  "main": "server.js",
+  "private": true,
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node tools/dev.js",
+    "mock": "node tools/mock-aisstream.js",
+    "mock:adsb": "node tools/mock-adsb.js",
+    "mock:city": "node tools/mock-city.js",
+    "baixar-osm": "node tools/baixar-osm.js",
+    "exportar": "node tools/exportar-site.js"
+  },
+  "engines": {
+    "node": ">=20.12"
+  },
+  "dependencies": {
+    "ws": "8.18.0"
+  }
+}

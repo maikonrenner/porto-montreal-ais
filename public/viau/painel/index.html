@@ -1,0 +1,312 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Acessos · Montréal Live</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@800;900&family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<!--
+  Painel de acessos da maquete (não tem link no app). Lê /api/stats do Worker com a chave ADMIN_KEY (está no .env do
+  projeto); a chave fica só neste navegador. Abrir esta página marca o navegador como "dono": as suas próprias visitas
+  à maquete deixam de contar (dá para incluí-las no filtro).
+-->
+<style>
+  :root {
+    --ground: #060b12; --panel: #0c1520; --line: #1b2836; --ink: #eef2f5; --muted: #93a3b3; --faint: #5f7184;
+    --accent: #ff6a1a; --accent-soft: rgba(255, 106, 26, 0.16); --ok: #4cc38a;
+    --sans: "IBM Plex Sans", system-ui, sans-serif; --mono: "IBM Plex Mono", ui-monospace, monospace; --display: "Big Shoulders Display", sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html { color-scheme: dark; }
+  body { margin: 0; background: var(--ground); color: var(--ink); font: 400 15px/1.5 var(--sans); -webkit-font-smoothing: antialiased; }
+  ::selection { background: var(--accent); color: #fff; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  button, input { font: inherit; color: inherit; }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 28px 20px 64px; }
+  header { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px 24px; margin-bottom: 26px; }
+  h1 { font: 900 46px/0.9 var(--display); margin: 0; letter-spacing: 0.005em; }
+  h1 span { display: block; font: 500 14px/1.4 var(--sans); color: var(--muted); letter-spacing: 0; margin-top: 8px; }
+  .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+  .seg { display: inline-flex; background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 3px; }
+  .seg button { border: 0; background: none; padding: 6px 13px; border-radius: 999px; cursor: pointer; color: var(--muted); font-weight: 500; font-size: 14px; }
+  .seg button[aria-pressed="true"] { background: var(--ink); color: var(--ground); }
+  .seg button:hover:not([aria-pressed="true"]) { color: var(--ink); }
+  label.check { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); font-size: 14px; cursor: pointer; }
+  label.check input { accent-color: var(--accent); width: 16px; height: 16px; }
+  .ghost { border: 1px solid var(--line); background: none; border-radius: 999px; padding: 6px 13px; cursor: pointer; color: var(--muted); font-size: 14px; }
+  .ghost:hover { color: var(--ink); border-color: var(--faint); }
+  .status { font-size: 13px; color: var(--faint); min-height: 20px; margin: -14px 0 18px; }
+  .figures { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; margin-bottom: 22px; }
+  .fig { background: var(--panel); padding: 18px 20px 16px; }
+  .fig b { display: block; font: 600 34px/1.05 var(--mono); font-variant-numeric: tabular-nums; }
+  .fig span { color: var(--muted); font-size: 14px; }
+  .grid { display: grid; grid-template-columns: 1.35fr 1fr; gap: 22px; }
+  section { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; min-width: 0; }
+  section.wide { grid-column: 1 / -1; }
+  h2 { font: 600 16px/1.3 var(--sans); margin: 0 0 14px; }
+  h2 small { font-weight: 400; color: var(--faint); margin-left: 6px; }
+  #map { height: 380px; border-radius: 10px; background: #0a121b; }
+  .leaflet-container { font: 13px/1.4 var(--sans); }
+  /* mapa claro do OpenStreetMap escurecido para o painel */
+  .tiles-dark { filter: invert(1) hue-rotate(185deg) brightness(0.82) contrast(0.9) saturate(0.35); }
+  .leaflet-popup-content-wrapper, .leaflet-popup-tip { background: var(--panel); color: var(--ink); box-shadow: 0 6px 24px rgba(0, 0, 0, 0.5); }
+  .leaflet-control-attribution { background: rgba(6, 11, 18, 0.75) !important; color: var(--faint) !important; }
+  .leaflet-control-attribution a { color: var(--muted) !important; }
+  .chart { display: flex; align-items: flex-end; gap: 3px; height: 160px; padding-top: 8px; }
+  .bar { flex: 1; min-width: 3px; display: flex; flex-direction: column; justify-content: flex-end; height: 100%; position: relative; }
+  .bar i { display: block; background: var(--accent); border-radius: 3px 3px 0 0; min-height: 2px; opacity: 0.9; }
+  .bar i.zero { background: var(--line); }
+  .bar:hover i { opacity: 1; filter: brightness(1.15); }
+  .axis { display: flex; justify-content: space-between; color: var(--faint); font: 500 12px var(--mono); margin-top: 8px; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  td, th { padding: 7px 0; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+  th { color: var(--faint); font-weight: 500; font-size: 13px; }
+  tr:last-child td { border-bottom: 0; }
+  td.n, th.n { text-align: right; font-family: var(--mono); font-variant-numeric: tabular-nums; padding-left: 12px; white-space: nowrap; }
+  td .sub { color: var(--faint); font-size: 13px; }
+  .share { position: relative; }
+  .share::after { content: ""; position: absolute; left: 0; bottom: -1px; height: 2px; width: var(--p, 0%); background: var(--accent); opacity: 0.55; }
+  .empty { color: var(--faint); font-size: 14px; padding: 6px 0; }
+  .tables { display: grid; grid-template-columns: repeat(2, 1fr); gap: 22px 32px; }
+  .recent { max-height: 420px; overflow: auto; }
+  .recent td { white-space: nowrap; padding-right: 14px; }
+  .recent td:last-child { padding-right: 0; }
+  .me-tag { font-size: 12px; color: var(--accent); background: var(--accent-soft); border-radius: 999px; padding: 1px 8px; margin-left: 6px; }
+  /* entrada com a chave */
+  .login { max-width: 420px; margin: 14vh auto 0; padding: 0 20px; }
+  .login p { color: var(--muted); margin: 14px 0 22px; }
+  .login form { display: flex; gap: 10px; }
+  .login input { flex: 1; min-width: 0; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 11px 14px; font-family: var(--mono); }
+  .login input:focus { border-color: var(--accent); outline: none; }
+  .primary { background: var(--accent); color: #fff; border: 0; border-radius: 10px; padding: 11px 18px; font-weight: 600; cursor: pointer; }
+  .primary:hover { filter: brightness(1.08); }
+  .error { color: #ff8f6b; font-size: 14px; min-height: 22px; margin-top: 12px; }
+  .recent::-webkit-scrollbar { width: 8px; } .recent::-webkit-scrollbar-thumb { background: var(--line); border-radius: 8px; }
+  @media (max-width: 900px) { .grid, .tables { grid-template-columns: 1fr; } .figures { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 520px) { h1 { font-size: 38px; } .fig b { font-size: 28px; } #map { height: 300px; } }
+  /* mensagens do balão do app */
+  .msgs { margin-bottom: 22px; }
+  .msgs h2 small b { color: var(--accent); font-weight: 600; }
+  .msg { padding: 14px 0; border-top: 1px solid var(--line); display: grid; gap: 6px; }
+  .msg:first-child { border-top: 0; padding-top: 4px; }
+  .msg .head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; font-size: 13px; color: var(--muted); }
+  .msg .head b { color: var(--ink); font-size: 15px; font-weight: 600; }
+  .msg .head a { color: var(--accent); text-decoration: none; } .msg .head a:hover { text-decoration: underline; }
+  .msg .text { font-size: 15px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; max-width: 75ch; }
+  .msg .acts { display: flex; gap: 8px; margin-top: 2px; }
+  .msg .acts button { border: 1px solid var(--line); background: none; color: var(--muted); border-radius: 999px; padding: 4px 11px; font-size: 13px; cursor: pointer; }
+  .msg .acts button:hover { color: var(--ink); border-color: var(--faint); }
+  .msg.unread { position: relative; padding-left: 16px; }
+  .msg.unread::before { content: ""; position: absolute; left: 0; top: 21px; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+  .msg.unread .text { color: var(--ink); } .msg:not(.unread) .text { color: #c7d1da; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main class="login" id="login" hidden>
+  <h1>Acessos<span>Montréal Live</span></h1>
+  <p>Digite a chave do painel. Ela está no arquivo <code>.env</code> do projeto, na linha <code>ADMIN_KEY</code>, e fica salva só neste navegador.</p>
+  <form id="loginForm">
+    <input id="key" type="password" autocomplete="current-password" placeholder="Chave do painel" aria-label="Chave do painel" required>
+    <button class="primary" type="submit">Entrar</button>
+  </form>
+  <div class="error" id="loginErr" role="alert"></div>
+</main>
+
+<div class="wrap" id="dash" hidden>
+  <header>
+    <h1>Acessos<span>Montréal Live · montreal-live.web.app</span></h1>
+    <div class="controls">
+      <div class="seg" role="group" aria-label="Período" id="period">
+        <button data-d="1">Hoje</button><button data-d="7">7 dias</button><button data-d="30">30 dias</button><button data-d="90">90 dias</button>
+      </div>
+      <label class="check"><input type="checkbox" id="incMe"> Incluir minhas visitas</label>
+      <button class="ghost" id="refresh">Atualizar</button>
+      <button class="ghost" id="logout">Sair</button>
+    </div>
+  </header>
+  <div class="status" id="status" aria-live="polite"></div>
+
+  <section class="msgs" id="msgBox"><h2>Mensagens <small id="msgCount"></small></h2><div id="msgList"></div></section>
+
+  <div class="figures">
+    <div class="fig"><b id="fVisits">–</b><span>visitas</span></div>
+    <div class="fig"><b id="fPeople">–</b><span>pessoas diferentes</span></div>
+    <div class="fig"><b id="fTime">–</b><span>tempo médio na página</span></div>
+    <div class="fig"><b id="fLinked">–</b><span>vindas do LinkedIn</span></div>
+  </div>
+
+  <div class="grid">
+    <section><h2>Onde estão <small id="mapNote"></small></h2><div id="map"></div></section>
+    <section><h2>Visitas por dia</h2><div class="chart" id="chart"></div><div class="axis"><span id="axFrom"></span><span id="axTo"></span></div>
+      <h2 style="margin-top:22px">Cidades</h2><table id="tCities"></table></section>
+    <section class="wide">
+      <div class="tables">
+        <div><h2>Países</h2><table id="tCountries"></table></div>
+        <div><h2>De onde vieram</h2><table id="tSources"></table></div>
+        <div><h2>Aparelho e navegador</h2><table id="tDevices"></table></div>
+        <div><h2>Rede</h2><table id="tNets"></table></div>
+      </div>
+    </section>
+    <section class="wide"><h2>Últimas visitas <small>horário de Montréal</small></h2><div class="recent"><table id="tRecent"></table></div></section>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+(() => {
+  const API = 'https://montreal-live-api.maikonrenner.workers.dev';
+  const $ = (id) => document.getElementById(id);
+  const ls = { get: (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) {} } };
+  // este navegador é do dono: as visitas dele à maquete ficam marcadas e saem da contagem (inclusive as de antes de
+  // abrir o painel, reconhecidas pelo número do navegador)
+  ls.set('ml-me', '1');
+  const myVid = ls.get('ml-vid');
+  const mine = (r) => r.me || (myVid && r.vid === myVid);
+  const country = (() => { try { const d = new Intl.DisplayNames(['pt-BR'], { type: 'region' }); return (c) => (c ? d.of(c) || c : 'Desconhecido'); } catch (e) { return (c) => c || 'Desconhecido'; } })();
+  const fmtN = new Intl.NumberFormat('pt-BR');
+  const TZ = 'America/Toronto';
+  const dayKey = (ts) => new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' }).format(ts);
+  const fmtWhen = (ts) => new Intl.DateTimeFormat('pt-BR', { timeZone: TZ, day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }).format(ts);
+  const fmtDur = (s) => (!s ? '–' : s < 60 ? `${Math.round(s)} s` : s < 3600 ? `${Math.floor(s / 60)} min ${String(Math.round(s % 60)).padStart(2, '0')} s` : `${Math.floor(s / 3600)} h ${Math.round((s % 3600) / 60)} min`);
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  const isLinkedIn = (r) => /linkedin/i.test(r.src || '') || /linkedin|lnkd\.in/i.test(r.ref || '') || r.br === 'LinkedIn (app)';
+  const origin = (r) => (r.src ? r.src : r.ref ? r.ref : r.br === 'LinkedIn (app)' ? 'linkedin (app)' : 'direto / sem origem');
+
+  let days = +(ls.get('ml-panel-days') || 7), data = null, map = null, layer = null, timer = null;
+
+  function showLogin(msg) { $('dash').hidden = true; $('login').hidden = false; $('loginErr').textContent = msg || ''; $('key').focus(); }
+  $('loginForm').addEventListener('submit', (e) => { e.preventDefault(); ls.set('ml-panel-key', $('key').value.trim()); load(true); });
+  $('logout').addEventListener('click', () => { ls.set('ml-panel-key', null); clearInterval(timer); showLogin(); });
+  $('refresh').addEventListener('click', () => load());
+  $('incMe').addEventListener('change', () => render());
+  for (const b of $('period').querySelectorAll('button')) b.addEventListener('click', () => { days = +b.dataset.d; ls.set('ml-panel-days', String(days)); load(); });
+
+  async function load(fromLogin) {
+    const key = ls.get('ml-panel-key');
+    if (!key) return showLogin();
+    for (const b of $('period').querySelectorAll('button')) b.setAttribute('aria-pressed', String(+b.dataset.d === days));
+    $('status').textContent = 'Carregando…';
+    try {
+      const r = await fetch(`${API}/api/stats?days=${days}`, { headers: { Authorization: 'Bearer ' + key }, cache: 'no-store' });
+      if (r.status === 401) { ls.set('ml-panel-key', null); return showLogin(fromLogin ? 'Chave incorreta. Confira o valor de ADMIN_KEY no .env do projeto.' : 'A chave salva não vale mais. Digite de novo.'); }
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      data = await r.json();
+      $('login').hidden = true; $('dash').hidden = false;
+      render(); loadMsgs();
+      $('status').textContent = 'Atualizado às ' + new Intl.DateTimeFormat('pt-BR', { hour: '2-digit', minute: '2-digit' }).format(Date.now()) + '. Atualiza sozinho a cada minuto.';
+      clearInterval(timer); timer = setInterval(load, 60000);
+    } catch (e) {
+      $('status').textContent = 'Não foi possível ler os acessos agora (' + e.message + '). Tentando de novo em 1 minuto.';
+      if ($('dash').hidden) { $('login').hidden = true; $('dash').hidden = false; }
+      clearInterval(timer); timer = setInterval(load, 60000);
+    }
+  }
+
+  function count(rows, keyFn) {
+    const m = new Map();
+    for (const r of rows) { const k = keyFn(r); const e = m.get(k) || { k, n: 0, r }; e.n++; m.set(k, e); }
+    return [...m.values()].sort((a, b) => b.n - a.n);
+  }
+  function table(id, head, items, cells, limit = 10) {
+    const t = $(id), max = items[0]?.n || 1;
+    if (!items.length) { t.innerHTML = '<tr><td class="empty">Nenhuma visita no período.</td></tr>'; return; }
+    t.innerHTML = `<tr>${head.map((h, i) => `<th${i === head.length - 1 ? ' class="n"' : ''}>${h}</th>`).join('')}</tr>` +
+      items.slice(0, limit).map((it) => `<tr class="share" style="--p:${(it.n / max) * 100}%">${cells(it)}</tr>`).join('');
+  }
+
+  // mensagens deixadas no balão do app (independem do período escolhido)
+  async function loadMsgs(action) {
+    const key = ls.get('ml-panel-key'); if (!key) return;
+    try {
+      const r = await fetch(`${API}/api/messages`, action ? { method: 'POST', headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' }, body: JSON.stringify(action) } : { headers: { Authorization: 'Bearer ' + key }, cache: 'no-store' });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      renderMsgs(await r.json());
+    } catch (e) { $('msgCount').textContent = '(não foi possível carregar agora)'; }
+  }
+  function contactLink(c) {
+    if (!c) return '';
+    if (/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(c)) return `<a href="mailto:${esc(c)}">${esc(c)}</a>`;
+    if (/linkedin\.com\//i.test(c)) return `<a href="${esc(/^https?:/i.test(c) ? c : 'https://' + c)}" target="_blank" rel="noopener">${esc(c.replace(/^https?:\/\/(www\.)?/i, ''))}</a>`;
+    return esc(c);
+  }
+  function renderMsgs(d) {
+    const rows = d.rows || [];
+    $('msgCount').innerHTML = rows.length ? (d.unread ? `<b>${d.unread} não lida${d.unread > 1 ? 's' : ''}</b> · ${rows.length} no total` : `${rows.length} no total, todas lidas`) : '';
+    $('msgList').innerHTML = rows.length ? rows.map((m) => `<article class="msg${m.read ? '' : ' unread'}">
+        <div class="head"><b>${esc(m.name || 'Sem nome')}</b>${m.contact ? `<span>${contactLink(m.contact)}</span>` : '<span>sem contato</span>'}
+          <span>${fmtWhen(m.ts)} · ${esc([m.city, country(m.country)].filter(Boolean).join(', '))}${m.net ? ' · ' + esc(m.net) : ''}</span></div>
+        <div class="text">${esc(m.msg)}</div>
+        <div class="acts"><button data-id="${m.id}" data-a="${m.read ? 'unread' : 'read'}">${m.read ? 'Marcar como não lida' : 'Marcar como lida'}</button><button data-id="${m.id}" data-a="delete">Apagar</button></div>
+      </article>`).join('') : '<p class="empty">Nenhuma mensagem ainda. Quando alguém escrever pelo balão do app, aparece aqui.</p>';
+    for (const b of $('msgList').querySelectorAll('button')) b.onclick = () => {
+      if (b.dataset.a === 'delete' && !confirm('Apagar esta mensagem? Não dá para desfazer.')) return;
+      loadMsgs({ id: +b.dataset.id, action: b.dataset.a });
+    };
+    document.title = (d.unread ? `(${d.unread}) ` : '') + 'Acessos · Montréal Live';
+  }
+
+  function render() {
+    if (!data) return;
+    const inc = $('incMe').checked, rows = data.rows.filter((r) => inc || !mine(r));
+    // quantas vezes cada pessoa (número do navegador) abriu no período: primeira visita ou retorno
+    const seen = new Map(); for (const r of rows) if (r.vid) seen.set(r.vid, (seen.get(r.vid) || 0) + 1);
+    const order = new Map(); const nth = new Map();
+    for (const r of [...rows].reverse()) { if (!r.vid) continue; const k = (order.get(r.vid) || 0) + 1; order.set(r.vid, k); nth.set(r, k); }
+    const people = seen.size + rows.filter((r) => !r.vid).length;
+    const durs = rows.map((r) => r.dur).filter((d) => d > 0);
+    $('fVisits').textContent = fmtN.format(rows.length);
+    $('fPeople').textContent = fmtN.format(people);
+    $('fTime').textContent = durs.length ? fmtDur(durs.reduce((a, b) => a + b, 0) / durs.length) : '–';
+    $('fLinked').textContent = fmtN.format(rows.filter(isLinkedIn).length);
+
+    // por dia (horário de Montréal), com os dias sem visita
+    const byDay = count(rows, (r) => dayKey(r.ts)), dm = new Map(byDay.map((e) => [e.k, e.n]));
+    const span = Math.min(days, 90), list = [];
+    for (let i = span - 1; i >= 0; i--) { const k = dayKey(data.now - i * 864e5); list.push([k, dm.get(k) || 0]); }
+    const top = Math.max(1, ...list.map((d) => d[1]));
+    $('chart').innerHTML = list.map(([k, n]) => `<div class="bar" title="${k.split('-').reverse().slice(0, 2).join('/')}: ${n} visita${n === 1 ? '' : 's'}"><i class="${n ? '' : 'zero'}" style="height:${n ? Math.max(3, (n / top) * 100) : 1.5}%"></i></div>`).join('');
+    const short = (k) => k.split('-').reverse().slice(0, 2).join('/');
+    $('axFrom').textContent = short(list[0][0]); $('axTo').textContent = days === 1 ? 'hoje' : short(list[list.length - 1][0]);
+
+    const cities = count(rows, (r) => [r.city || '?', r.region || '', r.country || ''].join('|'));
+    table('tCities', ['Cidade', 'Visitas'], cities, (it) => `<td>${esc(it.r.city || 'Cidade desconhecida')}<div class="sub">${esc([it.r.region, country(it.r.country)].filter(Boolean).join(', '))}</div></td><td class="n">${it.n}</td>`, 8);
+    table('tCountries', ['País', 'Visitas'], count(rows, (r) => r.country || ''), (it) => `<td>${esc(country(it.k))}</td><td class="n">${it.n}</td>`);
+    table('tSources', ['Origem', 'Visitas'], count(rows, origin), (it) => `<td>${esc(it.k)}</td><td class="n">${it.n}</td>`);
+    table('tNets', ['Rede (operadora ou empresa)', 'Visitas'], count(rows, (r) => r.net || 'não informada'), (it) => `<td>${esc(it.k)}</td><td class="n">${it.n}</td>`);
+    table('tDevices', ['Aparelho', 'Visitas'], count(rows, (r) => `${r.kind || '?'} · ${r.br || '?'}`), (it) => `<td>${esc(it.k)}<div class="sub">${esc(it.r.os || '')}</div></td><td class="n">${it.n}</td>`);
+
+    const recent = rows.slice(0, 200);
+    $('tRecent').innerHTML = recent.length
+      ? '<tr><th>Quando</th><th>Cidade</th><th>Origem</th><th>Rede</th><th>Aparelho</th><th>Visita</th><th class="n">Tempo</th></tr>' + recent.map((r) => `<tr><td>${fmtWhen(r.ts)}</td><td>${esc(r.city || '?')}, ${esc(country(r.country))}${mine(r) ? '<span class="me-tag">você</span>' : ''}</td><td>${esc(origin(r))}</td><td>${esc(r.net || '–')}</td><td>${esc(r.kind || '?')} · ${esc(r.br || '?')}</td><td>${!r.vid ? '–' : nth.get(r) === 1 ? 'primeira' : `voltou (${nth.get(r)}ª)`}</td><td class="n">${fmtDur(r.dur)}</td></tr>`).join('')
+      : '<tr><td class="empty">Nenhuma visita no período. Quando alguém abrir o link, aparece aqui.</td></tr>';
+
+    // mapa: um círculo por cidade, do tamanho das visitas
+    if (window.L) {
+      if (!map) {
+        map = L.map('map', { worldCopyJump: true, scrollWheelZoom: false }).setView([45.5, -73.6], 3);
+        map.attributionControl.setPrefix('<a href="https://leafletjs.com">Leaflet</a>');
+        L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 12, className: 'tiles-dark', attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' }).addTo(map);
+      }
+      if (layer) layer.remove();
+      layer = L.layerGroup().addTo(map);
+      const pts = cities.filter((c) => c.r.lat != null && c.r.lon != null);
+      const maxN = pts[0]?.n || 1;
+      for (const c of pts) {
+        L.circleMarker([c.r.lat, c.r.lon], { radius: 5 + 16 * Math.sqrt(c.n / maxN), color: '#ff6a1a', weight: 1.5, fillColor: '#ff6a1a', fillOpacity: 0.35 })
+          .bindPopup(`<b>${esc(c.r.city || 'Cidade desconhecida')}</b><br>${esc(country(c.r.country))}<br>${c.n} visita${c.n === 1 ? '' : 's'}`).addTo(layer);
+      }
+      $('mapNote').textContent = pts.length ? 'posição aproximada da cidade' : '';
+      if (pts.length) map.fitBounds(L.latLngBounds(pts.map((c) => [c.r.lat, c.r.lon])).pad(0.4), { maxZoom: 9 });
+    }
+  }
+
+  load();
+})();
+</script>
+</body>
+</html>

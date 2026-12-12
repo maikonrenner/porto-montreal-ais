@@ -1,0 +1,44 @@
+// Monta a pasta publicada no Firebase Hosting (montreal-live.web.app):
+//   /        diorama completo da cidade (v2, motor novo, com o Terminal Viau real no cais), com navios e aviões ao vivo do
+//            Worker montreal-live-api (window.LIVE_API) e o horário planejado do transporte do dia (horario.json.gz)
+//   /viau/   a maquete do Terminal Viau sozinha (os módulos dela também são usados pelo diorama), lendo o mesmo Worker
+// Nenhuma chave vai para esta pasta.
+//   python3 tools/migrar-webgpu.py && node tools/build-hosting.js && npx firebase-tools deploy --only hosting
+//   node tools/build-hosting.js 20261210      horário de outro dia (AAAAMMDD)
+const fs = require('fs');
+const path = require('path');
+const root = path.join(__dirname, '..');
+const API = process.env.VIAU_API || 'https://montreal-live-api.maikonrenner.workers.dev';
+const out = path.join(root, 'hosting', 'public');
+try { for (const l of fs.readFileSync(path.join(root, '.env'), 'utf8').split(/\r?\n/)) { const m = /^\s*(GTFS_[A-Z_]+)\s*=\s*(.*)\s*$/.exec(l); if (m && !(m[1] in process.env)) process.env[m[1]] = m[2]; } } catch (e) {}
+const ymd = process.argv[2] || new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()).replace(/-/g, '');
+
+(async () => {
+  fs.rmSync(out, { recursive: true, force: true });
+  // maquete do Viau em /viau/, apontando para o Worker
+  fs.cpSync(path.join(root, 'public', 'viau'), path.join(out, 'viau'), { recursive: true });
+  const viauIndex = path.join(out, 'viau', 'index.html'), tag = '<script type="module" src="src/main.js"></script>';
+  const viauHtml = fs.readFileSync(viauIndex, 'utf8');
+  if (!viauHtml.includes(tag)) throw new Error('viau/index.html sem o script principal');
+  fs.writeFileSync(viauIndex, viauHtml.replace(tag, `<script>window.VIAU_API = ${JSON.stringify(API)};</script>\n${tag}`));
+
+  // painel de acessos também no endereço de antes (/painel/); ele lê o Worker com a chave ADMIN_KEY, sem nada guardado na pasta
+  fs.cpSync(path.join(root, 'public', 'viau', 'painel'), path.join(out, 'painel'), { recursive: true });
+
+  // horário do transporte do dia (GTFS abertos); sem ele, o transporte em movimento fica de fora
+  let sched = false;
+  try { fs.writeFileSync(path.join(out, 'horario.json.gz'), await require('../lib/gtfs').createSchedule(process.env, root).day(ymd)); sched = true; }
+  catch (e) { console.log('[hosting] sem o horário do transporte (' + e.message + ')'); }
+
+  // diorama completo (v2) na raiz, no mesmo invólucro que o servidor local usa
+  const frag = fs.readFileSync(path.join(root, 'public', 'diorama-v2.html'), 'utf8');
+  const title = 'Montréal ao vivo · diorama 3D', desc = 'Maquete 3D de Montréal com o Porto e o Terminal Viau, navios e aviões em tempo real, o transporte do dia, clima e sol.';
+  fs.writeFileSync(path.join(out, 'index.html'), '<!doctype html><html lang="fr-CA"><head><meta charset="utf-8">' +
+    '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">' +
+    '<title>' + title + '</title><meta name="description" content="' + desc + '">' +
+    '<meta property="og:title" content="' + title + '"><meta property="og:description" content="' + desc + '"><meta property="og:type" content="website">' +
+    '<style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);box-sizing:border-box;height:100%}body{margin:0}</style>' +
+    '<script>window.LIVE_API=' + JSON.stringify(API) + ';' + (sched ? 'window.SCHEDULE_URL="horario.json.gz";' : '') + '</script>' +
+    '</head><body>' + frag + '</body></html>');
+  console.log('hosting/public pronto: diorama na raiz, maquete do Viau em /viau/; dados de ' + API + (sched ? '; horário de ' + ymd : ''));
+})().catch((e) => { console.error(e); process.exit(1); });

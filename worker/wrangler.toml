@@ -1,0 +1,31 @@
+# API de dados do Montreal Live (maquete do terminal Viau): roda no plano grátis do Cloudflare Workers.
+# Publicar:  npx wrangler deploy        Chave da TomTom (uma vez):  npx wrangler secret put TOMTOM_API_KEY
+# Chave do painel de acessos (/painel/): npx wrangler secret put ADMIN_KEY (o valor está em ../.env)
+name = "montreal-live-api"
+main = "src/index.js"
+compatibility_date = "2025-06-01"
+
+[vars]
+# sites que podem ler os dados (a maquete publicada e o servidor local)
+ALLOWED_ORIGINS = "https://montreal-live.web.app,https://montreal-live.firebaseapp.com,http://localhost:8080"
+# área dos navios (latMin,lonMin,latMax,lonMax) e minutos sem posição até tirar o navio
+AIS_BBOX = "45.44,-73.66,45.70,-73.40"
+AIS_TTL_MIN = "30"
+
+# um único objeto guarda a conexão do AIS, os navios (SQLite) e o cache das outras fontes
+[[durable_objects.bindings]]
+name = "HUB"
+class_name = "Hub"
+
+# visitas da maquete (painel de acessos), separado do Hub para não reiniciar a conexão do AIS
+[[durable_objects.bindings]]
+name = "STATS"
+class_name = "Stats"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Hub"]
+
+[[migrations]]
+tag = "v2"
+new_sqlite_classes = ["Stats"]

@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Foto aérea de Saint-Constant</title>
+<style>
+  :root { --bg: #f4f2ec; --card: #fff; --ink: #1d2327; --mut: #5f676d; --acc: #1f6f50; --line: #d9d6cc; --bad: #a33a2a; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg: #14181b; --card: #1d2327; --ink: #eef0f1; --mut: #a5adb3; --acc: #5cc092; --line: #333c42; --bad: #ff8b77; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 680px; margin: 0 auto; padding: 32px 16px 48px; }
+  h1 { font-size: 1.5rem; margin: 0 0 8px; }
+  p { margin: 0 0 12px; color: var(--mut); }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 20px; margin-top: 20px; }
+  button { font: inherit; font-weight: 600; background: var(--acc); color: #fff; border: 0; border-radius: 8px; padding: 12px 20px; cursor: pointer; }
+  button:disabled { opacity: .5; cursor: default; }
+  .bar { height: 10px; background: var(--line); border-radius: 5px; overflow: hidden; margin: 16px 0 8px; }
+  .bar > i { display: block; height: 100%; width: 0; background: var(--acc); transition: width .2s; }
+  #status { color: var(--ink); min-height: 1.5em; }
+  #status.bad { color: var(--bad); }
+  canvas#preview { width: 100%; height: auto; border-radius: 8px; margin-top: 16px; display: none; background: var(--line); }
+  a#again { display: none; margin-top: 12px; color: var(--acc); font-weight: 600; }
+  small { color: var(--mut); display: block; margin-top: 20px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Foto aérea de Saint-Constant</h1>
+  <p>Esta página baixa a foto aérea da área da maquete de Saint-Constant e monta uma imagem só, já girada e no tamanho certo para o diorama.</p>
+  <p>Clique no botão, espere a barra encher (cerca de 1 minuto) e anexe na conversa com o Claude o arquivo <b>saint-constant-foto-aerea.jpg</b> que vai para a pasta Downloads.</p>
+  <div class="card">
+    <button id="go" type="button">Baixar a foto aérea</button>
+    <div class="bar" aria-hidden="true"><i id="fill"></i></div>
+    <div id="status" role="status" aria-live="polite">Pronto para começar.</div>
+    <a id="again" href="#" download="saint-constant-foto-aerea.jpg">Baixar o arquivo de novo</a>
+    <canvas id="preview" aria-label="Prévia da foto aérea montada"></canvas>
+  </div>
+  <small>Imagens: Esri World Imagery (Esri, Maxar, Earthstar Geographics). Nenhuma chave nem conta é necessária.</small>
+</main>
+<script>
+// mesma projeção do diorama (p1_core.js) e mesmo recorte da maquete (SC_DATA.box, 28 px por unidade)
+const GEO = { lat0: 45.5300, lon0: -73.5550, th: 10.5 * Math.PI / 180, s: 13.8, ox: 11, oz: -7 };
+const KX = 111.32 * Math.cos(GEO.lat0 * Math.PI / 180), KY = 111.32, SIN = Math.sin(GEO.th), COS = Math.cos(GEO.th);
+const ll = (lat, lon) => { const e = (lon - GEO.lon0) * KX, n = (lat - GEO.lat0) * KY; return { x: -(e * SIN + n * COS) * GEO.s + GEO.ox, z: -(e * COS - n * SIN) * GEO.s + GEO.oz }; };
+const toLL = (x, z) => { const a = -(x - GEO.ox) / GEO.s, c = -(z - GEO.oz) / GEO.s; return { lat: GEO.lat0 + (a * COS - c * SIN) / KY, lon: GEO.lon0 + (a * SIN + c * COS) / KX }; };
+const [X0, X1, Z0, Z1] = [218, 321, -79, 28], PX = 28, ZM = 16;
+const URL0 = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/';
+const $ = (id) => document.getElementById(id);
+
+function run() {
+  $('go').disabled = true; $('status').className = ''; $('again').style.display = 'none';
+  const cw = Math.round((X1 - X0) * PX), ch = Math.round((Z1 - Z0) * PX);
+  const cv = document.createElement('canvas'); cv.width = cw; cv.height = ch;
+  const c = cv.getContext('2d'); c.fillStyle = '#7d8a6a'; c.fillRect(0, 0, cw, ch);
+  const n = Math.pow(2, ZM);
+  const merc = (lat, lon) => { const sn = Math.sin(lat * Math.PI / 180); return [(lon + 180) / 360 * n, (0.5 - Math.log((1 + sn) / (1 - sn)) / (4 * Math.PI)) * n]; };
+  const unm = (tx, ty) => [Math.atan(Math.sinh(Math.PI * (1 - 2 * ty / n))) * 180 / Math.PI, tx / n * 360 - 180];
+  const cs = [[X0, Z0], [X1, Z0], [X1, Z1], [X0, Z1]].map(([x, z]) => { const q = toLL(x, z); return merc(q.lat, q.lon); });
+  const tx0 = Math.floor(Math.min(...cs.map(p => p[0]))), tx1 = Math.floor(Math.max(...cs.map(p => p[0])));
+  const ty0 = Math.floor(Math.min(...cs.map(p => p[1]))), ty1 = Math.floor(Math.max(...cs.map(p => p[1])));
+  const list = []; for (let tx = tx0; tx <= tx1; tx++) for (let ty = ty0; ty <= ty1; ty++) list.push([tx, ty]);
+  const pxOf = (tx, ty) => { const [la, lo] = unm(tx, ty), p = ll(la, lo); return [(p.x - X0) * PX, (p.z - Z0) * PX]; };
+  let next = 0, ok = 0, fail = 0, active = 0, finished = false;
+  const show = () => { $('fill').style.width = Math.round((ok + fail) / list.length * 100) + '%'; $('status').textContent = 'Baixando: ' + (ok + fail) + ' de ' + list.length + ' pedaços' + (fail ? ' (' + fail + ' falharam)' : '') + '…'; };
+  const finish = () => {
+    if (finished) return; finished = true;
+    if (ok === 0) { $('status').className = 'bad'; $('status').textContent = 'O servidor de imagens não respondeu. Verifique a internet e tente de novo em alguns minutos.'; $('go').disabled = false; return; }
+    $('status').textContent = 'Montando o arquivo…';
+    cv.toBlob((blob) => {
+      const url = URL.createObjectURL(blob), a = $('again');
+      a.href = url; a.style.display = 'inline-block'; a.click();
+      const pv = $('preview'); pv.width = 680; pv.height = Math.round(680 * ch / cw); pv.getContext('2d').drawImage(cv, 0, 0, pv.width, pv.height); pv.style.display = 'block';
+      $('status').textContent = 'Pronto: saint-constant-foto-aerea.jpg (' + (blob.size / 1048576).toFixed(1) + ' MB) foi para a pasta Downloads.' + (fail ? ' ' + fail + ' pedaços falharam e ficaram em verde; se quiser, clique de novo para tentar outra vez.' : ' Agora anexe esse arquivo na conversa com o Claude.');
+      $('go').disabled = false; $('go').textContent = 'Baixar de novo';
+    }, 'image/jpeg', 0.82);
+  };
+  const pump = () => {
+    while (active < 8 && next < list.length) {
+      const [tx, ty] = list[next++], img = new Image(); active++;
+      let timer = 0;
+      const end = (good) => {
+        if (timer === null) return; clearTimeout(timer); timer = null; active--;
+        if (good) {
+          const p0 = pxOf(tx, ty), p1 = pxOf(tx + 1, ty), p2 = pxOf(tx, ty + 1);
+          c.save(); c.setTransform((p1[0] - p0[0]) / 256, (p1[1] - p0[1]) / 256, (p2[0] - p0[0]) / 256, (p2[1] - p0[1]) / 256, p0[0], p0[1]);
+          c.drawImage(img, -0.6, -0.6, 257.2, 257.2); c.restore(); ok++;
+        } else fail++;
+        show();
+        if (ok === 0 && fail >= 12) { next = list.length; if (active === 0) finish(); return; }
+        if (active === 0 && next >= list.length) finish(); else pump();
+      };
+      img.crossOrigin = 'anonymous';
+      img.onload = () => end(true); img.onerror = () => end(false);
+      timer = setTimeout(() => end(false), 25000);
+      img.src = URL0 + ZM + '/' + ty + '/' + tx;
+    }
+  };
+  show(); pump();
+}
+$('go').addEventListener('click', run);
+</script>
+</body>
+</html>
