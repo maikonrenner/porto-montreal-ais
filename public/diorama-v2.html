@@ -1465,6 +1465,16 @@ async function mountViau() {
   keepOnly(mark);
   const ship = new SH.Ship(G, pool); ship.visible = false;
   const cranes = L.STS_X.map((x, i) => new CR.STS(G, x, i));
+  // A maquete é em escala real (1 m = sc unidades), mas a cidade exagera o vertical (VS/sc ≈ 2,54).
+  // Sem isto os pórticos do Viau ficam ~3× mais baixos que os dos outros terminais e parecem de brinquedo.
+  // Estica só a altura da estrutura e do carro; o spreader e a operação seguem na altura real do cais.
+  const CRANE_Y = 2.9;
+  cranes.forEach((c) => {
+    c.frame.scale.y = CRANE_Y;
+    c.trolley.position.y = c.boomY * CRANE_Y;
+    c.trolley.scale.y = CRANE_Y;
+    c.updateCables();
+  });
   const yard = new YD.Yard(pool); yard.fill(UT.rng(2016), 0.6);
   const rtgs = yard.blocks.map((b) => new CR.RTG(G, b));
   const train = new VH.Train(G, pool); VH.parkedCars(G, pool);
@@ -5872,6 +5882,15 @@ function nearestTerminal(lat, lon) {
   TERMINALS.forEach(t => { const d = geoMeters(lat, lon, t.lat, t.lon); if (d < 1500 && (!best || d < best.d)) best = { t, d }; });
   return best && best.t;
 }
+// no Viau não basta estar a menos de 1,5 km: o navio tem de estar encostado à linha do cais.
+// Sem isto, rebocadores e navios atracados noutros cais (Molson, grãos…) eram projectados sobre a
+// maquete e apareciam ao lado do terminal, muitas vezes no extremo onde não há pórticos.
+function atViauQuay(v) {
+  const t = TERM_BY_ID.viau;
+  if (!t || v.lat == null || v.lon == null) return false;
+  const p = ll(v.lat, v.lon), uv = termUV(t.frame, p.x, p.z), u = uv[0], w = uv[1];
+  return u > 0.15 && u < t.len - 0.15 && w > -1.2 && w < 0.25;
+}
 function enterLive() {
   if (LIVE.on) return;
   LIVE.on = true;
@@ -5893,22 +5912,25 @@ function upsertLive(v) {
   b.v = v; b.type = v.typeText || b.type; b.dest = v.destination || '—';
   b.fixAt = Math.min(Date.now(), v.posAt || Date.now()); b.armAt = Date.now();   // chegada: a extrapolação conta daqui, não do carimbo (atrasado) do provedor
   const moored = v.navStatus === 5 || (v.sog != null && v.sog < 0.4 && v.navStatus !== 1);
-  const t = moored ? nearestTerminal(v.lat, v.lon) : null;
+  let t = moored ? nearestTerminal(v.lat, v.lon) : null;
+  const nearViau = !!(t && t.id === 'viau' && !atViauQuay(v));   // atracado noutro cais perto do Viau
+  if (nearViau) t = null;
+  b.nearViau = nearViau;   // escondido: a maquete do Viau já ocupa esse trecho de cais
   const berth = t ? t.id : null;
   if (berth !== b.berth) { b.berth = berth; LIVE.berthsDirty = true; }
   if (berth === 'viau' && VIAU_LIVE && VIAU_LIVE.ship) {
     const ms = VIAU_LIVE.ship;
-    if (ms.mmsi !== v.mmsi) {
-      ms.mmsi = v.mmsi; if (VIAU_LIVE.shipSim) VIAU_LIVE.shipSim.on = false; ms.motion = null;
-      ms.configure({ length: v.length, width: v.width, draught: v.draught, heading: v.heading != null ? v.heading : v.cog, lat: v.lat, lon: v.lon, dimA: v.dimA, dimB: v.dimB, name: v.name });
-      ms.docked = true; if (ms.ropes) ms.ropes.visible = true; ms.visible = true;
-    }
-    if (v.name && ms.name !== v.name) {
-      ms.setName(v.name);
-      const lk = (nm) => { const u = String(nm || '').toUpperCase(); return /^MSC\b/.test(u) ? 'msc' : /MAERSK/.test(u) ? 'maersk' : /^(CMA CGM|APL)\b/.test(u) ? 'cma' : /EXPRESS\b/.test(u) ? 'hapag' : /^ONE\b/.test(u) ? 'one' : /^EVER\b/.test(u) ? 'evergreen' : /^OOCL\b/.test(u) ? 'oocl' : 'generic'; };
-      if (lk(v.name) !== ms.livery) ms.configure({ length: v.length, width: v.width, draught: v.draught, heading: v.heading != null ? v.heading : v.cog, lat: v.lat, lon: v.lon, dimA: v.dimA, dimB: v.dimB, name: v.name });
-    }
-  } else if (VIAU_LIVE && VIAU_LIVE.ship && VIAU_LIVE.ship.mmsi === v.mmsi) {
+    const novo = ms.mmsi !== v.mmsi;
+    if (novo) { ms.mmsi = v.mmsi; if (VIAU_LIVE.shipSim) VIAU_LIVE.shipSim.on = false; ms.motion = null; }
+    if (v.name) ms.setName(v.name);
+    const lk = (nm) => { const u = String(nm || '').toUpperCase(); return /^MSC\b/.test(u) ? 'msc' : /MAERSK/.test(u) ? 'maersk' : /^(CMA CGM|APL)\b/.test(u) ? 'cma' : /EXPRESS\b/.test(u) ? 'hapag' : /^ONE\b/.test(u) ? 'one' : /^EVER\b/.test(u) ? 'evergreen' : /^OOCL\b/.test(u) ? 'oocl' : 'generic'; };
+    const livery = lk(v.name || ms.name);
+    // o AIS manda primeiro a posição e só depois os dados estáticos (nome, comprimento, boca):
+    // reconfigura quando eles chegam, senão o navio fica com as medidas por omissão.
+    const dims = v.length && (Math.abs(v.length - ms.len) > 2 || Math.abs((v.width || 0) - ms.beam) > 0.8);
+    if (novo || dims || livery !== ms.livery) ms.configure({ length: v.length, width: v.width, draught: v.draught, heading: v.heading != null ? v.heading : v.cog, lat: v.lat, lon: v.lon, dimA: v.dimA, dimB: v.dimB, name: v.name || ms.name });
+    ms.docked = true; if (ms.ropes) ms.ropes.visible = true; ms.visible = true;
+  } else if (VIAU_LIVE && VIAU_LIVE.ship && VIAU_LIVE.ship.mmsi === v.mmsi && !atViauQuay(v)) {
     const ms = VIAU_LIVE.ship; ms.clearName(); ms.mmsi = null; if (VIAU_LIVE.shipSim) VIAU_LIVE.shipSim.on = true;
   }
 }
@@ -5937,7 +5959,7 @@ function updateLiveBoat(b, dt, t) {
   }
   if (b.fresh) { b.pos.set(tx, 0, tz); b.yaw = yaw; b.fresh = false; }
   else { const k = 1 - Math.exp(-dt * 1.2); b.pos.x += (tx - b.pos.x) * k; b.pos.z += (tz - b.pos.z) * k; b.yaw = angLerp(b.yaw, yaw, 1 - Math.exp(-dt * 2)); }
-  b.g.visible = !b.outside && !(VIAU_LIVE && b.berth === 'viau');
+  b.g.visible = !b.outside && !(VIAU_LIVE && b.berth === 'viau') && !b.nearViau;
   if (!b.outside) poseBoat(b, dt, t);
   const cog = v.cog != null ? v.cog : (v.heading != null ? v.heading : null);
   const downstream = cog != null && (cog > 300 || cog < 100);   // o rio corre para o nor-nordeste
