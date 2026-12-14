@@ -229,15 +229,19 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center}
 .hero-legend{position:fixed;top:16px;left:max(16px,env(safe-area-inset-left,0px));z-index:6;width:min(328px,calc(100vw - 32px));max-height:calc(100vh - 32px);overflow:auto;pointer-events:auto;background:rgba(10,17,24,.78);border:1px solid rgba(255,255,255,.18);border-radius:16px;box-shadow:0 14px 34px -14px rgba(0,0,0,.6);backdrop-filter:blur(14px);padding:12px 14px;color:#f1f6f8}
 .hero-legend-title{font:700 11px/1.2 var(--f-data);letter-spacing:.12em;text-transform:uppercase;color:#b9cad3}
 .hero-chips{display:grid;gap:4px;margin-top:10px}
-.hero-chip{display:inline-flex;width:100%;align-items:center;gap:7px;padding:7px 10px;border-radius:10px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);color:#f1f6f8;font:600 12.5px/1 var(--f-body);cursor:pointer;text-align:left}
-.hero-chip b{flex:1;text-align:left}
+.hero-chip{display:grid;width:100%;grid-template-columns:12px 1fr 66px 92px;align-items:center;gap:7px;padding:7px 10px;border-radius:10px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);color:#f1f6f8;font:600 12.5px/1 var(--f-body);cursor:pointer;text-align:left}
+.hero-chip b{text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hero-chip em{text-align:right}
+.hero-legend-head{display:grid;grid-template-columns:12px 1fr 66px 92px;gap:7px;padding:0 10px;margin-top:9px;font:700 9.5px/1.3 var(--f-data);letter-spacing:.05em;text-transform:uppercase;color:#8fa6b3}
+.hero-legend-head span:nth-child(3),.hero-legend-head span:nth-child(4){text-align:right}
+.hero-all{margin-top:6px;border-color:rgba(127,224,196,.4)}
 .hero-chip i{width:11px;height:11px;border-radius:50%;background:#888;flex:none;box-shadow:0 0 0 2px rgba(255,255,255,.15)}
 .hero-chip em{font-style:normal;font-family:var(--f-data);font-size:11px;color:#b9cad3}
 .hero-chip:hover{border-color:#fff}
 .hero-chip:focus-visible{outline:2px solid #7fe0c4;outline-offset:2px}
 .hero-chip.off{opacity:.45}
 .hero-chip.off b{text-decoration:line-through}
-.hero-chip-km{font:800 13px/1 var(--f-data);color:#7fe0c4;font-variant-numeric:tabular-nums;min-width:88px;text-align:right}
+.hero-chip-km{font:800 13px/1 var(--f-data);color:#7fe0c4;font-variant-numeric:tabular-nums;text-align:right}
 .hero-chip.sel{border-color:#7fe0c4;background:rgba(127,224,196,.20)}
 .hero-legend-detail{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin-top:10px;padding:10px 12px;border-radius:12px;background:rgba(127,224,196,.12);border:1px solid rgba(127,224,196,.45)}
 .hero-legend-detail[hidden]{display:none}
@@ -467,14 +471,15 @@ input[type=range]{accent-color:var(--accent)}
     </div>
     <div class="hero-legend" id="heroLegend">
       <p class="hero-legend-title" id="heroLegendTitle">Legenda — transporte hoje</p>
+      <div class="hero-legend-head" aria-hidden="true"><span></span><span id="heroLegendColNet">Rede</span><span id="heroLegendColCount">Em serviço</span><span id="heroLegendColKm">Km desde 00h</span></div>
+      <button class="hero-chip hero-all sel" type="button" id="heroLegendAll" aria-pressed="true"><i style="background:conic-gradient(#ffd23f 0 12%,#38b6ff 12% 25%,#a78bfa 25% 37%,#34d399 37% 50%,#ff8158 50% 62%,#ff5fa2 62% 75%,#b6e34b 75% 87%,#7df0e0 87% 100%)"></i><b>Todos</b><em>0</em><strong class="hero-chip-km">0 km</strong></button>
       <div class="hero-chips" id="heroChips"></div>
       <div class="hero-legend-detail" id="heroLegendDetail" hidden>
         <span class="hero-detail-name"><i id="heroDetailDot"></i><b id="heroDetailName"></b></span>
         <span class="hero-detail-km"><b id="heroDetailKm">0 km</b><small id="heroDetailKmLabel">percorridos desde a meia-noite</small></span>
         <span class="hero-detail-meta" id="heroDetailMeta"></span>
       </div>
-      <button class="hero-chip hero-reset" type="button" id="heroLegendReset" hidden>Mostrar todas</button>
-      <p class="hero-legend-hint" id="heroLegendHint">Toque numa cor para filtrar no mapa</p>
+      <p class="hero-legend-hint" id="heroLegendHint">Toque numa rede para filtrar; “Todos” volta ao completo</p>
     </div>
     <div class="hero-bar">
       <input id="heroHour" type="range" min="0" max="24" step="0.01" aria-label="Hora do dia">
@@ -8928,7 +8933,7 @@ var I18N_DICT = {
   'Planetário Rio Tinto Alcan': ['Planétarium Rio Tinto Alcan', 'Rio Tinto Alcan Planetarium'], 'Esplanada do Parque Olímpico': ['Esplanade du Parc olympique', 'Olympic Park Esplanade'], 'Espace 67 e estação Jean-Drapeau': ['Espace 67 et station Jean-Drapeau', 'Espace 67 and Jean-Drapeau station'],
   'Complexo aquático do Parc Jean-Drapeau': ['Complexe aquatique du parc Jean-Drapeau', 'Parc Jean-Drapeau Aquatic Complex'], 'Terminal de grãos': ['Terminal céréalier', 'Grain terminal'], 'Aeroporto Montréal-Trudeau (YUL)': ['Aéroport Montréal-Trudeau (YUL)', 'Montréal-Trudeau Airport (YUL)'], 'Hangares e manutenção': ['Hangars et entretien', 'Hangars and maintenance'],
   // painel de tráfego
-  'Tráfego': ['Trafic', 'Traffic'], 'Movimento': ['Mouvement', 'Movement'], 'Bem-vindo a Montréal': ['Bienvenue à Montréal', 'Welcome to Montréal'], 'Legenda — transporte hoje': ['Légende — transport aujourd’hui', 'Legend — today’s transit'], 'Toque numa cor para filtrar no mapa': ['Touchez une couleur pour filtrer sur la carte', 'Tap a colour to filter on the map'], 'Mostrar todas': ['Tout afficher', 'Show all'], 'percorridos desde a meia-noite': ['parcourus depuis minuit', 'travelled since midnight'], 'Ocultar o diorama': ['Masquer la maquette', 'Hide diorama'], 'Mostrar o diorama': ['Afficher la maquette', 'Show diorama'], 'Navios': ['Navires', 'Ships'], 'Aviões': ['Avions', 'Aircraft'], 'Ônibus': ['Autobus', 'Buses'], 'Metrô': ['Métro', 'Metro'], 'Câmeras': ['Caméras', 'Cameras'],
+  'Tráfego': ['Trafic', 'Traffic'], 'Movimento': ['Mouvement', 'Movement'], 'Bem-vindo a Montréal': ['Bienvenue à Montréal', 'Welcome to Montréal'], 'Legenda — transporte hoje': ['Légende — transport aujourd’hui', 'Legend — today’s transit'], 'Toque numa cor para filtrar no mapa': ['Touchez une couleur pour filtrer sur la carte', 'Tap a colour to filter on the map'], 'Mostrar todas': ['Tout afficher', 'Show all'], 'percorridos desde a meia-noite': ['parcourus depuis minuit', 'travelled since midnight'], 'Rede': ['Réseau', 'Network'], 'Em serviço': ['En service', 'In service'], 'Km desde 00h': ['Km depuis minuit', 'Km since midnight'], 'Toque numa rede para filtrar; “Todos” volta ao completo': ['Touchez un réseau pour filtrer ; « Tous » revient au complet', 'Tap a network to filter; “All” restores everything'], 'Ocultar o diorama': ['Masquer la maquette', 'Hide diorama'], 'Mostrar o diorama': ['Afficher la maquette', 'Show diorama'], 'Navios': ['Navires', 'Ships'], 'Aviões': ['Avions', 'Aircraft'], 'Ônibus': ['Autobus', 'Buses'], 'Metrô': ['Métro', 'Metro'], 'Câmeras': ['Caméras', 'Cameras'],
   'Todos': ['Tous', 'All'], 'Na Termont': ['À Termont', 'At Termont'], 'Hoje': ['Aujourd’hui', 'Today'], 'Sábado de julho': ['Samedi de juillet', 'July Saturday'], 'Estimativa': ['Estimation', 'Estimate'],
   'Embarcação': ['Navire', 'Vessel'], 'Fechar': ['Fermer', 'Close'],
   // botões do cartão
@@ -9365,20 +9370,26 @@ const SCH_CLASS = {
 };
 const schClass = (c) => SCH_CLASS[c] || ['#e3edf2', c, c, c];
 const schName = (c) => { const k = schClass(c); return tr3(k[1], k[2], k[3]); };
-function schToggle(cls) {   // legenda clicável: seleciona a rede (km em evidência) e liga/desliga a cor no mapa (horário + exo/RTL ao vivo)
+const schAllCls = () => [...Object.keys(SCH_CLASS), ...((SCH.classes || []).filter((c) => !SCH_CLASS[c]))];
+function schToggle(cls) {   // legenda clicável: filtrar = mostrar só esta rede (km em evidência); clicar de novo, ou “Todos”, volta ao completo
   if (!SCH.off) SCH.off = new Set();
-  SCH.selCls = cls;
-  if (SCH.off.has(cls)) SCH.off.delete(cls); else SCH.off.add(cls);
+  const all = schAllCls(), onlyThis = SCH.selCls === cls && SCH.off.size === all.length - 1 && !SCH.off.has(cls);
+  SCH.selCls = onlyThis ? null : cls;
+  SCH.off = onlyThis ? new Set() : new Set(all.filter((c) => c !== cls));
   renderHeroLegend();
   try { schRender(); } catch (e) {}
 }
+function schShowAll() { SCH.off = new Set(); SCH.selCls = null; renderHeroLegend(); try { schRender(); } catch (e) {} }
 function renderHeroLegend() {   // legenda da apresentação: cada cor = uma rede; contador + km percorridos em evidência; clique seleciona (km grande) e filtra
   const box = $('#heroChips'); if (!box) return;
   const nf = (v) => Math.round(v || 0).toLocaleString(LOC());
-  const title = $('#heroLegendTitle'), hint = $('#heroLegendHint'), reset = $('#heroLegendReset');
+  const title = $('#heroLegendTitle'), hint = $('#heroLegendHint');
   if (title) title.textContent = tr3('Legenda — transporte hoje', 'Légende — transport aujourd’hui', 'Legend — today’s transit');
-  if (hint) hint.textContent = tr3('Toque numa cor para filtrar no mapa e ver os km', 'Touchez une couleur pour filtrer sur la carte et voir les km', 'Tap a colour to filter on the map and see the km');
-  if (reset) reset.textContent = tr3('Mostrar todas', 'Tout afficher', 'Show all');
+  if (hint) hint.textContent = tr3('Toque numa rede para filtrar; “Todos” volta ao completo', 'Touchez un réseau pour filtrer ; « Tous » revient au complet', 'Tap a network to filter; “All” restores everything');
+  const colNet = $('#heroLegendColNet'), colCount = $('#heroLegendColCount'), colKm = $('#heroLegendColKm');
+  if (colNet) colNet.textContent = tr3('Rede', 'Réseau', 'Network');
+  if (colCount) colCount.textContent = tr3('Em serviço', 'En service', 'In service');
+  if (colKm) colKm.textContent = tr3('Km desde 00h', 'Km depuis minuit', 'Km since midnight');
   const ok = SCH.state === 'ok' && SCH.classes && SCH.classes.length;
   const list = [...Object.keys(SCH_CLASS), ...(ok ? SCH.classes.filter((c) => !SCH_CLASS[c]) : [])], key = list.join('|');   // todas as redes sempre: mesmo sem dado/zero, aparecem com 0 km até começar a circular
   if (box.dataset.key !== key) {
@@ -9400,7 +9411,15 @@ function renderHeroLegend() {   // legenda da apresentação: cada cor = uma red
     const off = !!SCH.off && SCH.off.has(c);
     b.classList.toggle('off', off); b.classList.toggle('sel', SCH.selCls === c); b.setAttribute('aria-pressed', String(!off));
   });
-  if (reset) reset.hidden = !SCH.off || !SCH.off.size;
+  const allBtn = $('#heroLegendAll');   // “Todos”: linha fixa no topo do card — limpa o filtro e mostra o total
+  if (allBtn) {
+    const allOn = !SCH.off || !SCH.off.size;
+    allBtn.classList.toggle('sel', allOn); allBtn.setAttribute('aria-pressed', String(allOn));
+    if (allBtn.children[1]) allBtn.children[1].textContent = tr3('Todos', 'Tous', 'All');
+    const totN = ok ? SCH.counts.reduce((s, v) => s + (v || 0), 0) : 0;
+    if (allBtn.children[2] && allBtn.children[2].textContent !== String(totN)) allBtn.children[2].textContent = String(totN);
+    const totKm = nf(ok ? SCH.km : 0) + ' km'; if (allBtn.children[3] && allBtn.children[3].textContent !== totKm) allBtn.children[3].textContent = totKm;
+  }
   const det = $('#heroLegendDetail');
   if (det) {
     const idx = SCH.selCls ? list.indexOf(SCH.selCls) : -1;
@@ -9418,7 +9437,7 @@ function renderHeroLegend() {   // legenda da apresentação: cada cor = uma red
     } else det.hidden = true;
   }
 }
-{ const rb = $('#heroLegendReset'); if (rb) rb.addEventListener('click', () => { if (SCH.off) SCH.off.clear(); renderHeroLegend(); try { schRender(); } catch (e) {} }); }
+{ const ab = $('#heroLegendAll'); if (ab) ab.addEventListener('click', () => schShowAll()); }
 
 function schBuild(d) {
   const KXg = 78.2, KYg = 111.2;
