@@ -59,6 +59,7 @@ const { createSchedule } = require('./lib/gtfs');
 const { createImpact } = require('./lib/impact');
 const { createRiver } = require('./lib/river');
 const { createAtc } = require('./lib/atc');
+const { createChronoFeeds } = require('./lib/chrono');
 
 // lê o arquivo .env se existir (Node 20.12+)
 (function loadEnv() {
@@ -136,6 +137,11 @@ async function weatherNow() {
 }
 const impact = createImpact(process.env, __dirname, { traffic: () => city.traffic, weather: weatherNow, roadworks: () => roadworks.S.list, touch: () => city.touch() });
 const atc = createAtc(process.env, __dirname);
+// tempo real Chrono SAEIV (exo trens/ônibus + RTL; chave em CHRONO_API_KEY) — mesma chave para todas, muda o código na URL
+const chrono = createChronoFeeds(process.env, (what) => {
+  if (what === 'status') broadcast({ type: 'status', ...statusPayload() });
+  else if (what === 'vehicles') { const m = chrono.msg(); if (m) broadcast(m); }
+});
 const river = createRiver(process.env);
 const park = createParkFeed(process.env, (what) => {
   if (what === 'status') broadcast({ type: 'status', ...statusPayload() });
@@ -361,6 +367,7 @@ const statusPayload = () => ({
   adsb: { state: air.state, error: air.error, source: air.source, lastAt: air.at, aircraft: air.list.length, ground: air.list.filter((a) => a.ground).length,
     sources: air.srcs.map((x) => ({ name: x.name, ok: x.ok, n: x.n, error: x.error })) },
   ...city.status(),
+  ...chrono.status(),
   ...park.status(),
   ...cams.status(),
   ...roadworks.status(),
@@ -601,6 +608,9 @@ const server = http.createServer((req, res) => {
   if (url.pathname === '/api/stm-status') return json(res, 200, { ...city.status().stm, ...(city.stm.data || {}) });
   if (url.pathname === '/api/traffic') return json(res, 200, { ...city.status().traffic, segments: city.traffic.segs });
   if (url.pathname === '/api/buses') return json(res, 200, { ...city.status().buses, buses: city.buses.list });
+  if (url.pathname === '/api/rt-vehicles') return json(res, 200, chrono.msg() || { state:'disabled', vehicles:[], sources:[] });
+  if (url.pathname === '/api/rem-alerts') return json(res, 200, chrono.remMsg());
+  if (url.pathname === '/api/rt-alerts') return json(res, 200, chrono.rtAlertsMsg());
   if (url.pathname === '/api/impact') { city.touch(); impact.summary().then((d) => json(res, 200, d)).catch((e) => json(res, 500, { error: e.message })); return; }
   if (url.pathname === '/api/schedule') {   // horário planejado do dia (GTFS), já em gzip
     const d = url.searchParams.get('date') || new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()).replace(/-/g, '');
@@ -691,6 +701,7 @@ wss.on('connection', (ws) => {
   if (air.state === 'connected' && air.at) ws.send(JSON.stringify({ type: 'aircraft', aircraft: air.list, at: air.at, sent: Date.now() }));
   city.touch(); park.touch();
   const pm = park.msg(); if (pm) ws.send(JSON.stringify(pm));
+  const cm = chrono.msg(); if (cm && cm.vehicles && cm.vehicles.length) ws.send(JSON.stringify(cm));
   const tm = city.trafficMsg(), bm = city.busesMsg(), sm = city.stmMsg();
   if (sm) ws.send(JSON.stringify(sm));
   if (tm) ws.send(JSON.stringify(tm));
@@ -743,6 +754,7 @@ server.listen(CFG.port, () => {
   city.start();
   impact.start();
   atc.start();
+  chrono.start();
   park.start();
   if (CFG.aisOn) connectUpstream();
   if (!CFG.adsb.disabled) {

@@ -1,0 +1,877 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Transport en mouvement — Montréal em movimento (teste local)</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+  :root{
+    --ink:#10222e; --muted:#5b7183; --blue:#00549a; --line:#dbe4ea;
+    --bg:#0d1713; --card:#ffffff;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{
+    font-family:"Avenir Next","Segoe UI",system-ui,-apple-system,sans-serif;
+    background:
+      radial-gradient(1200px 600px at 20% -10%, #1d3a2d 0%, transparent 60%),
+      radial-gradient(1000px 700px at 110% 10%, #12303f 0%, transparent 55%),
+      var(--bg);
+    color:#e8f1f4; min-height:100vh; padding:22px 18px 40px;
+  }
+  .wrap{max-width:1440px;margin:0 auto}
+  .top{display:flex;align-items:baseline;justify-content:space-between;gap:16px;margin:2px 4px 14px}
+  .top .eyebrow{font-size:12px;letter-spacing:.22em;text-transform:uppercase;color:#9fd8bb;font-weight:700}
+  .top h1{font-size:20px;margin:2px 0 0;font-weight:600;color:#e8f1f4}
+  .top a{color:#9fd8bb;font-size:13px;text-decoration:none;border:1px solid #2c4a3a;padding:7px 12px;border-radius:999px;background:#12241b;white-space:nowrap}
+  .top a:hover{border-color:#3f7a5c;color:#c9f0da}
+
+  /* ===== A CARTA GRANDE: mapa real (Leaflet/OSM), só a base — sem prédios, sem 3D ===== */
+  .card{
+    background:var(--card); color:var(--ink); border-radius:22px; overflow:hidden;
+    box-shadow:0 30px 80px rgba(0,0,0,.55), 0 4px 18px rgba(0,0,0,.35);
+  }
+  .card-head{
+    display:flex;align-items:flex-end;justify-content:space-between;gap:18px;flex-wrap:wrap;
+    padding:20px 26px 14px;border-bottom:3px solid var(--blue);
+  }
+  .card-head .kicker{font-size:11px;letter-spacing:.26em;text-transform:uppercase;color:var(--blue);font-weight:800}
+  .card-head h2{
+    margin:2px 0 0;font-size:clamp(30px,5.2vw,58px);line-height:.98;font-weight:800;
+    letter-spacing:.01em;text-transform:uppercase;color:var(--ink);
+  }
+  .card-head h2 .accent{color:var(--blue)}
+  .head-stats{text-align:right;min-width:230px}
+  .head-stats .big{font-size:clamp(20px,2.6vw,30px);font-weight:800;font-variant-numeric:tabular-nums}
+  .head-stats .sub{font-size:12.5px;color:var(--muted);margin-top:2px}
+  #status{font-size:12px;color:var(--muted);margin-top:5px}
+  #status.err{color:#b3261e;font-weight:600}
+
+  .stage{position:relative;width:100%;height:min(66vh,880px);min-height:430px;background:#e8eef0;overflow:hidden}
+  #map{position:absolute;inset:0}
+  .stage canvas{position:absolute;left:0;top:0;pointer-events:none;transform-origin:0 0}
+  #routesCv{z-index:420}
+  #vehiclesCv{z-index:430}
+  #liveCv{z-index:440}
+  .bw-tiles{filter:grayscale(1) contrast(1.08) brightness(1.03)}
+  .leaflet-container{font-family:inherit;background:#e8eef0}
+  .leaflet-control-attribution{font-size:9px!important;background:rgba(255,255,255,.75)!important}
+
+  .controls{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:14px 22px 6px;border-top:1px solid var(--line)}
+  #play{
+    width:52px;height:52px;border-radius:50%;border:0;background:var(--blue);color:#fff;cursor:pointer;
+    font-size:19px;display:grid;place-items:center;flex:none;box-shadow:0 6px 16px rgba(0,84,154,.35);
+  }
+  #play:hover{background:#0066b8}
+  #clock{font-size:30px;font-weight:800;font-variant-numeric:tabular-nums;min-width:118px}
+  #clock small{display:block;font-size:10.5px;font-weight:600;color:var(--muted);letter-spacing:.08em;text-transform:uppercase}
+  input[type=range].time{flex:1;min-width:180px;accent-color:var(--blue);height:28px;cursor:pointer}
+  .speeds{display:flex;border:1px solid var(--line);border-radius:999px;overflow:hidden}
+  .speeds button{border:0;background:#fff;padding:8px 13px;font-size:12.5px;font-weight:700;color:var(--muted);cursor:pointer}
+  .speeds button[aria-pressed=true]{background:var(--blue);color:#fff}
+
+  .chips{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:8px 22px 4px}
+  .chips .lbl{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:800;margin-right:2px}
+  .chip{
+    display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);background:#fff;color:var(--ink);
+    border-radius:999px;padding:6px 12px 6px 9px;font-size:13px;font-weight:600;cursor:pointer;
+  }
+  .chip i{width:11px;height:11px;border-radius:50%;background:#ccc;flex:none}
+  .chip .n{color:var(--muted);font-size:11.5px;font-variant-numeric:tabular-nums}
+  .chip[aria-pressed=false]{opacity:.42}
+  .chip[aria-pressed=false] i{background:#fff;border:2px solid #bbb}
+  .layert{display:flex;gap:8px;flex-wrap:wrap;padding:2px 22px 6px;font-size:13px;color:var(--muted)}
+  .layert label{display:inline-flex;gap:6px;align-items:center;cursor:pointer}
+  /* tempo real À PARTE: caixa separada, desligada por padrão — não mistura com o horário planejado */
+  .realtime{margin:2px 22px 14px;border:1.5px dashed #9db4c4;border-radius:12px;padding:10px 14px;background:#f2f7fa;font-size:13px}
+  .realtime .rt-head{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+  .realtime .lbl{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:800}
+  .realtime label{display:inline-flex;gap:6px;align-items:center;cursor:pointer;color:var(--ink)}
+  #liveInfo{color:var(--muted);font-size:12.5px}
+  .realtime .rt-note{font-size:12px;color:var(--muted);margin:6px 0 0;line-height:1.5}
+
+  /* filtro por linha + horário de pico */
+  .linefilter{padding:10px 22px 12px;border-top:1px dashed var(--line);display:grid;gap:9px}
+  .lf-head{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .lf-head .lbl{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:800}
+  #routeSearch{flex:1;min-width:200px;padding:9px 14px;border:1px solid var(--line);border-radius:999px;font-size:14px;color:var(--ink)}
+  #routeClear{border:1px solid var(--line);background:#fff;border-radius:999px;padding:8px 14px;font-weight:700;color:var(--ink);cursor:pointer}
+  #routeClear:hover{border-color:var(--blue);color:var(--blue)}
+  .routelist{display:flex;flex-wrap:wrap;gap:6px;max-height:142px;overflow-y:auto;padding:2px}
+  .rbtn{border:1px solid var(--line);background:#f6f9fb;color:var(--ink);border-radius:999px;padding:5px 11px;font-size:12.5px;font-weight:600;cursor:pointer;display:inline-flex;gap:6px;align-items:center;flex:none}
+  .rbtn i{width:9px;height:9px;border-radius:50%;background:#bbb;flex:none}
+  .rbtn .n{color:var(--muted);font-size:11px;font-weight:500}
+  .rbtn:hover{border-color:var(--blue)}
+  .rbtn.on{background:var(--blue);color:#fff;border-color:var(--blue)}
+  .rbtn.on .n{color:#cfe5f7}
+  .routelist .empty{font-size:12.5px;color:var(--muted);align-self:center}
+  .peak{display:flex;gap:16px;align-items:flex-end;flex-wrap:wrap}
+  #peakInfo{font-size:13px;color:var(--ink);min-width:240px;flex:1;line-height:1.5}
+  #peakInfo b{color:var(--blue)}
+  #peakChart{display:flex;align-items:flex-end;gap:2px;height:60px;flex:1.4;min-width:260px;border-bottom:1px solid var(--line)}
+  #peakChart .bar{flex:1;background:#bcd7ee;border-radius:2px 2px 0 0;min-height:2px;cursor:pointer}
+  #peakChart .bar.peak{background:var(--blue)}
+  #peakChart .bar:hover{background:#f05a28}
+  #btnPeak{border:0;background:#10222e;color:#fff;border-radius:999px;padding:10px 16px;font-weight:700;font-size:13px;cursor:pointer;flex:none}
+  #btnPeak:hover{background:var(--blue)}
+  .foot{padding:0 26px 18px;font-size:12px;color:var(--muted);line-height:1.55}
+  .foot b{color:var(--ink)}
+
+  /* responsivo: listas compactas com rolagem própria (nada de página infinita) */
+  @media (max-width:900px){
+    .controls{gap:10px}
+    #peakInfo{min-width:0;flex-basis:100%}
+    #peakChart{min-width:0}
+  }
+  @media (max-width:640px){
+    body{padding:12px 8px 28px}
+    .top{flex-direction:column;align-items:flex-start;gap:8px}
+    .stage{height:56vh;min-height:340px}
+    .card-head{padding:16px 16px 10px}
+    .card-head .kicker{font-size:9.5px;letter-spacing:.16em}
+    .head-stats{text-align:left;min-width:0}
+    .controls{padding:10px 14px 4px;gap:8px}
+    #clock{min-width:86px;font-size:23px}
+    .speeds{flex:1;display:flex}
+    .speeds button{flex:1;padding:8px 4px;font-size:12px}
+    input[type=range].time{flex-basis:100%;order:5}
+    .chips,.layert,.linefilter{padding-left:14px;padding-right:14px}
+    .realtime{margin:2px 14px 10px}
+    .routelist{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;max-height:none;padding-bottom:8px;-webkit-overflow-scrolling:touch}
+    .peak{gap:10px}
+    #peakChart{flex-basis:100%;height:52px}
+    #btnPeak{flex-basis:100%}
+    .foot{padding:0 16px 16px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div>
+      <div class="eyebrow">Montréal em movimento · teste local</div>
+      <h1>Nova tela — o mapa real com o transporte público em movimento</h1>
+    </div>
+    <a href="/">← voltar ao diorama</a>
+  </div>
+
+  <!-- ===== CARTA GRANDE: TRANSPORT EN MOUVEMENT sobre o mapa real ===== -->
+  <section class="card" aria-label="Transport en mouvement">
+    <div class="card-head">
+      <div>
+        <div class="kicker">Réseau de transport collectif · Montréal</div>
+        <h2>Transport <span class="accent">en mouvement</span></h2>
+      </div>
+      <div class="head-stats">
+        <div class="big"><span id="inService">–</span> <span style="font-size:.55em;font-weight:600;color:var(--muted)">em serviço agora</span></div>
+        <div class="sub" id="dayStats">a carregar o horário do dia…</div>
+        <div id="status">a ligar ao servidor local…</div>
+      </div>
+    </div>
+
+    <div class="stage" id="stage">
+      <div id="map" aria-label="Mapa real de Montréal e região"></div>
+      <canvas id="routesCv"></canvas>
+      <canvas id="vehiclesCv"></canvas>
+      <canvas id="liveCv" style="display:none"></canvas>
+    </div>
+
+    <div class="controls">
+      <button id="play" aria-label="Pausar ou tocar">❚❚</button>
+      <div id="clock">--:--<small>hora simulada</small></div>
+      <input class="time" id="time" type="range" min="0" max="86399" step="30" value="30600" aria-label="Hora do dia">
+      <div class="speeds" id="speeds" role="group" aria-label="Velocidade">
+        <button data-s="60" aria-pressed="false">1 min/s</button>
+        <button data-s="300" aria-pressed="false">5 min/s</button>
+        <button data-s="900" aria-pressed="true">15 min/s</button>
+        <button data-s="3600" aria-pressed="false">1 h/s</button>
+      </div>
+    </div>
+
+    <div class="chips" id="chips"><span class="lbl">Redes</span></div>
+
+    <div class="linefilter">
+      <div class="lf-head">
+        <span class="lbl">Linha</span>
+        <input id="routeSearch" type="search" placeholder="Buscar uma linha: 124, 747, Verte, Montmorency, Saint-Hilaire…" aria-label="Buscar linha">
+        <button id="routeClear" type="button">Todas as linhas</button>
+      </div>
+      <div id="routeList" class="routelist"><span class="empty">a carregar as linhas…</span></div>
+      <div class="peak">
+        <div id="peakInfo">Selecione uma linha para ver o horário de pico dela.</div>
+        <div id="peakChart" aria-label="Partidas por hora (clique para ir à hora)"></div>
+        <button id="btnPeak" type="button">▶ Ir ao horário de pico</button>
+      </div>
+    </div>
+
+    <div class="layert">
+      <label><input type="checkbox" id="lyrRoutes" checked> trajetos (para onde vai)</label>
+      <label><input type="checkbox" id="lyrVehicles" checked> veículos no horário</label>
+      <label><input type="checkbox" id="lyrTrails" checked> rastros</label>
+    </div>
+
+    <div class="realtime">
+      <div class="rt-head">
+        <span class="lbl">Tempo real · à parte</span>
+        <label><input type="checkbox" id="lyrLive"> <b>veículos ao vivo (STM + exo/RTL, GPS real)</b></label>
+        <span id="liveInfo"></span>
+      </div>
+      <p class="rt-note">Camada independente e desligada por padrão: serve só para você validar os dados ao vivo
+        (STM a cada ~15–20 s; exo trens/ônibus e RTL via Chrono SAEIV a cada 30 s no servidor, quando
+        <code>CHRONO_API_KEY</code> está configurada — sem chave, a caixa avisa e só a STM aparece).
+        Desligada, a tela mostra apenas o horário planejado — é esse o modo de validação. A STL não está no
+        portal Chrono (pedido direto à STL); o REM tem só alertas públicos, sem posições.</p>
+    </div>
+
+    <p class="foot">
+      <b>Mapa:</b> base real (Leaflet · © colaboradores do OpenStreetMap) — só ruas, água e
+      limites; sem prédios e sem 3D, e sem nada projetado sobre imagem: os trajetos são desenhados nas
+      coordenadas lat/lon verdadeiras do GTFS, então cada ponto percorre exatamente a sua rota no mapa.
+      <b>Veículos:</b> horário planejado GTFS (STM, exo, STL, RTL) servido pelo servidor local em
+      <code>/api/schedule</code> — é o horário previsto, não a posição ao vivo. A camada opcional
+      "veículos ao vivo" usa o GPS real via <code>/api/buses</code> (STM GTFS-Realtime, ~20 s no servidor),
+      <code>/api/rt-vehicles</code> (Chrono SAEIV: exo + RTL, ~30 s quando a chave está no servidor) e
+      <code>/api/rem-alerts</code> (alertas REM, sem posições), com o estado do metrô de <code>/api/stm-status</code> ao lado.
+      O estilo do mapa muda no ícone de camadas
+      no canto superior direito (começa em preto &amp; branco, a pedido).
+    </p>
+  </section>
+</div>
+
+<script>
+'use strict';
+/* =========================================================================
+   TESTE LOCAL — tela "Transport en mouvement" sobre o MAPA REAL (Leaflet).
+   Base cartográfica clara (tiles OSM/CARTO); por cima, em canvas nas
+   coordenadas verdadeiras: trajetos GTFS (linhas) e veículos do horário
+   planejado andando exatamente sobre o seu traçado (mesmo formato de
+   /api/schedule usado pelo diorama v2, agora com rotas/linhas).
+   ========================================================================= */
+const CLASS_COLOR = {                           // mesmas cores do replay do diorama
+  metro:'#e8a812', stm:'#1d9bf0', stmnight:'#8b5cf6', exobus:'#10b981',
+  exotrain:'#f05a28', stl:'#ef3f8f', rtl:'#7db800', rem:'#0fb5a8'
+};
+const CLASS_NAME = {
+  metro:'Métro STM', stm:'Ônibus STM', stmnight:'Ônibus de noite STM',
+  exobus:'Ônibus exo', exotrain:'Trem exo', stl:'Ônibus STL', rtl:'Ônibus RTL', rem:'REM'
+};
+const METRO_NAME = { '1':'1 · Verte', '2':'2 · Orange', '4':'4 · Jaune', '5':'5 · Bleue' };
+const NET_SHORT = { metro:'Métro', stm:'STM', stmnight:'STM noite', exobus:'exo', exotrain:'exo trem', stl:'STL', rtl:'RTL', rem:'REM' };
+
+const S = { state:'loading', error:null, shapes:[], pats:[], trips:[], classes:[], shapeClass:[],
+            maxDur:0, dayKm:0, date:null, enabled:new Set(), sim:8.5*3600, playing:true, speed:900,
+            showRoutes:true, showVehicles:true, showTrails:true, counts:[],
+            routes:[], routeByKey:new Map(), patRoute:[], patRouteObj:[], routeFilter:null,
+            allHours:new Array(24).fill(0), firstDep:0, lastDep:0, peakH:8, dragging:false,
+            endsAll:[], endsByClass:[], classTotals:[] };
+
+const stage = document.getElementById('stage');
+const routesCv = document.getElementById('routesCv');
+const vehiclesCv = document.getElementById('vehiclesCv');
+const liveCv = document.getElementById('liveCv');
+const rctx = routesCv.getContext('2d');
+const vctx = vehiclesCv.getContext('2d');
+const lctx = liveCv.getContext('2d');
+const setStatus = (msg, err) => {
+  const el = document.getElementById('status');
+  el.textContent = msg; el.classList.toggle('err', !!err);
+};
+
+/* ---------- mapa real (Leaflet + tiles claros) ---------- */
+const worldCache = new Map();                   // zoom -> [shapeWorld por traçado]
+/* posição dos canvas no pane: translação do canto do container em coordenadas de camada (padrão Leaflet) */
+let map = null;
+if (window.L) {
+  const pequeno = stage.clientWidth > 0 && stage.clientWidth < 640;
+  map = L.map('map', { maxBoundsViscosity:0.6,
+                       maxBounds:L.latLngBounds([45.02,-74.85],[46.45,-72.45]) })
+    .setView(pequeno ? [45.58,-73.72] : [45.57,-73.70], pequeno ? 9 : 10);
+  map.attributionControl.setPrefix(false);
+  /* canvas DENTRO de panes próprios do Leaflet: ao arrastar/zoomar (inclusive na inércia),
+     o próprio mapa desloca o pane junto com os tiles — linhas e veículos vão juntos sempre. */
+  map.createPane('gtfsRoutes'); map.getPane('gtfsRoutes').style.zIndex = '420'; map.getPane('gtfsRoutes').style.pointerEvents = 'none';
+  map.createPane('gtfsVehicles'); map.getPane('gtfsVehicles').style.zIndex = '430'; map.getPane('gtfsVehicles').style.pointerEvents = 'none';
+  map.getPane('gtfsRoutes').appendChild(routesCv);
+  map.getPane('gtfsVehicles').appendChild(vehiclesCv);
+  map.getPane('gtfsVehicles').appendChild(liveCv);
+  const osmUrl = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+  const osmAtt = '© <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a>';
+  const esriAtt = 'Tiles © Esri — Source: Esri, HERE, Garmin, OpenStreetMap contributors';
+  const basemaps = {
+    'Colorido': L.tileLayer(osmUrl, { maxZoom:19, attribution:osmAtt }),
+    'Preto e branco': L.tileLayer(osmUrl, { maxZoom:19, attribution:osmAtt, className:'bw-tiles' }),
+    'Cinza claro': L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}', { maxZoom:19, attribution:esriAtt }),
+    'Cinza escuro': L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}', { maxZoom:19, attribution:esriAtt }),
+    'Sem fundo (só as linhas)': L.layerGroup()
+  };
+  let savedBase = null;
+  try { savedBase = localStorage.getItem('artm-basemap'); } catch {}
+  (basemaps[savedBase] || basemaps['Preto e branco']).addTo(map);   // padrão inicial sem cor (a pedido)
+  L.control.layers(basemaps, null, { position:'topright', collapsed:true }).addTo(map);
+  map.on('baselayerchange', (e) => { try { localStorage.setItem('artm-basemap', e.name); } catch {} });
+  L.control.scale({ imperial:false, position:'bottomleft' }).addTo(map);
+  map.on('zoomend', () => { worldCache.clear(); renderRoutes(); drawVehicles(); drawLive(); });
+  /* durante o arrasto/animação NÃO redesenhamos nem reposicionamos: o pane do Leaflet carrega
+     tiles + canvas juntos (inclusive na inércia). Redesenha só no fim, já em repouso. */
+  map.on('dragstart', () => { S.dragging = true; });
+  map.on('dragend', () => { S.dragging = false; });
+  map.on('moveend', () => { renderRoutes(); drawVehicles(); drawLive(); });
+  map.on('resize', () => { renderRoutes(); drawVehicles(); });
+} else {
+  setTimeout(() => setStatus('Leaflet não carregou (CDN sem internet?) — o mapa base precisa de conexão; os dados viriam do servidor local.', true), 300);
+}
+function shapeWorld(si){                        // pontos do traçado em px do mundo no zoom atual (com cache por zoom)
+  const z = map.getZoom();
+  let per = worldCache.get(z);
+  if (!per){ worldCache.clear(); per = new Array(S.shapes.length).fill(null); worldCache.set(z, per); }
+  let w = per[si];
+  if (!w){
+    const s = S.shapes[si];
+    w = { x:new Float32Array(s.n), y:new Float32Array(s.n) };
+    for (let i=0;i<s.n;i++){ const p = map.project([s.lats[i], s.lons[i]], z); w.x[i] = p.x; w.y[i] = p.y; }
+    per[si] = w;
+  }
+  return w;
+}
+function fitCanvas(c){
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const w = stage.clientWidth, h = stage.clientHeight;
+  c.width = Math.max(1, Math.round(w*dpr)); c.height = Math.max(1, Math.round(h*dpr));
+  c.style.width = w + 'px'; c.style.height = h + 'px';
+  c.getContext('2d').setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+function positionCanvases(){
+  if (!map) return;
+  const tl = map.containerPointToLayerPoint(L.point(0, 0));
+  const t = 'translate3d(' + tl.x + 'px,' + tl.y + 'px,0)';
+  routesCv.style.transform = t; vehiclesCv.style.transform = t; liveCv.style.transform = t;
+}
+function renderRoutes(){
+  if (!map) return;
+  routesCv.style.display = S.showRoutes ? '' : 'none';
+  fitCanvas(routesCv);
+  positionCanvases();
+  rctx.clearRect(0, 0, stage.clientWidth, stage.clientHeight);
+  if (S.state !== 'ok' || !S.showRoutes) return;
+  const z = map.getZoom(), o = map.getPixelOrigin();
+  const tl = map.containerPointToLayerPoint(L.point(0, 0));
+  const ox = o.x + tl.x, oy = o.y + tl.y;   // coords locais do canvas dentro do pane (layerPoint - origem do container)
+  const b = map.getBounds().pad(0.08);
+  const sel = selRoute();
+  const selShapes = sel ? sel.shapes : null;
+  rctx.lineJoin = 'round'; rctx.lineCap = 'round';
+  for (let si=0; si<S.shapes.length; si++){
+    const s = S.shapes[si], ci = S.shapeClass[si];
+    if (ci < 0 || !S.enabled.has(ci)) continue;
+    if (selShapes && !selShapes.has(si)) continue;
+    if (s.maxLat < b.getSouth() || s.minLat > b.getNorth() || s.maxLon < b.getWest() || s.minLon > b.getEast()) continue;
+    const w = shapeWorld(si);
+    rctx.beginPath();
+    for (let i=0;i<s.n;i++){
+      const x = w.x[i]-ox, y = w.y[i]-oy;
+      if (i===0) rctx.moveTo(x,y); else rctx.lineTo(x,y);
+    }
+    const name = S.classes[ci];
+    rctx.strokeStyle = sel ? effColor(sel.cls, sel.color) : (CLASS_COLOR[name] || '#888');
+    rctx.globalAlpha = sel ? 0.95 : (name==='metro' ? 0.9 : 0.5);
+    const base = z >= 12 ? 1.8 : 1.3;
+    rctx.lineWidth = sel ? Math.max(2.6, base*2.2) : base * (name==='metro' ? 1.9 : name==='exotrain' ? 1.5 : 1);
+    rctx.stroke();
+  }
+  rctx.globalAlpha = 1;
+}
+
+/* ---------- dados ---------- */
+function buildData(d){
+  S.date = d.date; S.classes = d.classes;
+  S.shapes = d.shapes.map(a => {
+    const n = a.length/2, lats = new Float32Array(n), lons = new Float32Array(n), f = new Float32Array(n);
+    let minLat=90, maxLat=-90, minLon=180, maxLon=-180;
+    for (let i=0;i<n;i++){
+      const la = a[i*2]/1e5, lo = a[i*2+1]/1e5;
+      lats[i]=la; lons[i]=lo;
+      if (la<minLat)minLat=la; if (la>maxLat)maxLat=la; if (lo<minLon)minLon=lo; if (lo>maxLon)maxLon=lo;
+    }
+    let cum = 0;                                // fração acumulada da distância (por vértice)
+    for (let i=0;i<n;i++){
+      if (i) cum += Math.hypot((a[i*2+1]-a[i*2-1])/1e5*78.2, (a[i*2]-a[i*2-2])/1e5*111.2);
+      f[i] = cum;
+    }
+    const tot = cum || 1;
+    for (let i=0;i<n;i++) f[i] /= tot;
+    return { lats, lons, f, n, minLat, maxLat, minLon, maxLon };
+  });
+  S.pats = d.patterns.map(p => ({ sh:p[0], fr:p[1], t:p[2], dur:p[2][p[2].length-1], rt:(p[3] != null ? p[3] : -1) }));
+  S.trips = d.trips;
+  S.maxDur = S.pats.reduce((m,p)=>Math.max(m,p.dur), 0);
+  S.shapeClass = new Array(d.shapes.length).fill(-1);
+  for (const tr of d.trips){ const p = S.pats[tr[0]]; if (p && S.shapeClass[p.sh] < 0) S.shapeClass[p.sh] = tr[2]; }
+  // índice de linhas (rotas) para o filtro: chave "nome|classe" (o mesmo nome em feeds exo diferentes junta)
+  S.routes = []; S.routeByKey = new Map(); S.patRoute = new Array(S.pats.length).fill(null); S.patRouteObj = new Array(S.pats.length).fill(null);
+  const rawRoutes = d.routes || [];
+  S.pats.forEach((p, pi) => {
+    const r = rawRoutes[p.rt]; if (!r) return;
+    const key = r[0] + '|' + r[1];
+    let ro = S.routeByKey.get(key);
+    if (!ro){ ro = { key, name:r[0], cls:r[1], color:(r[2] && r[2] !== '000000') ? r[2] : null, trips:0, hours:new Array(24).fill(0), first:Infinity, last:0, shapes:new Set(), ends:[] };
+              S.routeByKey.set(key, ro); S.routes.push(ro); }
+    ro.shapes.add(p.sh); S.patRoute[pi] = key; S.patRouteObj[pi] = ro;
+  });
+  S.allHours = new Array(24).fill(0); S.firstDep = Infinity; S.lastDep = 0;
+  for (const tr of d.trips){
+    const h = Math.floor(tr[1]/3600) % 24;
+    S.allHours[h]++;
+    if (tr[1] < S.firstDep) S.firstDep = tr[1];
+    if (tr[1] > S.lastDep) S.lastDep = tr[1];
+    const ro = S.patRouteObj[tr[0]];
+    if (ro){ ro.trips++; ro.hours[h]++; if (tr[1] < ro.first) ro.first = tr[1]; if (tr[1] > ro.last) ro.last = tr[1];
+             ro.ends.push(tr[1] + S.pats[tr[0]].dur); }
+  }
+  // fins de viagem ordenados (para o contador "feitas até o horário atual") — global, por classe e por linha
+  S.endsAll = []; S.endsByClass = S.classes.map(()=>[]); S.classTotals = S.classes.map(()=>0);
+  for (const tr of d.trips){
+    const p = S.pats[tr[0]]; if (!p) continue;
+    const e = tr[1] + p.dur;
+    S.endsAll.push(e);
+    if (S.endsByClass[tr[2]]) S.endsByClass[tr[2]].push(e);
+    S.classTotals[tr[2]] = (S.classTotals[tr[2]] || 0) + 1;
+  }
+  S.endsAll.sort((a,b)=>a-b);
+  S.endsByClass.forEach(a=>a.sort((x,y)=>x-y));
+  S.routes.forEach(ro=>ro.ends.sort((a,b)=>a-b));
+  if (!isFinite(S.firstDep)) S.firstDep = 0;
+  S.dayKm = 0;
+  for (const tr of d.trips){
+    const p = S.pats[tr[0]]; if (!p) continue;
+    const span = p.fr[p.fr.length-1] - p.fr[0];
+    S.dayKm += (d.shapeLen[p.sh]/1000) * span/1000;
+  }
+  S.enabled = new Set(d.classes.map((_,i)=>i));
+  S.state = 'ok';
+}
+
+async function fetchDay(date){
+  const r = await fetch('/api/schedule?date=' + date, { cache:'default' });
+  const j = await r.json().catch(()=>null);
+  if (!r.ok) throw new Error((j && j.error) || ('HTTP ' + r.status));
+  return j;
+}
+async function fetchStaticGz(url){
+  const r = await fetch(url); if (!r.ok) throw new Error('HTTP ' + r.status);
+  const buf = await r.arrayBuffer(), u8 = new Uint8Array(buf);
+  if (u8[0]===0x1f && u8[1]===0x8b && window.DecompressionStream)
+    return JSON.parse(await new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).text());
+  return JSON.parse(new TextDecoder().decode(u8));
+}
+function todayMTL(){
+  return new Intl.DateTimeFormat('en-CA',{timeZone:'America/Toronto',year:'numeric',month:'2-digit',day:'2-digit'})
+    .format(new Date()).replace(/-/g,'');
+}
+async function load(){
+  const q = new URLSearchParams(location.search);
+  const dates = [...new Set([q.get('date') || todayMTL(), '20261213', '20261212'].filter(Boolean))];
+  let lastErr = null;
+  for (const dt of dates){
+    try {
+      setStatus('a montar/carregar o horário de ' + dt + ' no servidor local…');
+      const d = await fetchDay(dt);
+      buildData(d);
+      setStatus('horário de ' + fmtDate(d.date) + ' carregado do servidor local (/api/schedule)');
+      afterLoad(); return;
+    } catch(e){ lastErr = e; }
+  }
+  try {
+    setStatus('servidor sem horário pronto — a usar a cópia local horario-teste.json.gz…');
+    const d = await fetchStaticGz('./cartas/horario-teste.json.gz');
+    buildData(d);
+    setStatus('horário de ' + fmtDate(d.date) + ' carregado da cópia local (public/cartas/)');
+    afterLoad(); return;
+  } catch(e){ lastErr = e; }
+  S.state = 'error';
+  setStatus('Não carregou o horário: ' + (lastErr ? lastErr.message : '') +
+            ' — suba o servidor com `npm start` e abra esta página pelo servidor.', true);
+  afterLoad();
+}
+const fmtDate = (d) => d ? (d.slice(6,8) + '/' + d.slice(4,6) + '/' + d.slice(0,4)) : '—';
+const nf = (v) => Math.round(v).toLocaleString('fr-CA').replace(/,/g,' ');
+
+/* ---------- posição de uma viagem: exatamente sobre o traçado ---------- */
+function patFrac(pat, rel){
+  const t = pat.t; if (rel < 0) rel = 0; if (rel > pat.dur) rel = pat.dur;
+  let a=0, b=t.length-1; while (b-a>1){ const m=(a+b)>>1; if (t[m]<=rel) a=m; else b=m; }
+  const u = t[b]>t[a] ? (rel-t[a])/(t[b]-t[a]) : 0;
+  return (pat.fr[a] + (pat.fr[b]-pat.fr[a])*u) / 1000;
+}
+function fracLower(f, fr){                      // primeiro índice com f[idx] >= fr
+  let a=0, b=f.length; while (a<b){ const m=(a+b)>>1; if (f[m]<fr) a=m+1; else b=m; } return a;
+}
+function posWorldAtFrac(s, w, fr, ox, oy, out){ // interpola sobre o segmento do traçado (px do mundo -> container)
+  fr = Math.max(0, Math.min(1, fr));
+  let j = fracLower(s.f, fr); if (j < 1) j = 1; if (j > s.n-1) j = s.n-1;
+  const i = j-1, u = s.f[j]>s.f[i] ? (fr-s.f[i])/(s.f[j]-s.f[i]) : 0;
+  out[0] = (w.x[i] + (w.x[j]-w.x[i])*u) - ox;
+  out[1] = (w.y[i] + (w.y[j]-w.y[i])*u) - oy;
+  return out;
+}
+function tripLower(tsec){ const T=S.trips; let a=0,b=T.length; while(a<b){const m=(a+b)>>1; if(T[m][1]<tsec)a=m+1; else b=m;} return a; }
+function upperBound(arr, x){ let a=0,b=arr.length; while(a<b){const m=(a+b)>>1; if(arr[m]<=x)a=m+1; else b=m;} return a; }
+function completedTrips(T){   // viagens já concluídas (fim <= T) no escopo atual: linha filtrada, senão as redes ligadas
+  const ro = selRoute();
+  if (ro) return upperBound(ro.ends || [], T);
+  if (S.enabled.size === S.classes.length) return upperBound(S.endsAll, T);
+  let n = 0; S.enabled.forEach(ci => { n += upperBound(S.endsByClass[ci] || [], T); });
+  return n;
+}
+function scopedTotal(){
+  const ro = selRoute();
+  if (ro) return ro.trips;
+  if (S.enabled.size === S.classes.length) return S.trips.length;
+  let n = 0; S.enabled.forEach(ci => { n += S.classTotals[ci] || 0; });
+  return n;
+}
+let lastDayStats = '';
+function updateDayStats(){
+  if (S.state !== 'ok') return;
+  const ro = selRoute();
+  const done = completedTrips(S.sim), total = scopedTotal();
+  const txt = nf(done) + ' viagens feitas até ' + fmtClock(S.sim) + ' · ' + nf(total) + ' no dia' +
+              (ro ? ' (linha ' + routeLabelFull(ro) + ')'
+                  : (S.enabled.size === S.classes.length ? ' · ' + nf(S.dayKm) + ' km no dia' : ''));
+  if (txt !== lastDayStats){ lastDayStats = txt; document.getElementById('dayStats').textContent = txt; }
+}
+
+/* ---------- veículos e rastros (todo quadro, sobre o mapa) ---------- */
+let lastInService = -1;
+function drawVehicles(){
+  if (!map || S.dragging || map._animatingPan || map._animatingZoom) return;   // durante o movimento o pane já carrega o canvas junto
+  const c = vctx, W = stage.clientWidth, H = stage.clientHeight;
+  c.clearRect(0, 0, W, H);
+  if (S.state !== 'ok') return;
+  positionCanvases();
+  const o = map.getPixelOrigin(), tl = map.containerPointToLayerPoint(L.point(0, 0));
+  const ox = o.x + tl.x, oy = o.y + tl.y, z = map.getZoom();
+  const counts = S.counts = new Array(S.classes.length).fill(0);
+  let inService = 0;
+  const T = S.trips, P = S.pats, now = S.sim;
+  const p1 = [0,0];
+  for (let pass=0; pass<2; pass++){
+    const t = now + pass*86400;
+    if (pass && (!T.length || T[T.length-1][1] + S.maxDur < t)) break;
+    for (let k = tripLower(t - S.maxDur); k < T.length && T[k][1] <= t; k++){
+      const tr = T[k], pat = P[tr[0]]; if (!pat) continue;
+      const rel = t - tr[1]; if (rel > pat.dur) continue;
+      if (S.routeFilter && S.patRoute[tr[0]] !== S.routeFilter) continue;
+      inService++; if (S.enabled.has(tr[2])) counts[tr[2]]++;
+      if (!S.showVehicles || !S.enabled.has(tr[2])) continue;
+      const s = S.shapes[pat.sh]; if (!s) continue;
+      const w = shapeWorld(pat.sh);
+      const frNow = patFrac(pat, rel);
+      posWorldAtFrac(s, w, frNow, ox, oy, p1);
+      if (p1[0] < -20 || p1[0] > W+20 || p1[1] < -20 || p1[1] > H+20) continue;
+      const ro = S.patRouteObj[tr[0]];
+      const col = effColor(S.classes[tr[2]], ro ? ro.color : null);
+      if (S.showTrails && rel > 5){   // rastro SOBRE o traçado: vértice a vértice, sem corda cortando curva
+        const frBack = patFrac(pat, Math.max(0, rel-90));
+        if (frNow > frBack){
+          c.beginPath();
+          posWorldAtFrac(s, w, frBack, ox, oy, p1); c.moveTo(p1[0], p1[1]);
+          for (let vi = fracLower(s.f, frBack); vi < s.n && s.f[vi] < frNow; vi++) c.lineTo(w.x[vi]-ox, w.y[vi]-oy);
+          posWorldAtFrac(s, w, frNow, ox, oy, p1); c.lineTo(p1[0], p1[1]);
+          c.strokeStyle = col; c.globalAlpha = .8; c.lineWidth = 3; c.stroke(); c.globalAlpha = 1;
+          posWorldAtFrac(s, w, frNow, ox, oy, p1);
+        }
+      }
+      const r = (z >= 12 ? 5 : z >= 10 ? 4.2 : 3.4) + (S.classes[tr[2]] === 'metro' ? 1 : 0);
+      c.beginPath(); c.arc(p1[0], p1[1], r, 0, 6.2832);
+      c.fillStyle = col; c.fill();
+      c.lineWidth = 1.6; c.strokeStyle = '#fff'; c.stroke();
+    }
+  }
+  if (inService !== lastInService){
+    lastInService = inService;
+    document.getElementById('inService').textContent = nf(inService);
+  }
+  updateDayStats();
+}
+
+/* ---------- ônibus STM ao vivo (GPS real via /api/buses) ---------- */
+/* (liveCv/lctx definidos no topo, junto dos outros canvas — o mapa os move para os panes do Leaflet) */
+const LIVE = { on:false, buses:[], stm:null, timer:null, src:'', rt:[], rtState:'', rem:null, rtAlerts:null };
+async function fetchJSON(base, path){
+  const r = await fetch(base + path, { cache:'no-store' });
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  return r.json();
+}
+function liveInfo(){
+  const el = document.getElementById('liveInfo'); if (!el) return;
+  let txt = 'ao vivo: ' + nf(LIVE.buses.length) + ' ônibus STM (' + LIVE.src + ', ' +
+            new Date().toLocaleTimeString([], { hour:'2-digit', minute:'2-digit', second:'2-digit' }) + ')';
+  const metro = LIVE.stm && LIVE.stm.metro;
+  if (Array.isArray(metro) && metro.length){
+    const bad = metro.filter(m => m.state && m.state !== 'normal');
+    txt += bad.length ? ' · metrô: ' + bad.map(m => (m.name || m.line) + ': ' + (m.state === 'stopped' ? 'interrompido' : 'lento')).join(', ')
+                      : ' · metrô: normal';
+  }
+  if (LIVE.rtState === 'sem-chave') txt += ' · exo/RTL: sem chave Chrono no servidor';
+  else if (LIVE.rt && LIVE.rt.length){
+    const by = {}; LIVE.rt.forEach(v => { by[v.cls] = (by[v.cls] || 0) + 1; });
+    txt += ' · exo/RTL ao vivo: ' + Object.entries(by).map(([k,n]) => nf(n) + ' ' + (CLASS_NAME[k] || k)).join(', ');
+  } else if (LIVE.rtState === 'error') txt += ' · exo/RTL: erro no feed Chrono';
+  if (LIVE.rtAlerts && LIVE.rtAlerts.state === 'ok') txt += ' · alertas exo/RTL: ' + LIVE.rtAlerts.total;
+  if (LIVE.rem && LIVE.rem.state === 'ok') txt += ' · alertas REM: ' + LIVE.rem.entities;
+  el.textContent = txt;
+}
+async function pollLive(){
+  const bases = [location.origin, 'https://montreal-live-api.maikonrenner.workers.dev'];
+  let lastErr = null, got = null;
+  for (const base of bases){
+    try {
+      const bs = await fetchJSON(base, '/api/buses');
+      const list = Array.isArray(bs.buses) ? bs.buses : [];
+      if (list.length){ got = { base, list }; break; }
+      lastErr = new Error(bs.state === 'sem-chave' ? 'servidor sem chave STM — a tentar o Worker…' : 'a ligar às fontes STM…');
+      if (!got) got = { base, list };
+    } catch(e){ lastErr = e; }
+  }
+  if (got && got.list.length){
+    LIVE.buses = got.list.filter(b => isFinite(b.lat) && isFinite(b.lon));
+    LIVE.src = got.base === location.origin ? 'servidor local' : 'Worker';
+    try { LIVE.stm = await fetchJSON(got.base, '/api/stm-status'); } catch {}
+    try {
+      let rt = await fetchJSON(got.base, '/api/rt-vehicles');
+      if (rt.state === 'sem-chave' && got.base === location.origin) {           // local sem chave: tenta o Worker
+        try { const rt2 = await fetchJSON('https://montreal-live-api.maikonrenner.workers.dev', '/api/rt-vehicles');
+              if (rt2.state !== 'sem-chave') rt = rt2; } catch {}
+      }
+      LIVE.rt = Array.isArray(rt.vehicles) ? rt.vehicles.filter(v => isFinite(v.lat) && isFinite(v.lon)) : [];
+      LIVE.rtState = rt.state || '';
+    } catch {}
+    try { LIVE.rem = await fetchJSON(got.base, '/api/rem-alerts'); } catch {}
+    try { LIVE.rtAlerts = await fetchJSON(got.base, '/api/rt-alerts'); } catch {}
+    liveInfo();
+  } else {
+    const el = document.getElementById('liveInfo');
+    if (el) el.textContent = 'ao vivo: ' + (lastErr ? lastErr.message : 'sem dados') + ' (tentando de novo…)';
+  }
+  drawLive();
+}
+function drawLive(){
+  if (!map || S.dragging || map._animatingPan || map._animatingZoom) return;
+  const c = lctx, W = stage.clientWidth, H = stage.clientHeight;
+  c.clearRect(0, 0, W, H);
+  if (!LIVE.on || (!LIVE.buses.length && !LIVE.rt.length)) return;
+  positionCanvases();
+  const z = map.getZoom(), o = map.getPixelOrigin(), tl = map.containerPointToLayerPoint(L.point(0, 0)), now = Date.now();
+  const ox = o.x + tl.x, oy = o.y + tl.y;
+  const ro = selRoute();
+  const stmOnly = (ro && (ro.cls === 'stm' || ro.cls === 'stmnight')) ? String(ro.name) : null;
+  const chronoOnly = (ro && (ro.cls === 'exotrain' || ro.cls === 'exobus' || ro.cls === 'rtl')) ? ro : null;
+  c.lineWidth = 1.7; c.strokeStyle = '#fff';
+  const plot = (b, fill, rad) => {
+    let lat = b.lat, lon = b.lon;
+    const age = b.ts ? Math.min(30, Math.max(0, (now - b.ts)/1000)) : 0;   // extrapola rumo/velocidade até à próxima leitura
+    const spd = isFinite(b.spd) ? b.spd : 0, brg = isFinite(b.brg) ? b.brg*Math.PI/180 : 0;
+    if (age > 0 && spd > 0){
+      const dist = spd*age;
+      lat += Math.cos(brg)*dist/111320;
+      lon += Math.sin(brg)*dist/(111320*Math.cos(lat*Math.PI/180));
+    }
+    const p = map.project([lat, lon], z), x = p.x - ox, y = p.y - oy;
+    if (x < -10 || x > W+10 || y < -10 || y > H+10) return;
+    c.beginPath(); c.arc(x, y, rad, 0, 6.2832);
+    c.fillStyle = fill; c.fill(); c.stroke();
+  };
+  if (!chronoOnly) for (const b of LIVE.buses){           // STM (pretos): todos, ou só os da linha filtrada
+    if (stmOnly && String(b.route) !== stmOnly) continue;
+    plot(b, '#10222e', z >= 12 ? 5 : 4);
+  }
+  if (!stmOnly) for (const v of LIVE.rt){                 // exo/RTL via Chrono (coloridos por rede)
+    if (chronoOnly && String(v.route) !== String(chronoOnly.name)) continue;
+    const col = v.cls === 'exotrain' ? '#f05a28' : v.cls === 'rtl' ? '#7db800' : '#0a8f5f';
+    plot(v, col, z >= 12 ? 5.5 : 4.5);
+  }
+}
+
+/* ---------- UI ---------- */
+const clockEl = document.getElementById('clock');
+const timeEl = document.getElementById('time');
+const fmtClock = (s) => String(Math.floor(s/3600)%24).padStart(2,'0') + ':' + String(Math.floor(s/60)%60).padStart(2,'0');
+function syncClock(){
+  clockEl.innerHTML = fmtClock(S.sim) + '<small>hora simulada</small>';
+  if (document.activeElement !== timeEl) timeEl.value = String(Math.floor(S.sim));
+}
+function buildChips(){
+  const box = document.getElementById('chips');
+  S.classes.forEach((c,i)=>{
+    const day = S.trips.reduce((n,t)=>n+(t[2]===i?1:0),0);
+    const b = document.createElement('button');
+    b.className = 'chip'; b.setAttribute('aria-pressed','true'); b.dataset.i = i;
+    b.innerHTML = `<i style="background:${CLASS_COLOR[c]||'#888'}"></i>${CLASS_NAME[c]||c} <span class="n">${nf(day)} viagens</span>`;
+    b.onclick = () => {
+      const on = b.getAttribute('aria-pressed') !== 'true';
+      b.setAttribute('aria-pressed', String(on));
+      if (on) S.enabled.add(i); else S.enabled.delete(i);
+      renderRoutes(); drawVehicles();
+    };
+    box.appendChild(b);
+  });
+  updateDayStats();
+}
+/* ---------- filtro por linha + horário de pico ---------- */
+const fmtHM = (s) => String(Math.floor(s/3600)%24).padStart(2,'0') + ':' + String(Math.floor(s/60)%60).padStart(2,'0');
+const routeLabel = (r) => (r.cls === 'metro' && METRO_NAME[r.name]) ? METRO_NAME[r.name] : r.name;
+/* quando o mesmo número existe em operadoras diferentes (ex.: três linhas "2"), desambigua com a rede */
+const routeLabelFull = (r) => {
+  if (r.cls !== 'metro' && S.routes.filter(o => o.name === r.name).length > 1)
+    return routeLabel(r) + ' · ' + (NET_SHORT[r.cls] || r.cls);
+  return routeLabel(r);
+};
+/* cor efetiva: a oficial da linha só no metrô/trem exo (cor por linha); nos ônibus vale a cor da rede
+   (o GTFS exo traz 1F1F1F quase-preto para todas as linhas de ônibus, e a STL um azul igual ao da STM) */
+const effColor = (cls, routeColor) =>
+  ((cls === 'metro' || cls === 'exotrain') && routeColor) ? '#' + routeColor : (CLASS_COLOR[cls] || '#888');
+function selRoute(){ return S.routeFilter ? S.routeByKey.get(S.routeFilter) : null; }
+function renderRouteList(filtro){
+  const box = document.getElementById('routeList');
+  box.innerHTML = '';
+  const q = (filtro || '').trim().toLowerCase();
+  const mk = (label, key, color, n) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'rbtn' + ((key || null) === (S.routeFilter || null) ? ' on' : '');
+    b.innerHTML = `<i style="background:${color}"></i>${label}` + (n != null ? ` <span class="n">${nf(n)} viagens</span>` : '');
+    b.onclick = () => selectRoute(key);
+    box.appendChild(b);
+  };
+  mk('Todas as linhas', null, '#10222e', S.trips.length);
+  if (!S.routes.length){
+    const sp = document.createElement('span'); sp.className = 'empty';
+    sp.textContent = 'este horário não traz nomes de linha — recarregue com o servidor atualizado (os caches antigos são ignorados).';
+    box.appendChild(sp); return;
+  }
+  const items = S.routes
+    .filter(r => !q || r.name.toLowerCase().includes(q) || routeLabelFull(r).toLowerCase().includes(q) || (CLASS_NAME[r.cls]||r.cls).toLowerCase().includes(q))
+    .sort((a,b) => a.name.localeCompare(b.name, 'fr', { numeric:true }));
+  for (const r of items)
+    mk(routeLabelFull(r), r.key, effColor(r.cls, r.color), r.trips);
+  if (!items.length){ const sp = document.createElement('span'); sp.className='empty'; sp.textContent='nenhuma linha para “' + filtro + '”'; box.appendChild(sp); }
+}
+function renderPeak(){
+  const ro = selRoute();
+  const hours = ro ? ro.hours : S.allHours;
+  const max = Math.max(...hours, 0);
+  S.peakH = max ? hours.indexOf(max) : 8;
+  const chart = document.getElementById('peakChart');
+  chart.innerHTML = '';
+  for (let h=0; h<24; h++){
+    const bar = document.createElement('div');
+    bar.className = 'bar' + (h === S.peakH && max ? ' peak' : '');
+    bar.style.height = (max ? Math.max(4, hours[h]/max*100) : 4) + '%';
+    bar.title = String(h).padStart(2,'0') + 'h–' + String(h+1).padStart(2,'0') + 'h · ' + nf(hours[h]) + ' partidas';
+    bar.onclick = () => { S.sim = h*3600 + 300; syncClock(); drawVehicles(); };
+    chart.appendChild(bar);
+  }
+  const info = document.getElementById('peakInfo');
+  if (!max){ info.textContent = 'Sem partidas para esta seleção neste dia.'; return; }
+  const first = ro && ro.first !== Infinity ? ro.first : S.firstDep;
+  const last = ro ? ro.last : S.lastDep;
+  const cada = Math.max(1, Math.round(3600/max));
+  info.innerHTML = (ro
+    ? `<b>${routeLabelFull(ro)}</b> (${CLASS_NAME[ro.cls] || ro.cls}) — ${nf(ro.trips)} viagens no dia<br>`
+    : `Todas as linhas — ${nf(S.trips.length)} viagens no dia<br>`)
+    + `Pico às <b>${S.peakH}h–${S.peakH+1}h</b>: ${nf(max)} partidas (a cada ~${cada} min) · primeira ${fmtHM(first)} · última ${fmtHM(last)}`;
+}
+function selectRoute(key){
+  S.routeFilter = key;
+  renderRouteList(document.getElementById('routeSearch').value);
+  renderPeak(); renderRoutes(); drawVehicles();
+}
+function buildRoutePanel(){
+  const search = document.getElementById('routeSearch');
+  search.addEventListener('input', () => renderRouteList(search.value));
+  document.getElementById('routeClear').onclick = () => { search.value = ''; selectRoute(null); };
+  document.getElementById('btnPeak').onclick = () => {
+    S.sim = S.peakH*3600 + 300;
+    S.playing = true; playBtn.textContent = '❚❚';
+    syncClock(); drawVehicles();
+  };
+  renderRouteList('');
+  renderPeak();
+  const q = new URLSearchParams(location.search).get('route');
+  if (q){
+    const ql = q.toLowerCase();
+    const ro = S.routes.find(r => r.name.toLowerCase() === ql || routeLabelFull(r).toLowerCase() === ql)
+            || S.routes.find(r => r.name.toLowerCase().includes(ql) || routeLabelFull(r).toLowerCase().includes(ql));
+    if (ro) selectRoute(ro.key);
+  }
+}
+function afterLoad(){
+  if (S.state === 'ok'){
+    buildChips();
+    buildRoutePanel();
+    if (new URLSearchParams(location.search).get('live')){
+      const lx = document.getElementById('lyrLive');
+      lx.checked = true; lx.dispatchEvent(new Event('change'));
+    }
+    document.getElementById('inService').textContent = '…';
+    lastInService = -1;
+  }
+  if (map) map.invalidateSize();
+  fitCanvas(vehiclesCv); fitCanvas(liveCv);
+  renderRoutes(); drawVehicles(); syncClock();
+}
+const playBtn = document.getElementById('play');
+playBtn.onclick = () => { S.playing = !S.playing; playBtn.textContent = S.playing ? '❚❚' : '▶'; };
+document.getElementById('speeds').addEventListener('click', (e)=>{
+  const b = e.target.closest('button'); if (!b) return;
+  S.speed = +b.dataset.s;
+  document.querySelectorAll('#speeds button').forEach(x=>x.setAttribute('aria-pressed', String(x===b)));
+});
+timeEl.addEventListener('input', () => { S.playing = false; playBtn.textContent = '▶'; S.sim = +timeEl.value; syncClock(); drawVehicles(); });
+document.getElementById('lyrRoutes').onchange = (e)=>{ S.showRoutes = e.target.checked; renderRoutes(); drawVehicles(); };
+document.getElementById('lyrVehicles').onchange = (e)=>{ S.showVehicles = e.target.checked; drawVehicles(); };
+document.getElementById('lyrTrails').onchange = (e)=>{ S.showTrails = e.target.checked; drawVehicles(); };
+document.getElementById('lyrLive').addEventListener('change', (e)=>{
+  LIVE.on = e.target.checked;
+  liveCv.style.display = LIVE.on ? '' : 'none';
+  if (LIVE.on){
+    fitCanvas(liveCv);
+    pollLive();
+    LIVE.timer = setInterval(pollLive, 15000);
+  } else {
+    clearInterval(LIVE.timer); LIVE.timer = null;
+    document.getElementById('liveInfo').textContent = '';
+  }
+  drawLive();
+});
+
+/* começa na hora de Montreal (se for de madrugada, 8h30 para haver movimento) */
+(function(){
+  try {
+    const parts = new Intl.DateTimeFormat('en-CA',{timeZone:'America/Toronto',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false}).format(new Date());
+    const [h,m,s] = parts.split(':').map(Number);
+    S.sim = (h>=6 && h<22) ? (h*3600 + m*60 + (s||0)) : 8.5*3600;
+  } catch {}
+  timeEl.value = String(Math.floor(S.sim));
+})();
+
+new ResizeObserver(()=>{ if (map) map.invalidateSize(); fitCanvas(vehiclesCv); fitCanvas(liveCv); renderRoutes(); drawVehicles(); drawLive(); }).observe(stage);
+fitCanvas(vehiclesCv);
+
+let lastT = performance.now();
+function loop(now){
+  const dt = (now - lastT)/1000; lastT = now;
+  if (S.playing && S.state === 'ok'){
+    S.sim += dt * S.speed;
+    if (S.sim >= 86400) S.sim -= 86400;
+    syncClock(); drawVehicles();
+  }
+  if (LIVE.on) drawLive();   // extrapolação dos ônibus GPS corre mesmo com o relógio pausado
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+load();
+</script>
+</body>
+</html>

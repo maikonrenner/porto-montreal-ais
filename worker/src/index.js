@@ -9,7 +9,7 @@
 import { DurableObject } from 'cloudflare:workers';
 
 const UA = 'montreal-live/1.0 (+https://montreal-live.web.app)';
-const ROUTES = new Set(['/api/vessels', '/api/weather', '/api/river', '/api/traffic', '/api/city-traffic', '/api/buses', '/api/stm-status', '/api/roadworks', '/api/cameras', '/api/camera-image', '/api/la-ronde', '/api/incidents', '/api/aircraft', '/api/dock-camera', '/api/dock-camera-video', '/api/health']);
+const ROUTES = new Set(['/api/vessels', '/api/weather', '/api/river', '/api/traffic', '/api/city-traffic', '/api/buses', '/api/stm-status', '/api/rt-vehicles', '/api/rt-alerts', '/api/rem-alerts', '/api/roadworks', '/api/cameras', '/api/camera-image', '/api/la-ronde', '/api/incidents', '/api/aircraft', '/api/dock-camera', '/api/dock-camera-video', '/api/health']);
 
 /* ---------- trânsito da cidade: blocos vetoriais (Mapbox Vector Tile) da TomTom, como em lib/city.js ---------- */
 const CITY_BBOX = [45.465, -73.64, 45.61, -73.48];
@@ -148,6 +148,30 @@ function decodeVehiclePositions(b) {
     if (e.lat != null && e.lon != null) list.push(e);
   });
   return { ts, list };
+}
+/* Chrono SAEIV (GTFS-Realtime): mesma chave para exo/RTL, muda só o código na URL (lib/chrono.js no servidor local) */
+const CHRONO_FEEDS = [
+  { code:'TRAINS', host:'exo', cls:'exotrain', label:'exo trains' },
+  { code:'RTL', host:'rtl', cls:'rtl', label:'RTL' },
+  { code:'CITLA', host:'exo', cls:'exobus', label:'exo Laurentides' },
+  { code:'CITSV', host:'exo', cls:'exobus', label:'exo Sorel-Varennes' },
+  { code:'CITSO', host:'exo', cls:'exobus', label:'exo Sud-Ouest' },
+  { code:'CITCRC', host:'exo', cls:'exobus', label:'exo Chambly-Richelieu-Carignan' },
+  { code:'CITVR', host:'exo', cls:'exobus', label:'exo Vallée-du-Richelieu' },
+  { code:'MRCLASSO', host:'exo', cls:'exobus', label:"exo L'Assomption" },
+  { code:'MRCLM', host:'exo', cls:'exobus', label:'exo Terrebonne-Mascouche' },
+  { code:'OMITSJU', host:'exo', cls:'exobus', label:'exo Sainte-Julie' },
+  { code:'CITPI', host:'exo', cls:'exobus', label:"exo La Presqu'Île" },
+  { code:'LRRS', host:'exo', cls:'exobus', label:'exo Le Richelain et Roussillon' },
+];
+const REM_ALERTS_URL = 'https://storage.googleapis.com/transit-terminal-alerts-bucket-production/rem_montreal.pb';
+function decodeFeedInfo(b) {
+  let ts = 0, entities = 0;
+  pbFields(b, 0, b.length, (f, w, v) => {
+    if (f === 1 && w === 2) pbFields(b, v[0], v[1], (g, w2, x) => { if (g === 3 && w2 === 0) ts = x; });
+    else if (f === 2 && w === 2) entities++;
+  });
+  return { ts, entities };
 }
 const METRO_LINES = { '1': { name: 'Verte', color: '#00a650' }, '2': { name: 'Orange', color: '#f58220' }, '4': { name: 'Jaune', color: '#ffd200' }, '5': { name: 'Bleue', color: '#0070c0' } };
 function parseStmStatus(j) {
@@ -594,6 +618,9 @@ export class Hub extends DurableObject {
         case '/api/city-traffic': return json(await this.cached('cityTraffic', 3 * 60e3, () => this.cityTraffic()));
         case '/api/buses': return json(await this.cached('buses', 20e3, () => this.buses()));
         case '/api/stm-status': return json(await this.cached('stmStatus', 60e3, () => this.stmStatus()));
+        case '/api/rt-vehicles': return json(await this.cached('chronoRt', 30e3, () => this.chronoVehicles()));
+        case '/api/rem-alerts': return json(await this.cached('remAlerts', 5 * 60e3, () => this.remAlerts()));
+        case '/api/rt-alerts': return json(await this.cached('chronoAlerts', 5 * 60e3, () => this.rtAlerts()));
         case '/api/roadworks': return json(await this.cached('roadworks', 5 * 60e3, () => this.roadworks()));
         case '/api/cameras': return json(await this.cached('cameras', 12 * 3600e3, () => this.cameras()));
         case '/api/camera-image': return await this.cameraImage(url);
@@ -764,6 +791,63 @@ export class Hub extends DurableObject {
     const res = await fetch('https://api.stm.info/pub/od/i3/v2/messages/etatservice', { headers: { apikey: key, Accept: 'application/json' }, signal: AbortSignal.timeout(15000) });
     if (!res.ok) throw new Error('STM estado HTTP ' + res.status);
     return { state: 'connected', at: Date.now(), ...parseStmStatus(await res.json()) };
+  }
+  // veículos exo/RTL em tempo real (Chrono SAEIV, GTFS-Realtime): a mesma chave (secret CHRONO_API_KEY) serve
+  // todos os códigos; uma consulta por feed a cada 30 s no máximo, cache compartilhado entre visitantes
+  async chronoVehicles() {
+    const key = this.env.CHRONO_API_KEY;
+    const sources = CHRONO_FEEDS.map((f) => ({ code:f.code, cls:f.cls, label:f.label, ok:false, n:0, error:key ? null : 'sem chave', at:0 }));
+    if (!key) return { state:'sem-chave', at:Date.now(), vehicles:[], sources };
+    const vehicles = [];
+    await Promise.all(CHRONO_FEEDS.map(async (f, i) => {
+      try {
+        const url = 'https://' + f.host + '.chrono-saeiv.com/api/opendata/v1/' + f.code + '/vehicleposition';
+        let res = await fetch(url, { headers: { 'Ocp-Apim-Subscription-Key': key, Accept:'application/x-protobuf' }, signal: AbortSignal.timeout(15000) });
+        if (res.status === 401 || res.status === 403)   // a documentação do portal também aceita ?token= (query)
+          res = await fetch(url + '?token=' + encodeURIComponent(key), { headers: { Accept:'application/x-protobuf' }, signal: AbortSignal.timeout(15000) });
+        if (res.status === 401 || res.status === 403) throw new Error('chave Chrono recusada (HTTP ' + res.status + ')');
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const feed = decodeVehiclePositions(new Uint8Array(await res.arrayBuffer())), now = Date.now();
+        const list = feed.list.filter((v) => isFinite(v.lat) && isFinite(v.lon) && (!v.ts || now - v.ts * 1000 < 15 * 60000)).map((v) => ({
+          id: v.vid || v.label || v.eid || null, route: v.route || null, trip: v.trip || null, dir: v.dir ?? null,
+          lat: Math.round(v.lat * 1e6) / 1e6, lon: Math.round(v.lon * 1e6) / 1e6,
+          brg: v.brg != null ? Math.round(v.brg) : null, spd: v.spd != null ? r1(v.spd) : null,
+          ts: v.ts ? v.ts * 1000 : (feed.ts ? feed.ts * 1000 : null), occ: v.occ ?? null, src:f.code, cls:f.cls,
+        }));
+        vehicles.push(...list);
+        sources[i] = { ...sources[i], ok:true, n:list.length, error:null, at:now };
+      } catch (e) { sources[i] = { ...sources[i], error:(e && e.message) || String(e) }; }
+    }));
+    return { state: sources.some((s) => s.ok) ? 'connected' : 'error', at:Date.now(), vehicles, sources };
+  }
+  // alertas de serviço do REM (feed público protobuf, sem chave): só contagem + timestamp por enquanto
+  async remAlerts() {
+    try {
+      const res = await fetch(REM_ALERTS_URL, { signal: AbortSignal.timeout(15000) });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const info = decodeFeedInfo(new Uint8Array(await res.arrayBuffer()));
+      return { state:'ok', at:Date.now(), feedTs: info.ts ? info.ts * 1000 : null, entities: info.entities, error:null };
+    } catch (e) { return { state:'error', at:Date.now(), feedTs:null, entities:0, error:(e && e.message) || String(e) }; }
+  }
+  // alertas de serviço Chrono por código (operação alert, 5 em 5 min; 404 do portal = nenhum alerta)
+  async rtAlerts() {
+    const key = this.env.CHRONO_API_KEY;
+    const sources = CHRONO_FEEDS.map((f) => ({ code:f.code, cls:f.cls, ok:false, n:0, error:key ? null : 'sem chave', at:0 }));
+    if (!key) return { state:'sem-chave', at:Date.now(), total:0, sources };
+    await Promise.all(CHRONO_FEEDS.map(async (f, i) => {
+      try {
+        const url = 'https://' + f.host + '.chrono-saeiv.com/api/opendata/v1/' + f.code + '/alert';
+        let res = await fetch(url, { headers: { 'Ocp-Apim-Subscription-Key': key, Accept:'application/x-protobuf' }, signal: AbortSignal.timeout(15000) });
+        if (res.status === 401 || res.status === 403)
+          res = await fetch(url + '?token=' + encodeURIComponent(key), { headers: { Accept:'application/x-protobuf' }, signal: AbortSignal.timeout(15000) });
+        if (res.status === 404) { sources[i] = { ...sources[i], ok:true, n:0, error:null, at:Date.now() }; return; }
+        if (res.status === 401 || res.status === 403) throw new Error('chave Chrono recusada (HTTP ' + res.status + ')');
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const info = decodeFeedInfo(new Uint8Array(await res.arrayBuffer()));
+        sources[i] = { ...sources[i], ok:true, n:info.entities, error:null, at:Date.now() };
+      } catch (e) { sources[i] = { ...sources[i], error:(e && e.message) || String(e) }; }
+    }));
+    return { state: sources.some((s) => s.ok) ? 'ok' : 'error', at:Date.now(), total: sources.reduce((n, s) => n + (s.ok ? s.n : 0), 0), sources };
   }
   // obras e interdições da Ville de Montréal (CIFS) + alertas da TomTom na cidade (gelo, acidente, via fechada…),
   // no formato de /api/roadworks do servidor; os da TomTom entram como mais um evento com a descrição dela
