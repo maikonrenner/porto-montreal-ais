@@ -226,6 +226,11 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center}
 .hero-btns{display:flex;flex-wrap:wrap;gap:8px}
 .hero .btn{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.25);color:#f1f6f8;padding:10px 14px;font-size:13.5px}
 .hero .btn.primary{background:#7fe0c4;color:#04241b;border-color:transparent}
+.welcome{position:absolute;inset:0;z-index:4;display:flex;align-items:center;justify-content:center;pointer-events:none;opacity:0;transition:opacity .7s ease}
+.welcome[hidden]{display:none}
+.welcome p{margin:0;font:800 clamp(34px,7vw,84px)/1.05 var(--f-display);letter-spacing:-.02em;color:#fff;text-shadow:0 4px 26px rgba(0,0,0,.55),0 1px 3px rgba(0,0,0,.75);transform:translateY(12px) scale(.97);transition:transform .9s ease}
+.welcome.show{opacity:1}
+.welcome.show p{transform:none}
 .present .hud,.present .sch,.present #labels,.present #tacHud,.present #detCanvas{display:none!important}
 .present .credits{bottom:2px;background:none;color:#b9cad3}
 .chip.err{color:#ff8158;background:rgba(255,129,88,.16)}
@@ -437,6 +442,7 @@ input[type=range]{accent-color:var(--accent)}
       <div class="hero-btns"><button class="btn" type="button" id="heroDioBtn" aria-pressed="true">Ocultar o diorama</button><button class="btn" type="button" id="heroPlay">Tocar o dia</button><button class="btn primary" type="button" id="heroExplore">Explorar o mapa</button></div>
     </div>
   </section>
+  <div class="welcome" id="welcome" aria-hidden="true" hidden><p id="welcomeText">Bem-vindo a Montréal</p></div>
   <section class="alr panel" id="alrPanel" aria-label="Alertas de obras e interdições" hidden>
     <header><b>Obras e interdições</b><button class="icon-btn" type="button" id="alrClose" aria-label="Fechar">×</button></header>
     <p class="alr-head" id="alrHead"></p>
@@ -510,7 +516,6 @@ input[type=range]{accent-color:var(--accent)}
         <button class="bar-btn" type="button" data-pop="popGo" aria-expanded="false" aria-controls="popGo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-6.1-6.5-11a6.5 6.5 0 0 1 13 0c0 4.9-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg>Ir para</button>
         <button class="bar-btn" type="button" data-pop="popLayers" aria-expanded="false" aria-controls="popLayers"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 3 8l9 5 9-5-9-5zM3 13l9 5 9-5M3 17.5l9 5 9-5" /></svg>Camadas</button>
         <button class="bar-btn" type="button" id="moveBtn" aria-pressed="false" title="Transporte em movimento: toca o horário planejado do dia sobre o mapa (ônibus, metrôs e trens previstos)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16.5c2.5 0 2.5-3 5-3s2.5 3 5 3 2.5-3 5-3M4 10.5c2.5 0 2.5-3 5-3s2.5 3 5 3 2.5-3 5-3"/></svg>Movimento</button>
-        <button class="bar-btn" type="button" id="dioBtn" aria-pressed="true" title="Mostrar/ocultar a maquete do diorama sobre o mapa"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6z"/><circle cx="12" cy="12" r="2.6"/></svg>Diorama</button>
         <button class="bar-btn" type="button" data-pop="popGod" aria-expanded="false" aria-controls="popGod"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/><circle cx="12" cy="12" r="1.6"/></svg>Modo deus</button>
       </div>
 
@@ -8883,7 +8888,7 @@ var I18N_DICT = {
   'Planetário Rio Tinto Alcan': ['Planétarium Rio Tinto Alcan', 'Rio Tinto Alcan Planetarium'], 'Esplanada do Parque Olímpico': ['Esplanade du Parc olympique', 'Olympic Park Esplanade'], 'Espace 67 e estação Jean-Drapeau': ['Espace 67 et station Jean-Drapeau', 'Espace 67 and Jean-Drapeau station'],
   'Complexo aquático do Parc Jean-Drapeau': ['Complexe aquatique du parc Jean-Drapeau', 'Parc Jean-Drapeau Aquatic Complex'], 'Terminal de grãos': ['Terminal céréalier', 'Grain terminal'], 'Aeroporto Montréal-Trudeau (YUL)': ['Aéroport Montréal-Trudeau (YUL)', 'Montréal-Trudeau Airport (YUL)'], 'Hangares e manutenção': ['Hangars et entretien', 'Hangars and maintenance'],
   // painel de tráfego
-  'Tráfego': ['Trafic', 'Traffic'], 'Movimento': ['Mouvement', 'Movement'], 'Ocultar o diorama': ['Masquer la maquette', 'Hide diorama'], 'Mostrar o diorama': ['Afficher la maquette', 'Show diorama'], 'Navios': ['Navires', 'Ships'], 'Aviões': ['Avions', 'Aircraft'], 'Ônibus': ['Autobus', 'Buses'], 'Metrô': ['Métro', 'Metro'], 'Câmeras': ['Caméras', 'Cameras'],
+  'Tráfego': ['Trafic', 'Traffic'], 'Movimento': ['Mouvement', 'Movement'], 'Bem-vindo a Montréal': ['Bienvenue à Montréal', 'Welcome to Montréal'], 'Ocultar o diorama': ['Masquer la maquette', 'Hide diorama'], 'Mostrar o diorama': ['Afficher la maquette', 'Show diorama'], 'Navios': ['Navires', 'Ships'], 'Aviões': ['Avions', 'Aircraft'], 'Ônibus': ['Autobus', 'Buses'], 'Metrô': ['Métro', 'Metro'], 'Câmeras': ['Caméras', 'Cameras'],
   'Todos': ['Tous', 'All'], 'Na Termont': ['À Termont', 'At Termont'], 'Hoje': ['Aujourd’hui', 'Today'], 'Sábado de julho': ['Samedi de juillet', 'July Saturday'], 'Estimativa': ['Estimation', 'Estimate'],
   'Embarcação': ['Navire', 'Vessel'], 'Fechar': ['Fermer', 'Close'],
   // botões do cartão
@@ -9344,7 +9349,7 @@ function schBuild(d) {
     const cv = document.createElement('canvas'); cv.width = cv.height = 32; const c2 = cv.getContext('2d'), gr = c2.createRadialGradient(16, 16, 0, 16, 16, 16);
     gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.45, 'rgba(255,255,255,.95)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); c2.fillStyle = gr; c2.fillRect(0, 0, 32, 32);
     const pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(SCH.MAX * 3), 3)); pg.setAttribute('color', new THREE.BufferAttribute(new Float32Array(SCH.MAX * 3), 3));
-    SCH.pts = new THREE.Points(pg, new THREE.PointsMaterial({ size: 9 * Math.min(window.devicePixelRatio || 1, 2), map: new THREE.CanvasTexture(cv), vertexColors: true, transparent: true, depthWrite: false, depthTest: false, sizeAttenuation: false }));
+    SCH.pts = new THREE.Points(pg, new THREE.PointsMaterial({ size: 6 * Math.min(window.devicePixelRatio || 1, 2), map: new THREE.CanvasTexture(cv), vertexColors: true, transparent: true, depthWrite: false, depthTest: false, sizeAttenuation: false }));
     const tg = new THREE.BufferGeometry(), nv = SCH.MAX * SCH.SEG * 2; tg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(nv * 3), 3)); tg.setAttribute('color', new THREE.BufferAttribute(new Float32Array(nv * 4), 4));
     SCH.trail = new THREE.LineSegments(tg, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, depthTest: false }));
     SCH.pts.frustumCulled = SCH.trail.frustumCulled = false; SCH.pts.renderOrder = 6; SCH.trail.renderOrder = 5;
@@ -9410,8 +9415,8 @@ function updateSchedule(dt) {
   }
   SCH.pts.geometry.setDrawRange(0, n); SCH.trail.geometry.setDrawRange(0, tv);
   SCH.pts.geometry.attributes.position.needsUpdate = SCH.pts.geometry.attributes.color.needsUpdate = true;
-  if (SCH.dots) {   // raio acompanha a distância da câmera: ~9 px na tela, como o ponto de antes
-    const r = Math.max(0.06, camera.position.distanceTo(controls.target) * 0.0026), M = new THREE.Matrix4(), C = new THREE.Color();
+  if (SCH.dots) {   // raio acompanha a câmera só até certo ponto: ~5–6 px na vista da maquete e teto no zoom out (sem virar bolão sobre o mapa)
+    const r = clamp(camera.position.distanceTo(controls.target) * 0.0016, 0.05, 0.72), M = new THREE.Matrix4(), C = new THREE.Color();
     for (let i = 0; i < n; i++) { M.makeScale(r, 1, r).setPosition(pos[i * 3], pos[i * 3 + 1] + 0.05, pos[i * 3 + 2]); SCH.dots.setMatrixAt(i, M); SCH.dots.setColorAt(i, C.setRGB(col[i * 3], col[i * 3 + 1], col[i * 3 + 2])); }
     SCH.dots.count = n; SCH.dots.instanceMatrix.needsUpdate = true; if (SCH.dots.instanceColor) SCH.dots.instanceColor.needsUpdate = true;
   }
@@ -9499,7 +9504,7 @@ I18N_HOOK = schRender;
 var PRES = { on: false, t: 0, rec: null, recT: 0, rot0: 2 };
 let dioOn = true;
 const DIO_VIS = new Map();
-function setDioramaVisible(on) {   // apresentação/barra: esconde a maquete inteira e deixa só o mapa (+ dados sobre ele)
+function setDioramaVisible(on) {   // só na apresentação: esconde a maquete inteira e deixa só o mapa (+ dados sobre ele)
   dioOn = on;
   const keep = new Set([scene.getObjectByName('expansionPlane'), SCH.group, busBody, busBand, busWin, rtvBody].filter(Boolean));
   scene.children.forEach(o => {
@@ -9509,7 +9514,28 @@ function setDioramaVisible(on) {   // apresentação/barra: esconde a maquete in
   });
   const lbl = on ? tr3('Ocultar o diorama', 'Masquer la maquette', 'Hide diorama') : tr3('Mostrar o diorama', 'Afficher la maquette', 'Show diorama');
   const hb = $('#heroDioBtn'); if (hb) { hb.textContent = lbl; hb.setAttribute('aria-pressed', String(on)); }
-  const bb = $('#dioBtn'); if (bb) bb.setAttribute('aria-pressed', String(on));
+}
+let welcomeTimer = null, welcomeHideTimer = null;
+function showWelcome() {   // "Bem-vindo a Montréal" no idioma atual (o observer traduz a partir do português)
+  const el = $('#welcome'), tx = $('#welcomeText'); if (!el || !tx) return;
+  clearTimeout(welcomeTimer); clearTimeout(welcomeHideTimer);
+  tx.textContent = 'Bem-vindo a Montréal';
+  el.hidden = false; void el.offsetWidth; el.classList.add('show');
+  welcomeTimer = setTimeout(() => { el.classList.remove('show'); welcomeHideTimer = setTimeout(() => { el.hidden = true; }, 750); }, 3000);
+}
+function hideWelcome() {
+  const el = $('#welcome'); if (!el) return;
+  clearTimeout(welcomeTimer); clearTimeout(welcomeHideTimer);
+  el.classList.remove('show'); el.hidden = true;
+}
+function exploreFlyToDiorama() {   // entrar no explorar: a câmera voa do mapa completo até a maquete, com o boas-vindas
+  if (!dioOn) setDioramaVisible(true);   // no explorar não há botão de ocultar: a maquete volta sempre
+  showWelcome();
+  const fromT = controls.target.clone(), fromC = camera.position.clone();
+  let D = 420;
+  try { resize(); D = fitView(); } catch (e) { /* mantém o padrão */ }
+  camera.position.copy(fromC); controls.target.copy(fromT); controls.update();   // o fitView mexe na câmera para testar: devolve ao ponto de partida do voo
+  flyTo(HOME_TARGET.clone(), D || 420, HOME_OFFSET.clone().normalize(), 2400);
 }
 function presentSet(on) {
   PRES.on = on; $('#app').classList.toggle('present', on); $('#hero').hidden = !on;
@@ -9519,7 +9545,9 @@ function presentSet(on) {
     closePops(); if (sel.type) $('#cardClose').click();
     if (schSource()) { setSchedule(true); wxSim(); S.playSec = 120; S.play = true; }
   } else if (S.play) { S.play = false; wxLive(); }
+  if (on) hideWelcome();
   syncUI(); presentRender();
+  if (!on) exploreFlyToDiorama();   // apresentação → explorar: voo da câmera até o diorama + boas-vindas
 }
 function presentRender() {
   if (!PRES.on) return;
@@ -9546,12 +9574,13 @@ function updatePresent(dt) {
   PRES.t += dt; if (PRES.t > 0.2) { PRES.t = 0; presentRender(); }
 }
 $('#heroExplore').addEventListener('click', () => presentSet(false));
-$('#heroDioBtn').addEventListener('click', () => setDioramaVisible(!dioOn));
-$('#dioBtn').addEventListener('click', () => setDioramaVisible(!dioOn));
+$('#heroDioBtn').addEventListener('click', () => setDioramaVisible(!dioOn));   // ocultar/mostrar o diorama: só na apresentação
 $('#presentBtn').addEventListener('click', () => presentSet(true));
 $('#heroPlay').addEventListener('click', () => { wxSim(); S.play = !S.play; if (S.play && !S.playSec) S.playSec = 120; syncUI(); presentRender(); });
 $('#heroHour').addEventListener('input', (e) => { wxSim(); S.hour = parseFloat(e.target.value); S.play = false; syncUI(); presentRender(); });
-function presentStart() { if (!/explorar|explore/i.test(location.hash || '')) presentSet(true); }   // no modo mapa, a abertura também é sobre o mapa completo
+function presentStart() {   // sem #explorar: apresentação sobre o mapa completo; com #explorar: voa até o diorama com o boas-vindas
+  if (/explorar|explore/i.test(location.hash || '')) presentSet(false); else presentSet(true);
+}
 
 /* ============================================================
    Impacto do clima e das obras no trânsito.
@@ -9895,8 +9924,8 @@ function updateAlerts(dt, t) {
   const b = 0.5 + 0.5 * Math.sin(t * 6.5);   // pisca
   if (ALR.ribbon) ALR.ribbon.material.opacity = 0.35 + 0.65 * b;
   ALR.rings.material.size = (18 + 22 * b) * Math.min(window.devicePixelRatio || 1, 2); ALR.rings.material.opacity = 0.55 + 0.45 * (1 - b);
-  if (ALR.ringDots) {   // raio acompanha a distância da câmera (o anel tinha tamanho fixo na tela)
-    const r = camera.position.distanceTo(controls.target) * (0.004 + 0.005 * b), M = new THREE.Matrix4(), P = ALR.ringPos;
+  if (ALR.ringDots) {   // raio acompanha a câmera com teto: no zoom out o anel não vira um bolão sobre o mapa
+    const r = Math.min(camera.position.distanceTo(controls.target), 520) * (0.004 + 0.005 * b), M = new THREE.Matrix4(), P = ALR.ringPos;
     for (let i = 0; i < ALR.ringDots.count; i++) ALR.ringDots.setMatrixAt(i, M.makeScale(r, 1, r).setPosition(P[i * 3], P[i * 3 + 1], P[i * 3 + 2]));
     ALR.ringDots.instanceMatrix.needsUpdate = true; ALR.ringDots.material.opacity = ALR.rings.material.opacity;
   }
@@ -9967,14 +9996,14 @@ function viewDirFor(p) {
   for (const t of TERMINALS) { const f = t.frame, cx = f.A.x + f.dx * f.len / 2, cz = f.A.z + f.dz * f.len / 2; if (Math.hypot(p.x - cx, p.z - cz) < Math.max(7, f.len)) return V3(f.nx, 0.95, f.nz); }
   return null;
 }
-function flyTo(point, dist, dir) {
+function flyTo(point, dist, dir, dur) {
   userMoved = true;
   const off = dir ? dir.clone().normalize() : V3().subVectors(camera.position, controls.target).normalize();
   off.multiplyScalar(dist || camera.position.distanceTo(controls.target));
   const from = { t: controls.target.clone(), c: camera.position.clone() };
   const to = { t: point.clone(), c: point.clone().add(off) };
   if (reduceMotion) { controls.target.copy(to.t); camera.position.copy(to.c); return; }
-  tween = { from, to, k: 0, t0: performance.now() };
+  tween = { from, to, k: 0, t0: performance.now(), dur: dur || 1100 };
 }
 const NAV = {
   home: () => { userMoved = false; tween = null; resize(); const D = fitView(); flyTo(HOME_TARGET.clone(), D, HOME_DIR); userMoved = false; },
@@ -10631,7 +10660,7 @@ function frame() {
   updateRonde(dt);
   updateAudio(dt);
   if (tween) {
-    tween.k = Math.min(1, (performance.now() - tween.t0) / 1100);
+    tween.k = Math.min(1, (performance.now() - tween.t0) / (tween.dur || 1100));
     const e = tween.k < 0.5 ? 2 * tween.k * tween.k : 1 - Math.pow(-2 * tween.k + 2, 2) / 2;
     controls.target.lerpVectors(tween.from.t, tween.to.t, e);
     camera.position.lerpVectors(tween.from.c, tween.to.c, e);
