@@ -322,11 +322,33 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center}
 @media (prefers-reduced-motion:reduce){.alr-list i{animation:none}}
 @media (max-width:720px){.alr{left:8px;right:8px;width:auto;top:auto;bottom:calc(84px + env(safe-area-inset-bottom,0px));max-height:42vh}}
 .alr-on .sch{display:none}
-.present .alr,.present .benoit{display:none!important}
-.benoit{position:absolute;left:16px;top:170px;z-index:3;width:min(384px,calc(100vw - 32px));max-height:calc(100vh - 270px);padding:12px 14px;display:grid;grid-template-rows:auto auto auto minmax(90px,1fr) auto auto;gap:8px;pointer-events:auto}
+.present .alr,.present .benoit,.present .benoit-bubble{display:none!important}
+.benoit-bubble{position:absolute;right:18px;bottom:96px;z-index:6;width:56px;height:56px;padding:0;border-radius:50%;border:3px solid #fff;background:#22b573;color:#fff;display:grid;place-items:center;cursor:pointer;box-shadow:0 12px 26px -8px rgba(0,0,0,.55);animation:benoitBlink 1.6s ease-in-out infinite}
+.benoit-bubble svg{width:24px;height:24px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.benoit-bubble::after{content:"";position:absolute;inset:-3px;border-radius:50%;border:2px solid #22b573;animation:benoitRing 1.6s ease-out infinite;pointer-events:none}
+.benoit-bubble:hover{transform:scale(1.06)}
+.benoit-bubble[aria-pressed="true"]{background:#158a52}
+.benoit-bubble.listening{animation-duration:.65s}
+.benoit-bubble.listening::after{animation-duration:.65s}
+@keyframes benoitBlink{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.55;transform:scale(.92)}}
+@keyframes benoitRing{0%{transform:scale(1);opacity:.55}100%{transform:scale(1.75);opacity:0}}
+@media (prefers-reduced-motion:reduce){.benoit-bubble,.benoit-bubble::after,.benoit-orb{animation:none}}
+@media (max-width:720px){.benoit-bubble{right:12px;bottom:calc(84px + env(safe-area-inset-bottom,0px))}.benoit{right:12px;left:12px;width:auto;bottom:calc(156px + env(safe-area-inset-bottom,0px));max-height:54vh}}
+.benoit{position:absolute;right:18px;bottom:172px;z-index:3;width:min(360px,calc(100vw - 32px));max-height:calc(100vh - 260px);padding:12px 14px;display:grid;grid-template-rows:auto auto minmax(70px,1fr) auto;gap:8px;pointer-events:auto}
 .benoit[hidden]{display:none}
 .benoit header{display:flex;justify-content:space-between;align-items:center}
 .benoit header b{font:700 15px/1.2 var(--f-display)}
+.benoit header{align-items:center;gap:10px}
+.benoit-orb{width:36px;height:36px;border-radius:50%;background:#8a97a3;flex:none;animation:benoitBlink 1.4s ease-in-out infinite}
+.benoit-orb.listening{background:#22b573;animation:none}
+.benoit-orb.speaking{background:#ff6a1a;animation-duration:.7s}
+.benoit-head-text{display:grid;flex:1;min-width:0;gap:1px}
+.benoit-round{width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:transparent;color:var(--muted);display:grid;place-items:center;cursor:pointer;flex:none;font-size:14px}
+.benoit-round svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.benoit-round:hover{color:var(--ink);border-color:var(--ink)}
+.benoit-round[aria-pressed="true"]{background:#22b573;color:#fff;border-color:transparent}
+.benoit-end{background:#e5484d;color:#fff;border-color:transparent}
+.benoit-end:hover{background:#d13438;color:#fff;border-color:transparent}
 .benoit-sub{margin:0;font-size:12px;color:var(--muted)}
 .benoit-ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .benoit-status{font:500 11.5px var(--f-data);color:var(--muted)}
@@ -532,21 +554,21 @@ input[type=range]{accent-color:var(--accent)}
     </div>
   </section>
   <section class="benoit panel" id="benoitPanel" aria-label="Benoît" hidden>
-    <header><b>Benoît</b><button class="icon-btn" type="button" id="benoitClose" aria-label="Fechar">×</button></header>
-    <p class="benoit-sub" id="benoitSub">O Benoît responde sobre os dados do diorama (transporte, tráfego, clima, navios, aviões e obras) e sobre o Maikon, criador do projeto. Outro assunto, ele não responde.</p>
-    <div class="benoit-ctl">
-      <button class="btn primary" type="button" id="benoitMic" aria-pressed="false">🎙️ <span id="benoitMicLbl">Falar</span></button>
-      <label class="check" for="benoitVoiceOut"><input type="checkbox" id="benoitVoiceOut" checked>Falar as respostas</label>
-      <span class="benoit-status" id="benoitStatus" aria-live="polite"></span>
-    </div>
+    <header>
+      <span class="benoit-orb" id="benoitOrb"></span>
+      <span class="benoit-head-text"><b>Benoît · <span id="benoitLiveLbl">voz ao vivo</span></b><span class="benoit-status" id="benoitStatus" aria-live="polite"></span></span>
+      <button class="benoit-round" type="button" id="benoitMic" aria-pressed="false" title="Microfone" aria-label="Microfone"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+      <button class="benoit-round benoit-end" type="button" id="benoitClose" aria-label="Fechar" title="Encerrar">✕</button>
+    </header>
+    <p class="benoit-sub" id="benoitSub">Fale com o Benoît: ele responde por voz, só sobre os dados do diorama (transporte, tráfego, clima, navios, aviões e obras) e sobre o Maikon, criador do projeto. Outro assunto, ele não responde.</p>
     <div class="benoit-chat" id="benoitChat" role="log" aria-live="polite"></div>
-    <form class="benoit-form" id="benoitForm"><input id="benoitInput" type="text" autocomplete="off" placeholder="Pergunte sobre km, em serviço, metrô, trens, navios, tráfego, clima…"><button class="btn" type="submit">Enviar</button></form>
     <div class="benoit-mon">
       <div class="benoit-mon-head"><b>Monitoramento de uso</b><button class="btn benoit-clear" type="button" id="benoitClear">Limpar histórico</button></div>
       <div class="benoit-stats" id="benoitStats"></div>
       <ul class="benoit-log" id="benoitLog"></ul>
     </div>
   </section>
+  <button class="benoit-bubble" type="button" id="benoitBubble" aria-pressed="false" aria-controls="benoitPanel" title="Benoît — voz ao vivo" aria-label="Benoît"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
   <div class="credits rv-credits" id="rvCredits" hidden></div>
   <div id="rvHud" hidden><div class="ret"></div><div class="top" id="rvHudTop"></div><div class="tl" id="rvHudL"></div><div class="tr" id="rvHudR"></div></div>
 
@@ -603,7 +625,6 @@ input[type=range]{accent-color:var(--accent)}
         <button class="bar-btn" type="button" data-pop="popGo" aria-expanded="false" aria-controls="popGo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-6.1-6.5-11a6.5 6.5 0 0 1 13 0c0 4.9-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg>Ir para</button>
         <button class="bar-btn" type="button" data-pop="popLayers" aria-expanded="false" aria-controls="popLayers"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 3 8l9 5 9-5-9-5zM3 13l9 5 9-5M3 17.5l9 5 9-5" /></svg>Camadas</button>
         <button class="bar-btn" type="button" id="moveBtn" aria-pressed="false" title="Transporte em movimento: toca o horário planejado do dia sobre o mapa (ônibus, metrôs e trens previstos)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16.5c2.5 0 2.5-3 5-3s2.5 3 5 3 2.5-3 5-3M4 10.5c2.5 0 2.5-3 5-3s2.5 3 5 3 2.5-3 5-3"/></svg>Movimento</button>
-        <button class="bar-btn" type="button" id="benoitBtn" aria-pressed="false" title="Benoît: voz sobre os dados do diorama (transporte, tráfego, clima, navios, aviões, obras)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM5 11a7 7 0 0 0 14 0M12 18v3"/></svg>Benoît</button>
         <button class="bar-btn" type="button" data-pop="popGod" aria-expanded="false" aria-controls="popGod"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/><circle cx="12" cy="12" r="1.6"/></svg>Modo deus</button>
       </div>
 
@@ -8977,7 +8998,7 @@ var I18N_DICT = {
   'Planetário Rio Tinto Alcan': ['Planétarium Rio Tinto Alcan', 'Rio Tinto Alcan Planetarium'], 'Esplanada do Parque Olímpico': ['Esplanade du Parc olympique', 'Olympic Park Esplanade'], 'Espace 67 e estação Jean-Drapeau': ['Espace 67 et station Jean-Drapeau', 'Espace 67 and Jean-Drapeau station'],
   'Complexo aquático do Parc Jean-Drapeau': ['Complexe aquatique du parc Jean-Drapeau', 'Parc Jean-Drapeau Aquatic Complex'], 'Terminal de grãos': ['Terminal céréalier', 'Grain terminal'], 'Aeroporto Montréal-Trudeau (YUL)': ['Aéroport Montréal-Trudeau (YUL)', 'Montréal-Trudeau Airport (YUL)'], 'Hangares e manutenção': ['Hangars et entretien', 'Hangars and maintenance'],
   // painel de tráfego
-  'Tráfego': ['Trafic', 'Traffic'], 'Movimento': ['Mouvement', 'Movement'], 'Eis Montréal.': ['Voici Montréal.', 'This is Montréal.'], 'Legenda — transporte hoje': ['Légende — transport aujourd’hui', 'Legend — today’s transit'], 'Toque numa cor para filtrar no mapa': ['Touchez une couleur pour filtrer sur la carte', 'Tap a colour to filter on the map'], 'Mostrar todas': ['Tout afficher', 'Show all'], 'percorridos desde a meia-noite': ['parcourus depuis minuit', 'travelled since midnight'], 'O Benoît responde sobre os dados do diorama (transporte, tráfego, clima, navios, aviões e obras) e sobre o Maikon, criador do projeto. Outro assunto, ele não responde.': ['Benoît répond sur les données du diorama (transport, trafic, météo, navires, avions et travaux) et sur Maikon, le créateur du projet. Autre sujet, il ne répond pas.', 'Benoît answers about the diorama data (transit, traffic, weather, ships, planes and roadworks) and about Maikon, the project’s creator. Other topics, he won’t answer.'], 'Falar as respostas': ['Lire les réponses à voix haute', 'Speak the answers'], 'Monitoramento de uso': ['Suivi d’utilisation', 'Usage monitoring'], 'Limpar histórico': ['Effacer l’historique', 'Clear history'], 'Perguntas': ['Questions', 'Questions'], 'Por voz': ['Par voix', 'By voice'], 'Por texto': ['Par texte', 'By text'], 'Fora de assunto': ['Hors sujet', 'Off-topic'], 'Enviar': ['Envoyer', 'Send'], 'Falar': ['Parler', 'Speak'], 'Parar': ['Arrêter', 'Stop'], 'Rede': ['Réseau', 'Network'], 'Em serviço': ['En service', 'In service'], 'Km desde 00h': ['Km depuis minuit', 'Km since midnight'], 'Toque numa rede para filtrar; “Todos” volta ao completo': ['Touchez un réseau pour filtrer ; « Tous » revient au complet', 'Tap a network to filter; “All” restores everything'], 'Ocultar o diorama': ['Masquer la maquette', 'Hide diorama'], 'Mostrar o diorama': ['Afficher la maquette', 'Show diorama'], 'Navios': ['Navires', 'Ships'], 'Aviões': ['Avions', 'Aircraft'], 'Ônibus': ['Autobus', 'Buses'], 'Metrô': ['Métro', 'Metro'], 'Câmeras': ['Caméras', 'Cameras'],
+  'Tráfego': ['Trafic', 'Traffic'], 'Movimento': ['Mouvement', 'Movement'], 'Eis Montréal.': ['Voici Montréal.', 'This is Montréal.'], 'Legenda — transporte hoje': ['Légende — transport aujourd’hui', 'Legend — today’s transit'], 'Toque numa cor para filtrar no mapa': ['Touchez une couleur pour filtrer sur la carte', 'Tap a colour to filter on the map'], 'Mostrar todas': ['Tout afficher', 'Show all'], 'percorridos desde a meia-noite': ['parcourus depuis minuit', 'travelled since midnight'], 'Fale com o Benoît: ele responde por voz, só sobre os dados do diorama (transporte, tráfego, clima, navios, aviões e obras) e sobre o Maikon, criador do projeto. Outro assunto, ele não responde.': ['Parlez à Benoît : il répond à voix haute, uniquement sur les données du diorama (transport, trafic, météo, navires, avions et travaux) et sur Maikon, le créateur du projet. Autre sujet, il ne répond pas.', 'Talk to Benoît: he answers by voice, only about the diorama data (transit, traffic, weather, ships, planes and roadworks) and about Maikon, the project’s creator. Other topics, he won’t answer.'], 'voz ao vivo': ['voix en direct', 'live voice'], 'Microfone': ['Microphone', 'Microphone'], 'Benoît — voz ao vivo': ['Benoît — voix en direct', 'Benoît — live voice'], 'Falar as respostas': ['Lire les réponses à voix haute', 'Speak the answers'], 'Monitoramento de uso': ['Suivi d’utilisation', 'Usage monitoring'], 'Limpar histórico': ['Effacer l’historique', 'Clear history'], 'Perguntas': ['Questions', 'Questions'], 'Por voz': ['Par voix', 'By voice'], 'Por texto': ['Par texte', 'By text'], 'Fora de assunto': ['Hors sujet', 'Off-topic'], 'Enviar': ['Envoyer', 'Send'], 'Falar': ['Parler', 'Speak'], 'Parar': ['Arrêter', 'Stop'], 'Rede': ['Réseau', 'Network'], 'Em serviço': ['En service', 'In service'], 'Km desde 00h': ['Km depuis minuit', 'Km since midnight'], 'Toque numa rede para filtrar; “Todos” volta ao completo': ['Touchez un réseau pour filtrer ; « Tous » revient au complet', 'Tap a network to filter; “All” restores everything'], 'Ocultar o diorama': ['Masquer la maquette', 'Hide diorama'], 'Mostrar o diorama': ['Afficher la maquette', 'Show diorama'], 'Navios': ['Navires', 'Ships'], 'Aviões': ['Avions', 'Aircraft'], 'Ônibus': ['Autobus', 'Buses'], 'Metrô': ['Métro', 'Metro'], 'Câmeras': ['Caméras', 'Cameras'],
   'Todos': ['Tous', 'All'], 'Na Termont': ['À Termont', 'At Termont'], 'Hoje': ['Aujourd’hui', 'Today'], 'Sábado de julho': ['Samedi de juillet', 'July Saturday'], 'Estimativa': ['Estimation', 'Estimate'],
   'Embarcação': ['Navire', 'Vessel'], 'Fechar': ['Fermer', 'Close'],
   // botões do cartão
@@ -9755,8 +9776,8 @@ function benoitAnswer(q) {
   }
   return refuse();
 }
-function speakBenoit(txt) {
-  if (!$('#benoitVoiceOut') || !$('#benoitVoiceOut').checked) return;
+function benoitOrbSet(mode) { const o = $('#benoitOrb'); if (o) { o.classList.toggle('listening', mode === 'listening'); o.classList.toggle('speaking', mode === 'speaking'); } }
+function speakBenoit(txt) {   // só voz: a resposta é sempre falada (o texto dela fica no card e no monitoramento)
   try {
     const ss = window.speechSynthesis; if (!ss) return;
     ss.cancel();
@@ -9764,18 +9785,21 @@ function speakBenoit(txt) {
     u.lang = lang;
     const v = ss.getVoices().find((x) => x.lang && x.lang.toLowerCase().replace('_', '-').startsWith(lang.slice(0, 2)));
     if (v) u.voice = v;
-    u.rate = 1.0; ss.speak(u);
+    u.rate = 1.0;
+    u.onstart = () => benoitOrbSet('speaking');
+    u.onend = u.onerror = () => benoitOrbSet(BEN.listening ? 'listening' : 'idle');
+    ss.speak(u);
   } catch (e) {}
 }
 function benoitStatus(txt) { const el = $('#benoitStatus'); if (el) el.textContent = txt || ''; }
 function benoitRender() {
   const log = BEN.log;
-  const sub = $('#benoitSub'); if (sub) sub.textContent = tr3('O Benoît responde sobre os dados do diorama (transporte, tráfego, clima, navios, aviões e obras) e sobre o Maikon, criador do projeto. Outro assunto, ele não responde.', 'Benoît répond sur les données du diorama (transport, trafic, météo, navires, avions et travaux) et sur Maikon, le créateur du projet. Autre sujet, il ne répond pas.', 'Benoît answers about the diorama data (transit, traffic, weather, ships, planes and roadworks) and about Maikon, the project’s creator. Other topics, he won’t answer.');
-  const inp = $('#benoitInput'); if (inp) inp.placeholder = tr3('Pergunte sobre km, em serviço, metrô, trens, navios, tráfego, clima…', 'Demandez les km, le service, le métro, les trains, les navires, le trafic, la météo…', 'Ask about km, in service, metro, trains, ships, traffic, weather…');
+  const sub = $('#benoitSub'); if (sub) sub.textContent = tr3('Fale com o Benoît: ele responde por voz, só sobre os dados do diorama (transporte, tráfego, clima, navios, aviões e obras) e sobre o Maikon, criador do projeto. Outro assunto, ele não responde.', 'Parlez à Benoît : il répond à voix haute, uniquement sur les données du diorama (transport, trafic, météo, navires, avions et travaux) et sur Maikon, le créateur du projet. Autre sujet, il ne répond pas.', 'Talk to Benoît: he answers by voice, only about the diorama data (transit, traffic, weather, ships, planes and roadworks) and about Maikon, the project’s creator. Other topics, he won’t answer.');
+  const liveLbl = $('#benoitLiveLbl'); if (liveLbl) liveLbl.textContent = tr3('voz ao vivo', 'voix en direct', 'live voice');
   const chat = $('#benoitChat');
   if (chat) {
     chat.textContent = '';
-    if (!log.length) { const m = document.createElement('div'); m.className = 'msg benoit'; m.textContent = tr3('Olá! Sou o Benoît. Pergunte-me sobre km, veículos em serviço, metrô, trens, navios, aviões, tráfego, clima e obras — por voz ou por texto.', 'Bonjour ! Je suis Benoît. Posez-moi vos questions sur les km, les véhicules en service, le métro, les trains, les navires, les avions, le trafic, la météo et les travaux — par voix ou par texte.', 'Hello! I’m Benoît. Ask me about km, vehicles in service, metro, trains, ships, planes, traffic, weather and roadworks — by voice or by text.'); chat.appendChild(m); }
+    if (!log.length) { const m = document.createElement('div'); m.className = 'msg benoit'; m.textContent = tr3('Olá! Sou o Benoît. Toque no microfone e pergunte-me sobre km, veículos em serviço, metrô, trens, navios, aviões, tráfego, clima e obras — só por voz.', 'Bonjour ! Je suis Benoît. Touchez le micro et posez-moi vos questions sur les km, les véhicules en service, le métro, les trains, les navires, les avions, le trafic, la météo et les travaux — uniquement par voix.', 'Hello! I’m Benoît. Tap the microphone and ask me about km, vehicles in service, metro, trains, ships, planes, traffic, weather and roadworks — by voice only.'); chat.appendChild(m); }
     log.forEach((e) => {
       const u = document.createElement('div'); u.className = 'msg user'; u.textContent = e.q; chat.appendChild(u);
       const b = document.createElement('div'); b.className = 'msg benoit' + (e.refuse ? ' refused' : ''); b.textContent = e.rep; chat.appendChild(b);
@@ -9785,7 +9809,8 @@ function benoitRender() {
   const stats = $('#benoitStats');
   if (stats) {
     stats.textContent = '';
-    const cells = [[log.length, tr3('Perguntas', 'Questions', 'Questions')], [log.filter((e) => e.canal === 'voix').length, tr3('Por voz', 'Par voix', 'By voice')], [log.filter((e) => e.canal === 'texte').length, tr3('Por texto', 'Par texte', 'By text')], [log.filter((e) => e.refuse).length, tr3('Fora de assunto', 'Hors sujet', 'Off-topic')]];
+    const lastE = log[log.length - 1];
+    const cells = [[log.length, tr3('Perguntas', 'Questions', 'Questions')], [log.filter((e) => e.canal === 'voix').length, tr3('Por voz', 'Par voix', 'By voice')], [log.filter((e) => e.refuse).length, tr3('Fora de assunto', 'Hors sujet', 'Off-topic')], [lastE ? new Date(lastE.at).toLocaleTimeString(LOC(), { hour: '2-digit', minute: '2-digit' }) : '—', tr3('Última', 'Dernière', 'Last')]];
     cells.forEach(([v, lb]) => { const d = document.createElement('div'), b = document.createElement('b'), s = document.createElement('span'); b.textContent = String(v); s.textContent = lb; d.append(b, s); stats.appendChild(d); });
   }
   const ul = $('#benoitLog');
@@ -9812,35 +9837,35 @@ function askBenoit(qRaw, canal) {
   speakBenoit(r.txt);
 }
 function benoitMicUi(on) {
-  const btn = $('#benoitMic'), lbl = $('#benoitMicLbl');
-  if (btn) btn.setAttribute('aria-pressed', String(on));
-  if (lbl) lbl.textContent = on ? tr3('Parar', 'Arrêter', 'Stop') : tr3('Falar', 'Parler', 'Speak');
+  const btn = $('#benoitMic');
+  if (btn) { btn.setAttribute('aria-pressed', String(on)); btn.title = on ? tr3('Parar de ouvir', 'Arrêter d’écouter', 'Stop listening') : tr3('Falar com o Benoît', 'Parler à Benoît', 'Talk to Benoît'); }
+  const bub = $('#benoitBubble'); if (bub) bub.classList.toggle('listening', on);
+  benoitOrbSet(on ? 'listening' : 'idle');
 }
 function benoitMicToggle() {
   if (BEN.listening) { try { BEN.rec && BEN.rec.stop(); } catch (e) {} return; }
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (!SR) { benoitStatus(tr3('Voz não suportada neste navegador — escreva a pergunta.', 'Reconnaissance vocale non prise en charge ici — écrivez la question.', 'Voice input isn’t supported here — type the question.')); return; }
+  if (!SR) { benoitStatus(tr3('Voz não suportada neste navegador — use o Chrome no computador.', 'Reconnaissance vocale non prise en charge sur ce navigateur — utilisez Chrome sur ordinateur.', 'Voice input isn’t supported in this browser — use Chrome on a computer.')); return; }
   const rec = new SR();
   rec.lang = I18N_LANG === 'en' ? 'en-CA' : I18N_LANG === 'pt' ? 'pt-BR' : 'fr-CA';
   rec.interimResults = false; rec.maxAlternatives = 1;
   BEN.rec = rec;
   rec.onstart = () => { BEN.listening = true; benoitMicUi(true); benoitStatus(tr3('À escuta… faça a pergunta.', 'À l’écoute… posez la question.', 'Listening… ask your question.')); };
   rec.onresult = (ev) => { const txt = [...ev.results].map((r) => r[0].transcript).join(' ').trim(); if (txt) askBenoit(txt, 'voix'); };
-  rec.onerror = (ev) => { benoitStatus(tr3('Não consegui ouvir (' + (ev.error || '') + ') — tente de novo ou escreva.', 'Je n’ai pas entendu (' + (ev.error || '') + ') — réessayez ou écrivez.', 'I couldn’t hear that (' + (ev.error || '') + ') — try again or type.')); };
+  rec.onerror = (ev) => { benoitStatus(tr3('Não consegui ouvir (' + (ev.error || '') + ') — toque no microfone e tente de novo.', 'Je n’ai pas entendu (' + (ev.error || '') + ') — touchez le micro et réessayez.', 'I couldn’t hear that (' + (ev.error || '') + ') — tap the microphone and try again.')); };
   rec.onend = () => { BEN.listening = false; benoitMicUi(false); };
   try { rec.start(); } catch (e) {}
 }
 function benoitPanelSet(on) {
   const p = $('#benoitPanel'); if (!p) return;
   p.hidden = !on;
-  const b = $('#benoitBtn'); if (b) b.setAttribute('aria-pressed', String(on));
-  if (on) { try { closePops(); } catch (e) {} try { if (typeof setAlerts === 'function') setAlerts(false); } catch (e) {} benoitRender(); const inp = $('#benoitInput'); if (inp) inp.focus(); }
+  const b = $('#benoitBubble'); if (b) { b.setAttribute('aria-pressed', String(on)); b.classList.toggle('open', on); }
+  if (on) { try { closePops(); } catch (e) {} try { if (typeof setAlerts === 'function') setAlerts(false); } catch (e) {} benoitRender(); }
   else { try { BEN.rec && BEN.rec.stop(); } catch (e) {} try { window.speechSynthesis && speechSynthesis.cancel(); } catch (e) {} }
 }
-$('#benoitBtn').addEventListener('click', () => benoitPanelSet($('#benoitPanel').hidden));
+$('#benoitBubble').addEventListener('click', () => { const willOpen = $('#benoitPanel').hidden; benoitPanelSet(willOpen); if (willOpen && !BEN.listening) benoitMicToggle(); });   // balão (como no ElastoPlan): abrir já escutando
 $('#benoitClose').addEventListener('click', () => benoitPanelSet(false));
 $('#benoitMic').addEventListener('click', () => benoitMicToggle());
-$('#benoitForm').addEventListener('submit', (e) => { e.preventDefault(); const inp = $('#benoitInput'); askBenoit(inp.value, 'texte'); inp.value = ''; inp.focus(); });
 $('#benoitClear').addEventListener('click', () => { BEN.log = []; benoitSave(); benoitRender(); benoitStatus(tr3('Histórico apagado.', 'Historique effacé.', 'History cleared.')); });
 try { if (window.speechSynthesis) { speechSynthesis.getVoices(); speechSynthesis.onvoiceschanged = () => speechSynthesis.getVoices(); } } catch (e) {}
 benoitRender();
