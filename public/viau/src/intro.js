@@ -1,15 +1,11 @@
-// Abertura em duas partes.
-// 1. Tela do rio (enquanto a maquete monta): o São Lourenço como uma linha que se enche com o carregamento, os navios
-//    que estão de fato no rio agora sobre ela (do centro-ville a Montréal-Est, Viau em laranja) e frases com os dados
-//    reais. Pronta a maquete, a sequência começa sozinha, com som. Se o navegador segurar o som (ele só libera áudio
-//    depois de um gesto na página), o som entra no primeiro clique ou tecla, no ponto em que a sequência está.
-// 2. Sequência de cinema (~15 s), só a transformação: no escuro, "MONTRÉAL LIVE" se escreve em traços de luz; as
-//    letras voam e montam o cais em wireframe enquanto a câmera avança e fecha o zoom nos guindastes; depois uma frente
-//    de luz percorre o cais e, por onde passa, o wireframe vira a maquete (cor, luz, sombra); a câmera abre até a vista
-//    geral e a voz diz "Voici le quai Viau". Falas também em legenda.
-// Narração: voz feminina gravada com o Kokoro (public/viau/voice), inclusive os números ao vivo (um áudio por número).
-// Toca uma vez por visita (?intro na URL repete), pula com o botão ou Esc; para quem pede menos
-// movimento no sistema, ou com link direto para um lugar, a maquete abre sem a sequência.
+// Abertura curta (decisão atual do projeto): SEM sequência de cinema e SEM vídeo.
+// Enquanto a maquete monta, a tela do rio mostra o São Lourenço se enchendo com o carregamento,
+// os navios reais no trecho e as frases de dados ao vivo. Pronta a maquete, ela já abre materializada
+// na vista geral, com a fala final da narração ("Voici le quai Viau.", clipe l4) e a legenda dela —
+// e então a interface entra. O som só sai depois de um gesto (política do navegador): sem gesto,
+// fica só a legenda. Botão "Passer" pula a espera da fala.
+// (Os métodos da sequência antiga — setup/start/frame/update/seasons/soundFrom — ficam mortos no
+// arquivo, sem uso; esta abertura não os chama.)
 import * as THREE from 'three/webgpu';
 import * as L from './layout.js';
 import { tr, condName, state } from './content.js';
@@ -63,47 +59,17 @@ export class Intro {
     this.reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
     // toca em toda abertura da página, inclusive no F5 (Esc ou o botão pulam); um link direto para um lugar (#navio) vai
     // direto para ele, e "reduzir movimento" no sistema também pula
-    this.cinema = !this.reduced && (q.has('intro') || !location.hash.slice(1));
-    // celular (toque e tela pequena): no lugar da abertura 3D, o vídeo vertical já pronto; a maquete carrega por trás
-    this.mobile = matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 820;
-    if (this.mobile && this.cinema && !q.has('intro')) { this.cinema = false; this.videoIntro(); }
+    this.cinema = false;   // abertura curta: sem sequência de cinema nem vídeo (ver play())
+    this.mobile = false;
     this.texts();
     $('#ldSkip').onclick = (e) => { e.stopPropagation(); this.skip(); };
     // áudios da narração: as frases fixas já; os números quando os dados chegam
     this.clips = {}; this.lang = state.lang === 'en' ? 'en' : 'fr';
-    if (this.cinema) ['l1', 'l2', 'l3', 'l4', 'l5'].forEach((k) => this.prefetch(k));
+    this.prefetch('l4');   // só a fala final ("Voici le quai Viau.")
     this.fetchLive();
-    if (this.cinema) {
-      this.sfx = new Sfx();
-      const unlock = () => { if (this.sfx && this.sfx.ok) this.sfx.resume().then(() => { if (this.active && this.sfx.running) this.soundFrom(this.t); }); };
-      // qualquer toque, clique ou tecla destrava (o Safari só aceita alguns tipos de evento)
-      for (const ev of ['pointerdown', 'touchend', 'click']) addEventListener(ev, unlock, true);
-      this.onEarly = unlock; addEventListener('keydown', this.onEarlyK = unlock, true);
-    }
+    // o som da fala final é criado e destravado no play() (abertura curta)
   }
-  videoIntro() {
-    const box = $('#mIntro'), v = $('#mVideo'), btn = $('#mSound');
-    box.hidden = false; this.videoOn = true;
-    const icon = () => btn.setAttribute('aria-pressed', String(!v.muted));
-    const play = () => { const p = v.play(); if (p) p.catch(() => { /* sem autoplay (economia de bateria): o toque começa */ }); };
-    play();
-    // um toque em qualquer lugar liga o som (e começa o vídeo, se o celular não deixou começar sozinho)
-    box.addEventListener('click', () => { v.muted = false; play(); icon(); });
-    btn.onclick = (e) => { e.stopPropagation(); v.muted = !v.muted; play(); icon(); };
-    $('#mSkip').onclick = (e) => { e.stopPropagation(); this.endVideo(); };
-    v.addEventListener('ended', () => this.endVideo());
-    v.addEventListener('error', () => this.endVideo());
-    $('#mSkip').textContent = tr('', 'Passer', 'Skip'); btn.setAttribute('aria-label', tr('', 'Son', 'Sound'));
-    // se o vídeo não carregar em 8 s (rede ruim), segue para a maquete
-    this.timers.push(setTimeout(() => { if (v.readyState < 2 && v.paused) this.endVideo(); }, 8000));
-  }
-  endVideo() {
-    if (!this.videoOn) return; this.videoOn = false;
-    const box = $('#mIntro'), v = $('#mVideo');
-    box.classList.add('out');
-    setTimeout(() => { box.hidden = true; v.pause(); v.removeAttribute('src'); v.querySelectorAll('source').forEach((s) => s.remove()); v.load(); }, 900);
-    this.app?.autoSound?.();
-  }
+  // (vídeo de intro mobile removido: a abertura é só a maquete + a fala final)
   texts() {
     $('#ldSub').textContent = tr('', 'Montréal, en direct', 'Montréal, live');
     $('#ldSW').textContent = tr('', 'Centre-ville', 'Downtown');
@@ -174,21 +140,32 @@ export class Intro {
   async play(app) {
     this.app = app;
     const since = () => (performance.now() - this.t0) / 1000;
-    const minS = this.cinema ? MIN_LOADER_S : 0.6, waitS = this.cinema ? WAIT_DATA_S : 0;
-    while (!this.skipped && (since() < minS || (!this.shipsAt && since() < minS + waitS))) await sleep(100);
+    while (!this.skipped && since() < 0.6) await sleep(100);
     try { sessionStorage.setItem(SEEN, '1'); } catch (e) { /* sem armazenamento */ }
-    if (!this.cinema || this.skipped) { this.finish(true); return; }
-    $('#loadText').textContent = tr('', 'Préparation de l’intro…', 'Preparing the intro…');
-    try {
-      this.wire = await new Wire(app.scene).build();
-      const dir = L0.clone().sub(W0).normalize(), right = dir.clone().cross(V3(0, 1, 0)).normalize(), up = right.clone().cross(dir).normalize();
-      this.text = await new TextMorph(app.scene).build('MONTRÉAL LIVE', { center: W0.clone().addScaledVector(dir, 290), right, up, width: 230 * Math.min(1, app.camera.aspect / 1.7) }, this.wire);
-    } catch (e) { console.warn('intro:', e); this.finish(true); return; }
     if (this.skipped) { this.finish(true); return; }
-    this.setup();
-    await this.precompile();
-    if (this.skipped) { this.finish(true); return; }
-    this.start();
+    // Abertura curta: a maquete já está pronta na vista geral — só a fala final + legenda, depois abre.
+    this.caption(tr('', 'Voici le quai Viau.', 'This is the Viau quay.'));
+    this.sfx = new Sfx();
+    let voiced = false;
+    const tryVoice = async () => {
+      if (voiced || this.done || !this.sfx || !this.sfx.ok) return;
+      try {
+        await this.sfx.resume(); if (!this.sfx.running) return;
+        const ab = await this.prefetch('l4'); if (!ab) return;
+        const buf = await this.sfx.decode(ab);
+        this.sfx.voice(buf, this.sfx.now + 0.05); voiced = true;
+      } catch (e) { /* fica a legenda */ }
+    };
+    const unlock = () => { tryVoice(); };
+    const onKey = (e) => { if (e.key === 'Escape') this.skip(); else tryVoice(); };
+    for (const ev of ['pointerdown', 'touchend', 'click']) addEventListener(ev, unlock, true);
+    addEventListener('keydown', onKey, true);
+    tryVoice();
+    const tEnd = performance.now() + 2600;
+    while (!this.skipped && performance.now() < tEnd) await sleep(100);
+    for (const ev of ['pointerdown', 'touchend', 'click']) removeEventListener(ev, unlock, true);
+    removeEventListener('keydown', onKey, true);
+    this.finish(this.skipped);
   }
 
   // ---------- a sequência ----------

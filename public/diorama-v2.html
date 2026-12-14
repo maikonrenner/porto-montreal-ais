@@ -8709,27 +8709,28 @@ const rwSignTex = (() => {
 })();
 function rwBoard(e) { return e.pts.map(([la, lo]) => { const p = ll(la, lo); return [p.x, p.z]; }); }
 const onBoard = (x, z) => (Math.abs(x) < HW - 0.2 && Math.abs(z) < HD - 0.2) || inScTile(x, z) || inApTile(x, z);
+const rwY = (x, z) => onBoard(x, z) ? Math.max(heightAt(x, z), WATER_Y) : -3.4;   // fora da placa: sobre o plano-mapa (modo ?mapa=1)
 function rwBuild(list) {
   if (RW.group) { scene.remove(RW.group); RW.group.traverse(o => { if (o.geometry) o.geometry.dispose(); }); }
   RW.list = [];
-  list.forEach(e => { const P = rwBoard(e); if (P.some(([x, z]) => onBoard(x, z))) RW.list.push(Object.assign({}, e, { P })); });
+  list.forEach(e => { const P = rwBoard(e); if (MAPA_MODE || P.some(([x, z]) => onBoard(x, z))) RW.list.push(Object.assign({}, e, { P })); });
   const g = new THREE.Group(); g.visible = RW.on; scene.add(g); RW.group = g;
   const cones = [], bars = [], signs = [], lights = [], hits = [];
   RW.list.forEach((e, ei) => {
     const P = e.P; let L = 0; for (let i = 1; i < P.length; i++) L += Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]);
     e.L = L; const mid = (() => { let acc = 0; for (let i = 1; i < P.length; i++) { const l = Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); if (acc + l >= L / 2) { const t = (L / 2 - acc) / (l || 1); return [lerp(P[i - 1][0], P[i][0], t), lerp(P[i - 1][1], P[i][1], t)]; } acc += l; } return P[0]; })();
-    e.mid = mid; e.y = Math.max(heightAt(mid[0], mid[1]), WATER_Y);
+    e.mid = mid; e.y = rwY(mid[0], mid[1]);
     hits.push([mid[0], e.y, mid[1]]);
     const step = e.kind === 'lane' ? 0.2 : e.kind === 'closed' ? 0.32 : 0.3, side = e.kind === 'lane' ? 0.08 : 0;
     let n = 0;
     const walk = (fn) => { let acc = 0, nxt = 0; for (let i = 1; i < P.length; i++) { const a = P[i - 1], b = P[i], l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (l < 1e-5) continue; const ux = (b[0] - a[0]) / l, uz = (b[1] - a[1]) / l; while (nxt <= acc + l) { const t = (nxt - acc) / l; fn(lerp(a[0], b[0], t), lerp(a[1], b[1], t), ux, uz); nxt += step; } acc += l; } };
-    if (e.kind !== 'hazard' && L > 0.05) walk((x, z, ux, uz) => { if (n++ > 160 || cones.length > 9000) return; const px = x - uz * side, pz = z + ux * side; if (onBoard(px, pz)) cones.push([px, Math.max(heightAt(px, pz), WATER_Y), pz]); });
+    if (e.kind !== 'hazard' && L > 0.05) walk((x, z, ux, uz) => { if (n++ > 160 || cones.length > 9000) return; const px = x - uz * side, pz = z + ux * side; if (MAPA_MODE || onBoard(px, pz)) cones.push([px, rwY(px, pz), pz]); });
     if (L <= 0.05) for (let k = 0; k < 4; k++) cones.push([mid[0] + Math.cos(k * 1.57) * 0.08, e.y, mid[1] + Math.sin(k * 1.57) * 0.08]);
     // pontas: barreiras atravessadas (via fechada e evento) ou placa (obra, faixa, acidente, perigo)
     const ends = [[P[0], P[1] || P[0]], [P[P.length - 1], P[P.length - 2] || P[P.length - 1]]];
     ends.forEach(([p, q], k) => {
       if (k === 1 && e.kind !== 'closed' && e.kind !== 'event') return;
-      const ux = p[0] - q[0], uz = p[1] - q[1], ul = Math.hypot(ux, uz) || 1, yaw = Math.atan2(-(uz / ul), ux / ul) + Math.PI / 2, y = Math.max(heightAt(p[0], p[1]), WATER_Y);
+      const ux = p[0] - q[0], uz = p[1] - q[1], ul = Math.hypot(ux, uz) || 1, yaw = Math.atan2(-(uz / ul), ux / ul) + Math.PI / 2, y = rwY(p[0], p[1]);
       if (e.kind === 'closed' || e.kind === 'event') bars.push([p[0], y, p[1], yaw]); else signs.push([p[0] - (uz / ul) * 0.12, y, p[1] + (ux / ul) * 0.12, yaw]);
       lights.push(p[0], y + 0.17, p[1]);
     });
