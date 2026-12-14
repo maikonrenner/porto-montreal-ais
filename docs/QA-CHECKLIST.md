@@ -15,9 +15,8 @@ Marcar `[x]` só com evidência (screenshot, contagem de erros ou medição no D
 - [x] Painel "Fontes ao vivo" lista as 10 fontes com idade e contagem, verde dentro do ritmo e cinza "sem sinal" quando nunca chegou (obras/câmeras até a primeira carga).
 - [x] Contagens plausíveis: navios > 0 com AIS ligado, ônibus STM > 0 com chave, horário GTFS com viagens > 0.
 
-## Transporte em movimento (overlay de rede)
-- [x] Rede completa desenhada com a cor de cada classe dentro da maquete (1.214 km de rede na medição de 2026-12-13).
-- [x] Desligar "Rede completa" some só com as fitas, mantendo pontos + rastro do replay.
+## Transporte em movimento
+- [x] Só os pontos coloridos com rastro curto (sem linhas de rede no fundo — removido a pedido em 2026-12-13). Fechar o painel pelo X tira pontos e rastro juntos, voltando ao diorama normal.
 - [x] Estatísticas do painel batem com o GTFS: 16.440 viagens e 214.463 km previstos no dia (STM+STL+exo; RTL fora do período de serviço na data).
 - [ ] Replay em 00:00, 08:00 e 20:00 mostra veículos em serviço coerentes com a hora.
 

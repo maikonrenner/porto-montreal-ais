@@ -447,7 +447,6 @@ input[type=range]{accent-color:var(--accent)}
     <p class="sch-head" id="schHead"></p>
     <div id="schBody" hidden>
       <div class="sch-classes" id="schClasses"></div>
-      <label class="check" for="schNetChk" title="Desenha todos os traçados do GTFS dentro da maquete (a rede inteira), com a cor de cada rede"><input type="checkbox" id="schNetChk" checked>Rede completa no mapa</label>
       <div class="sch-time"><output id="schClock">--:--</output><input id="schHour" type="range" min="0" max="24" step="0.01" aria-label="Hora do replay"><div class="sch-ticks" aria-hidden="true"><span>00</span><span>04</span><span>08</span><span>12</span><span>16</span><span>20</span><span>24</span></div></div>
       <div class="sch-ctl"><button class="btn primary" type="button" id="schPlay">Tocar</button><div class="seg" role="radiogroup" aria-label="Duração do replay" id="schSpeed"><button type="button" role="radio" data-s="120" aria-checked="false">2 min / dia</button><button type="button" role="radio" data-s="60" aria-checked="false">1 min / dia</button><button type="button" role="radio" data-s="30" aria-checked="false">30 s / dia</button></div></div>
       <p class="sch-km"><b id="schKm">0 km</b> <span id="schNote"></span></p>
@@ -559,7 +558,6 @@ input[type=range]{accent-color:var(--accent)}
           <label class="check" for="rwChk" title="Obras e interdições em tempo real da Ville de Montréal: cones, barreiras e fila antes delas (precisa do servidor)"><input type="checkbox" id="rwChk" checked>Obras e interdições<span class="rw-count" id="rwCount"></span></label>
           <button class="btn" type="button" id="presentBtn" title="Volta para a tela de abertura: a maquete girando, o relógio e o dia tocando">Modo apresentação</button>
           <label class="check" for="schChk" title="Replay do horário planejado do dia (GTFS aberto de STM, exo, STL e RTL): cada ponto com rastro é uma viagem prevista. Precisa do servidor."><input type="checkbox" id="schChk">Transporte em movimento</label>
-          <label class="check" for="netChk" title="Todos os traçados do GTFS dentro da maquete (rede completa), com a cor de cada rede, mesmo sem o replay das viagens"><input type="checkbox" id="netChk" checked>Rede de transporte completa</label>
           <label class="check" for="camChk" title="Câmeras de trânsito do Québec 511 e da Ville de Montréal, com a imagem de agora (precisa do servidor do pacote)"><input type="checkbox" id="camChk">Câmeras</label>
           <label class="check" for="xrayChk" title="Deixa a superfície translúcida para ver os túneis, as estações e os trens do metrô"><input type="checkbox" id="xrayChk">Subsolo</label>
           <label class="check" for="soundChk" title="Som ambiente do lugar para onde a câmera olha: trânsito, vento, chuva, rio, porto, aviões, La Ronde, parques e metrô"><input type="checkbox" id="soundChk">Som</label>
@@ -9112,8 +9110,8 @@ document.querySelectorAll('#langGroup button').forEach((b) => b.addEventListener
    clima acompanham). É o horário previsto, não a posição ao vivo: os ônibus 3D com GPS continuam à parte.
    Dados montados pelo servidor em /api/schedule (precisa do servidor).
    ============================================================ */
-var SCH = { on: false, netOn: true, state: 'off', error: null, data: null, shapes: [], pats: [], trips: [], maxDur: 0, group: null, pts: null, trail: null,
-  counts: [], inService: 0, km: 0, dayKm: 0, netKm: 0, netShapes: 0, statT: 0, MAX: 4000, SEG: 5 };
+var SCH = { on: false, state: 'off', error: null, data: null, shapes: [], pats: [], trips: [], maxDur: 0, group: null, pts: null, trail: null,
+  counts: [], inService: 0, km: 0, dayKm: 0, statT: 0, MAX: 4000, SEG: 5 };
 const SCH_CLASS = {
   metro: ['#ffd23f', 'Metrô', 'Métro', 'Metro'], stm: ['#38b6ff', 'Ônibus STM', 'Bus STM', 'STM bus'], stmnight: ['#a78bfa', 'Ônibus noturno STM', 'Bus de nuit STM', 'STM night bus'],
   exobus: ['#34d399', 'Ônibus exo', 'Bus exo', 'exo bus'], exotrain: ['#ff8158', 'Trem exo', 'Train exo', 'exo train'], stl: ['#ff5fa2', 'Ônibus STL', 'Bus STL', 'STL bus'],
@@ -9155,75 +9153,11 @@ function schBuild(d) {
       SCH.dots = new THREE.InstancedMesh(dg, new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, depthTest: false, depthWrite: false }), SCH.MAX);
       SCH.dots.count = 0; SCH.dots.frustumCulled = false; SCH.dots.renderOrder = 6; g.add(SCH.dots); }
   }
-  schBuildNet();
-}
-/* rede completa do dia (todos os traçados dentro da maquete) desenhada no fundo do replay:
-   fitas com largura em pixels (halo + núcleo), como as linhas sobrepostas do living-dc */
-function schNetMat(wpx, world, alpha) {
-  const m = new THREE.MeshBasicMaterial({ transparent: true, depthTest: false, depthWrite: false, side: THREE.DoubleSide });
-  const aDir = TSL.attribute('aDir', 'vec3'), aCol = TSL.attribute('aCol', 'vec4');
-  const dist = TSL.length(TSL.cameraPosition.sub(TSL.positionLocal));
-  const hw = TSL.float(wpx).mul(dist).div(SCH.netScale).add(TSL.float(world)).mul(0.5);
-  m.positionNode = TSL.positionLocal.add(TSL.vec3(aDir.y.negate(), 0, aDir.x).mul(aDir.z.mul(hw)));
-  m.colorNode = aCol.rgb.mul(TSL.float(1).add(waterU.uNight.mul(0.55)));
-  m.opacityNode = aCol.a.mul(TSL.float(alpha));
-  return m;
-}
-function schBuildNet() {
-  if (SCH.netCore) { SCH.group.remove(SCH.netCore, SCH.netHalo); SCH.netCore.geometry.dispose(); SCH.netCore.material.dispose(); SCH.netHalo.material.dispose(); }
-  const cnt = SCH.shapes.map(() => null);
-  for (const tr of SCH.trips) { const sh = SCH.pats[tr[0]].sh, a = cnt[sh] || (cnt[sh] = []); a[tr[2]] = (a[tr[2]] || 0) + 1; }
-  const P = [], D = [], C = [], I = []; let base = 0, km = 0, nsh = 0;
-  SCH.shapes.forEach((s, si) => {
-    if (!s.any || !cnt[si]) return;
-    let ci = 0; cnt[si].forEach((v, i) => { if (v > (cnt[si][ci] || 0)) ci = i; });
-    const col = SCH.cols[ci]; if (!col) return;
-    let run = [];
-    const flush = () => {
-      if (run.length >= 2) {
-        const pts = [run[0]];
-        for (let i = 1; i < run.length; i++) {
-          const a = run[i - 1], b = run[i], L = Math.hypot(b[0] - a[0], b[2] - a[2]); km += L / KM;
-          const nn = Math.max(1, Math.ceil(L / 0.9));
-          for (let k = 1; k <= nn; k++) { const w = k / nn; pts.push([a[0] + (b[0] - a[0]) * w, a[1] + (b[1] - a[1]) * w, a[2] + (b[2] - a[2]) * w]); }
-        }
-        nsh++;
-        for (let i = 0; i < pts.length; i++) {
-          const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)];
-          let dx = b[0] - a[0], dz = b[2] - a[2]; const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l;
-          for (const side of [-1, 1]) { P.push(pts[i][0], pts[i][1] + 0.14, pts[i][2]); D.push(dx, dz, side); C.push(col.r, col.g, col.b, 0.9); }
-        }
-        for (let i = 0; i + 1 < pts.length; i++) { const v = base + i * 2; I.push(v, v + 1, v + 2, v + 1, v + 3, v + 2); }
-        base += pts.length * 2;
-      }
-      run = [];
-    };
-    for (let i = 0; i < s.n; i++) { if (s.y[i] !== s.y[i]) flush(); else run.push([s.x[i], s.y[i], s.z[i]]); }
-    flush();
-  });
-  SCH.netKm = km; SCH.netShapes = nsh;
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
-  g.setAttribute('aDir', new THREE.Float32BufferAttribute(D, 3));
-  g.setAttribute('aCol', new THREE.Float32BufferAttribute(C, 4));
-  g.setIndex(I);
-  if (!SCH.netScale) SCH.netScale = TSL.uniform(600);
-  SCH.netHalo = new THREE.Mesh(g, schNetMat(7, 0.10, 0.16)); SCH.netHalo.renderOrder = 3;
-  SCH.netCore = new THREE.Mesh(g, schNetMat(2.6, 0.035, 0.9)); SCH.netCore.renderOrder = 4;
-  [SCH.netHalo, SCH.netCore].forEach((m) => { m.frustumCulled = false; SCH.group.add(m); });
-  schVis();
 }
 function schVis() {
   if (!SCH.group) return;
-  SCH.group.visible = SCH.on || SCH.netOn;
-  if (SCH.netCore) SCH.netCore.visible = SCH.netHalo.visible = SCH.netOn;
+  SCH.group.visible = SCH.on;
   if (!SCH.on) { if (SCH.trail) SCH.trail.geometry.setDrawRange(0, 0); if (SCH.pts) SCH.pts.geometry.setDrawRange(0, 0); if (SCH.dots) SCH.dots.count = 0; }
-}
-function setNet(on) {
-  SCH.netOn = on;
-  const a = $('#schNetChk'), b = $('#netChk'); if (a) a.checked = on; if (b) b.checked = on;
-  if (on && (SCH.state === 'off' || SCH.state === 'error' || SCH.state === 'noserver')) schLoad();
-  schVis(); schRender();
 }
 // posição de uma viagem no instante rel (segundos desde a partida); devolve false fora da maquete
 const _sp = { x: 0, y: 0, z: 0 };
@@ -9303,7 +9237,7 @@ function schRender() {
   $('#schKm').textContent = nf(SCH.km) + ' km';
   $('#schNote').textContent = tr3('desde a meia-noite · horário previsto, não ao vivo', 'depuis minuit · horaire prévu, pas en direct', 'since midnight · scheduled, not live')
     + (SCH.shown < SCH.inService ? tr3(' · ' + nf(SCH.shown) + ' dentro da maquete', ' · ' + nf(SCH.shown) + ' sur la maquette', ' · ' + nf(SCH.shown) + ' on the model') : '')
-    + (SCH.dayKm ? tr3(' · hoje ', ' · aujourd’hui ', ' · today ') + nf(SCH.dayKm) + ' km · ' + nf(SCH.netKm) + tr3(' km de rede na maquete', ' km de réseau sur la maquette', ' km of network on the model') : '')
+    + (SCH.dayKm ? tr3(' · hoje ', ' · aujourd’hui ', ' · today ') + nf(SCH.dayKm) + tr3(' km previstos', ' km prévus', ' km scheduled') : '')
     + (SCH.dayKm > 384400 ? tr3(' · mais que Montréal–Lua 🌙', ' · plus que Montréal–Lune 🌙', ' · farther than Montréal–Moon 🌙') : '');
   $('#schPlay').textContent = S.play ? tr3('Pausar', 'Pause', 'Pause') : tr3('Tocar', 'Lecture', 'Play');
   document.querySelectorAll('#schSpeed button').forEach((b) => b.setAttribute('aria-checked', String(S.play && +b.dataset.s === (S.playSec || 72))));
@@ -9334,8 +9268,6 @@ function setSchedule(on) {
   schRender();
 }
 $('#schChk').addEventListener('change', (e) => setSchedule(e.target.checked));
-$('#schNetChk').addEventListener('change', (e) => setNet(e.target.checked));
-$('#netChk').addEventListener('change', (e) => setNet(e.target.checked));
 $('#schClose').addEventListener('click', () => setSchedule(false));
 $('#schHour').addEventListener('input', (e) => { wxSim(); S.hour = parseFloat(e.target.value); S.play = false; syncUI(); schRender(); });
 $('#schPlay').addEventListener('click', () => { wxSim(); S.play = !S.play; if (S.play && !S.playSec) S.playSec = 120; syncUI(); schRender(); });
@@ -10407,7 +10339,7 @@ const clock = new THREE.Clock();
 let elapsed = 0, uiT = 0;
 function uiTick(dt) {
   uiT += dt;
-  if (uiT > 0.5) { uiT = 0; syncSourcesPanel(); if (SCH.netScale) SCH.netScale.value = viewH * renderer.getPixelRatio() / (2 * Math.tan(camera.fov * Math.PI / 360)); if (trafficTab === 'bus' && rowEls.length !== BUSES.list.filter(b => !b.gone).slice(0, 400).length) rebuildFleet(); if (updateFleet()) rebuildFleet(); updateCardData(); if (S.play) syncUI(); if (LIVE.on) syncAisChip(); if (AIR.live) syncAirChip(); }
+  if (uiT > 0.5) { uiT = 0; syncSourcesPanel(); if (trafficTab === 'bus' && rowEls.length !== BUSES.list.filter(b => !b.gone).slice(0, 400).length) rebuildFleet(); if (updateFleet()) rebuildFleet(); updateCardData(); if (S.play) syncUI(); if (LIVE.on) syncAisChip(); if (AIR.live) syncAirChip(); }
 }
 function frame() {
   requestAnimationFrame(frame);
