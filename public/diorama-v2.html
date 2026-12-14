@@ -757,7 +757,7 @@ controls.update();
 if (MAPA_MODE) {   // abertura: vista de topo inclinada com a placa sobre o mapa completo
   const c0 = ll(45.55, -73.65);
   controls.target.set(c0.x, 0, c0.z);
-  camera.position.set(c0.x + 560, 620, c0.z + 60);
+  camera.position.set(c0.x + 300, 680, c0.z + 40);   // mais de topo: menos paralaxe placa×mapa e leitura melhor do conjunto
   controls.update();
 }
 
@@ -7036,6 +7036,7 @@ function updateRtv(dt) {
 const rtvAt = (instanceId) => RTV.list.find(b => b.idx === instanceId);
 
 /* ---------- selos ---------- */
+const chipTxt = (s) => { try { return i18nT(s); } catch (e) { return s; } };   // selo visível já no idioma atual (sem depender do observer)
 function syncTrafChip() {
   const el = $('#trafChip'); if (!el) return;
   let txt = 'Trânsito simulado', tip = 'Velocidades de um modelo de horário de pico. Rode o servidor com TOMTOM_API_KEY (conta grátis, sem cartão) para ver o trânsito real.', live = false;
@@ -7043,7 +7044,7 @@ function syncTrafChip() {
     if (TRAF.upstream === 'error') { txt = 'Trânsito com erro'; tip = 'A fonte de trânsito não respondeu' + (TRAF.error ? ': ' + TRAF.error : '') + '.'; }
     else { txt = 'Trânsito ao vivo'; live = true; tip = 'Velocidades reais via ' + (TRAF.source || 'servidor') + ', ' + TRAF.segs + ' trechos, ' + Math.round(TRAF.matched * 100) + '% das vias do mapa cobertas' + (TRAF.lastAt ? ', ' + ago(TRAF.lastAt) : '') + '.' + (TRAF.source === 'TomTom' ? ' Dados de trânsito © TomTom.' : ''); }
   }
-  el.textContent = txt; el.title = tip; el.classList.toggle('live', live); el.classList.toggle('warn', TRAF.upstream === 'error');
+  el.textContent = chipTxt(txt); el.title = tip; el.classList.toggle('live', live); el.classList.toggle('warn', TRAF.upstream === 'error');
   const cr = $('#trafCredit'); if (cr) { cr.hidden = !(TRAF.live && /^(TomTom|HERE)$/.test(TRAF.source || '')); cr.textContent = '© ' + (TRAF.source || ''); }
 }
 function syncBusChip() {
@@ -7053,7 +7054,7 @@ function syncBusChip() {
     if (BUSES.upstream === 'error') { txt = 'STM com erro'; tip = 'A STM não respondeu' + (BUSES.error ? ': ' + BUSES.error : '') + '.'; }
     else { txt = 'STM ao vivo'; live = true; tip = 'Posições GPS reais da STM (GTFS-realtime)' + (BUSES.lastAt ? ', ' + ago(BUSES.lastAt) : '') + '. Dados: Société de transport de Montréal, licença CC BY 4.0.'; }
   }
-  el.textContent = txt; el.title = tip; el.classList.toggle('live', live); el.classList.toggle('warn', BUSES.upstream === 'error');
+  el.textContent = chipTxt(txt); el.title = tip; el.classList.toggle('live', live); el.classList.toggle('warn', BUSES.upstream === 'error');
 }
 simTraffic(0); colorOverlay(); updateDensity();
 window.ingestTraffic = (segs) => ingestTraffic(segs, Date.now());
@@ -7340,7 +7341,7 @@ function syncMetroChip() {
     if (METRO.upstream === 'error') { txt = 'STM com erro'; tip = 'A STM não respondeu' + (METRO.error ? ': ' + METRO.error : '') + '.'; }
     else { txt = 'Metrô ao vivo'; live = true; tip = 'Estado do serviço informado pela STM' + (METRO.lastAt ? ', ' + ago(METRO.lastAt) : '') + '. Dados: Société de transport de Montréal, CC BY 4.0.'; }
   }
-  el.textContent = txt; el.title = tip; el.classList.toggle('live', live); el.classList.toggle('warn', METRO.upstream === 'error');
+  el.textContent = chipTxt(txt); el.title = tip; el.classList.toggle('live', live); el.classList.toggle('warn', METRO.upstream === 'error');
 }
 window.ingestStmStatus = (m) => applyStmStatus(m);
 
@@ -9497,7 +9498,8 @@ I18N_HOOK = schRender;
 var PRES = { on: false, t: 0, rec: null, recT: 0, rot0: 2 };
 function presentSet(on) {
   PRES.on = on; $('#app').classList.toggle('present', on); $('#hero').hidden = !on;
-  controls.autoRotate = on || $('#rotateChk').checked; if (on) { PRES.rot0 = controls.autoRotateSpeed; controls.autoRotateSpeed = 0.45; } else controls.autoRotateSpeed = PRES.rot0;
+  controls.autoRotate = MAPA_MODE ? false : (on || $('#rotateChk').checked);   // no mapa: câmera parada (rotação travava e brigava com o arrasto)
+  if (on) { PRES.rot0 = controls.autoRotateSpeed; controls.autoRotateSpeed = MAPA_MODE ? 0 : 0.3; } else controls.autoRotateSpeed = PRES.rot0;
   if (on) {
     closePops(); if (sel.type) $('#cardClose').click();
     if (schSource()) { setSchedule(true); wxSim(); S.playSec = 120; S.play = true; }
@@ -10395,7 +10397,7 @@ function syncAisChip() {
     else if (LIVE.upstream === 'error') { txt = 'AIS com erro'; tip = 'O provedor recusou a conexão' + (LIVE.error ? ': ' + LIVE.error : '') + '. Confira a chave AISSTREAM_API_KEY.'; }
     else { txt = 'AIS conectando'; tip = 'O servidor está conectando ao aisstream.io.'; }
   }
-  aisChip.textContent = txt; aisChip.title = tip; aisChip.classList.toggle('live', live); aisChip.classList.toggle('warn', LIVE.upstream === 'error' && LIVE.status === 'open');
+  aisChip.textContent = chipTxt(txt); aisChip.title = tip; aisChip.classList.toggle('live', live); aisChip.classList.toggle('warn', LIVE.upstream === 'error' && LIVE.status === 'open');
 }
 function syncAirChip() {
   let txt = 'ADS-B simulado', live = false, tip = 'Voos de exemplo. Rode o servidor do pacote para ver o tráfego aéreo real.';
@@ -10403,7 +10405,7 @@ function syncAirChip() {
     if (AIR.upstream === 'error') { txt = 'ADS-B com erro'; tip = 'A fonte ADS-B não respondeu' + (AIR.error ? ': ' + AIR.error : '') + '.'; }
     else { txt = 'ADS-B ao vivo'; live = true; tip = 'Posições reais via ' + (AIR.source ? AIR.source.replace(/^api\./, '') : 'ADS-B') + (AIR.lastAt ? ', última atualização ' + ago(AIR.lastAt) : '') + '.'; }
   }
-  airChip.textContent = txt; airChip.title = tip; airChip.classList.toggle('live', live); airChip.classList.toggle('warn', AIR.upstream === 'error');
+  airChip.textContent = chipTxt(txt); airChip.title = tip; airChip.classList.toggle('live', live); airChip.classList.toggle('warn', AIR.upstream === 'error');
 }
 rebuildFleet();
 syncAisChip(); syncAirChip(); syncTrafChip(); syncBusChip();
@@ -10635,7 +10637,7 @@ function frame() {
   }
   const inCk = updateCockpit(dt);
   camIdle += dt;
-  controls.autoRotate = !inCk && !tween && !(sel.follow && (sel.type === 'boat' || sel.type === 'plane' || sel.type === 'bus' || sel.type === 'train' || sel.type === 'rtv')) && (PRES.on || $('#rotateChk').checked || camIdle > 6);
+  controls.autoRotate = !MAPA_MODE && !inCk && !tween && !(sel.follow && (sel.type === 'boat' || sel.type === 'plane' || sel.type === 'bus' || sel.type === 'train' || sel.type === 'rtv')) && (PRES.on || $('#rotateChk').checked || camIdle > 6);
   if (!PRES.on) controls.autoRotateSpeed = 0.35;
   if (!inCk) controls.update();
   if (VIAU_LIVE) VIAU_LIVE.update(dt);
