@@ -25,6 +25,9 @@ const ymd = process.argv[2] || new Intl.DateTimeFormat('en-CA', { timeZone: 'Ame
   // painel de acessos também no endereço de antes (/painel/); ele lê o Worker com a chave ADMIN_KEY, sem nada guardado na pasta
   fs.cpSync(path.join(root, 'public', 'viau', 'painel'), path.join(out, 'painel'), { recursive: true });
 
+  // voz do boas-vindas do diorama (voice/fr|en/*.m4a, tocada ao entrar no explorar)
+  try { fs.cpSync(path.join(root, 'public', 'voice'), path.join(out, 'voice'), { recursive: true }); } catch (e) { console.log('[hosting] sem a pasta voice (' + e.message + ')'); }
+
   // horário do transporte do dia (GTFS abertos); sem ele, o transporte em movimento fica de fora
   let sched = false;
   try { fs.writeFileSync(path.join(out, 'horario.json.gz'), await require('../lib/gtfs').createSchedule(process.env, root).day(ymd)); sched = true; }

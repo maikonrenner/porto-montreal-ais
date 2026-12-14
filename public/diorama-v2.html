@@ -486,7 +486,7 @@ input[type=range]{accent-color:var(--accent)}
       <div class="hero-btns"><button class="btn" type="button" id="heroDioBtn" aria-pressed="true">Ocultar o diorama</button><button class="btn" type="button" id="heroPlay">Tocar o dia</button><button class="btn primary" type="button" id="heroExplore">Explorar o mapa</button></div>
     </div>
   </section>
-  <div class="welcome" id="welcome" aria-hidden="true" hidden><p id="welcomeText">Bem-vindo a Montréal</p></div>
+  <div class="welcome" id="welcome" aria-hidden="true" hidden><p id="welcomeText">Eis Montréal.</p></div>
   <section class="alr panel" id="alrPanel" aria-label="Alertas de obras e interdições" hidden>
     <header><b>Obras e interdições</b><button class="icon-btn" type="button" id="alrClose" aria-label="Fechar">×</button></header>
     <p class="alr-head" id="alrHead"></p>
@@ -8933,7 +8933,7 @@ var I18N_DICT = {
   'Planetário Rio Tinto Alcan': ['Planétarium Rio Tinto Alcan', 'Rio Tinto Alcan Planetarium'], 'Esplanada do Parque Olímpico': ['Esplanade du Parc olympique', 'Olympic Park Esplanade'], 'Espace 67 e estação Jean-Drapeau': ['Espace 67 et station Jean-Drapeau', 'Espace 67 and Jean-Drapeau station'],
   'Complexo aquático do Parc Jean-Drapeau': ['Complexe aquatique du parc Jean-Drapeau', 'Parc Jean-Drapeau Aquatic Complex'], 'Terminal de grãos': ['Terminal céréalier', 'Grain terminal'], 'Aeroporto Montréal-Trudeau (YUL)': ['Aéroport Montréal-Trudeau (YUL)', 'Montréal-Trudeau Airport (YUL)'], 'Hangares e manutenção': ['Hangars et entretien', 'Hangars and maintenance'],
   // painel de tráfego
-  'Tráfego': ['Trafic', 'Traffic'], 'Movimento': ['Mouvement', 'Movement'], 'Bem-vindo a Montréal': ['Bienvenue à Montréal', 'Welcome to Montréal'], 'Legenda — transporte hoje': ['Légende — transport aujourd’hui', 'Legend — today’s transit'], 'Toque numa cor para filtrar no mapa': ['Touchez une couleur pour filtrer sur la carte', 'Tap a colour to filter on the map'], 'Mostrar todas': ['Tout afficher', 'Show all'], 'percorridos desde a meia-noite': ['parcourus depuis minuit', 'travelled since midnight'], 'Rede': ['Réseau', 'Network'], 'Em serviço': ['En service', 'In service'], 'Km desde 00h': ['Km depuis minuit', 'Km since midnight'], 'Toque numa rede para filtrar; “Todos” volta ao completo': ['Touchez un réseau pour filtrer ; « Tous » revient au complet', 'Tap a network to filter; “All” restores everything'], 'Ocultar o diorama': ['Masquer la maquette', 'Hide diorama'], 'Mostrar o diorama': ['Afficher la maquette', 'Show diorama'], 'Navios': ['Navires', 'Ships'], 'Aviões': ['Avions', 'Aircraft'], 'Ônibus': ['Autobus', 'Buses'], 'Metrô': ['Métro', 'Metro'], 'Câmeras': ['Caméras', 'Cameras'],
+  'Tráfego': ['Trafic', 'Traffic'], 'Movimento': ['Mouvement', 'Movement'], 'Eis Montréal.': ['Voici Montréal.', 'This is Montréal.'], 'Legenda — transporte hoje': ['Légende — transport aujourd’hui', 'Legend — today’s transit'], 'Toque numa cor para filtrar no mapa': ['Touchez une couleur pour filtrer sur la carte', 'Tap a colour to filter on the map'], 'Mostrar todas': ['Tout afficher', 'Show all'], 'percorridos desde a meia-noite': ['parcourus depuis minuit', 'travelled since midnight'], 'Rede': ['Réseau', 'Network'], 'Em serviço': ['En service', 'In service'], 'Km desde 00h': ['Km depuis minuit', 'Km since midnight'], 'Toque numa rede para filtrar; “Todos” volta ao completo': ['Touchez un réseau pour filtrer ; « Tous » revient au complet', 'Tap a network to filter; “All” restores everything'], 'Ocultar o diorama': ['Masquer la maquette', 'Hide diorama'], 'Mostrar o diorama': ['Afficher la maquette', 'Show diorama'], 'Navios': ['Navires', 'Ships'], 'Aviões': ['Avions', 'Aircraft'], 'Ônibus': ['Autobus', 'Buses'], 'Metrô': ['Métro', 'Metro'], 'Câmeras': ['Caméras', 'Cameras'],
   'Todos': ['Tous', 'All'], 'Na Termont': ['À Termont', 'At Termont'], 'Hoje': ['Aujourd’hui', 'Today'], 'Sábado de julho': ['Samedi de juillet', 'July Saturday'], 'Estimativa': ['Estimation', 'Estimate'],
   'Embarcação': ['Navire', 'Vessel'], 'Fechar': ['Fermer', 'Close'],
   // botões do cartão
@@ -9636,11 +9636,31 @@ function setDioramaVisible(on) {   // só na apresentação: esconde a maquete i
   const hb = $('#heroDioBtn'); if (hb) { hb.textContent = lbl; hb.setAttribute('aria-pressed', String(on)); }
 }
 let welcomeTimer = null, welcomeHideTimer = null;
-function showWelcome() {   // "Bem-vindo a Montréal" no idioma atual (o observer traduz a partir do português)
+let welcomeCtx = null; const welcomeBufs = {};
+async function playWelcomeVoice() {   // como no Terminal Viau: clipe gravado do idioma (voice/fr|en/*.m4a) via WebAudio, depois de um gesto; sem som, fica só a legenda
+  const lang = I18N_LANG === 'en' ? 'en' : 'fr', key = lang + '/voici';   // "Voici Montréal." / "This is Montréal." — o mesmo formato do "Voici le quai Viau." do Terminal Viau
+  let played = false;
+  const attempt = async () => {
+    if (played) return;
+    try {
+      if (!welcomeCtx) welcomeCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (welcomeCtx.state === 'suspended') await welcomeCtx.resume();
+      if (welcomeCtx.state !== 'running') return;
+      let buf = welcomeBufs[key];
+      if (!buf) { const r = await fetch('voice/' + key + '.m4a'); if (!r.ok) return; buf = await welcomeCtx.decodeAudioData((await r.arrayBuffer()).slice(0)); welcomeBufs[key] = buf; }
+      const src = welcomeCtx.createBufferSource(); src.buffer = buf;
+      const g = welcomeCtx.createGain(); g.gain.value = 0.9; src.connect(g).connect(welcomeCtx.destination); src.start(); played = true;
+    } catch (e) { /* fica só a legenda */ }
+  };
+  await attempt();
+  if (!played) { const retry = () => { attempt(); }; addEventListener('pointerdown', retry, { once: true }); setTimeout(() => removeEventListener('pointerdown', retry), 8000); }
+}
+function showWelcome() {   // "Eis Montréal." no idioma atual (FR: "Voici Montréal."), com a voz da frase — como o "Voici le quai Viau." do Terminal Viau
   const el = $('#welcome'), tx = $('#welcomeText'); if (!el || !tx) return;
   clearTimeout(welcomeTimer); clearTimeout(welcomeHideTimer);
-  tx.textContent = 'Bem-vindo a Montréal';
+  tx.textContent = 'Eis Montréal.';
   el.hidden = false; void el.offsetWidth; el.classList.add('show');
+  playWelcomeVoice();
   welcomeTimer = setTimeout(() => { el.classList.remove('show'); welcomeHideTimer = setTimeout(() => { el.hidden = true; }, 750); }, 3000);
 }
 function hideWelcome() {
