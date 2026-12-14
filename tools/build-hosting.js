@@ -38,7 +38,7 @@ const ymd = process.argv[2] || new Intl.DateTimeFormat('en-CA', { timeZone: 'Ame
     '<title>' + title + '</title><meta name="description" content="' + desc + '">' +
     '<meta property="og:title" content="' + title + '"><meta property="og:description" content="' + desc + '"><meta property="og:type" content="website">' +
     '<style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);box-sizing:border-box;height:100%}body{margin:0}</style>' +
-    '<script>window.LIVE_API=' + JSON.stringify(API) + ';' + (sched ? 'window.SCHEDULE_URL="horario.json.gz";' : '') + '</script>' +
+    '<script>window.__MAPA_DEFAULT__=true;window.LIVE_API=' + JSON.stringify(API) + ';' + (sched ? 'window.SCHEDULE_URL="horario.json.gz";' : '') + '</script>' +
     '</head><body>' + frag + '</body></html>');
   console.log('hosting/public pronto: diorama na raiz, maquete do Viau em /viau/; dados de ' + API + (sched ? '; horário de ' + ymd : ''));
 })().catch((e) => { console.error(e); process.exit(1); });

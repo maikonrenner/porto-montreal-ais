@@ -698,7 +698,7 @@ const smax = (a, b, k) => { const h = clamp(0.5 + 0.5 * (a - b) / k, 0, 1); retu
 const GEO = { lat0: 45.5300, lon0: -73.5550, th: 10.5 * Math.PI / 180, s: 13.8, ox: 11, oz: -7 };
 // modo abertura "mapa completo": a placa do diorama assenta sobre um plano-mapa escuro da região
 // (expansão), a câmera começa no topo mostrando os dois juntos e os dados fora da placa são desenhados nela.
-const MAPA_MODE = new URLSearchParams(location.search).has('mapa');
+const MAPA_MODE = new URLSearchParams(location.search).has('mapa') || !!window.__MAPA_DEFAULT__;   // site publicado: a raiz já abre no mapa completo
 const KX = 111.32 * Math.cos(GEO.lat0 * Math.PI / 180), KY = 111.32;
 const SIN = Math.sin(GEO.th), COS = Math.cos(GEO.th);
 function ll(lat, lon) {
