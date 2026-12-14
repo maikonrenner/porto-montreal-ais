@@ -447,7 +447,7 @@ export default {
     // os dados só saem para a maquete (evita que outro site use o Worker, principalmente o vídeo das câmeras)
     if (!ok && url.pathname !== '/api/health') return json({ error: 'origem não autorizada' }, 403);
     // o nome muda quando uma versão nova precisa começar num objeto novo (a conexão do AIS mantém o antigo vivo)
-    const hub = env.HUB.get(env.HUB.idFromName('montreal-7'));
+    const hub = env.HUB.get(env.HUB.idFromName('montreal-8'));   // v8: rota nova /api/rt-vehicles (a v7 mantém o código antigo vivo via AIS)
     const r = await hub.fetch(new Request('https://hub' + url.pathname + url.search));
     const out = new Response(r.body, r);
     for (const [k, v] of Object.entries(cors)) out.headers.set(k, v);
