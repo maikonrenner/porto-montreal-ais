@@ -2083,7 +2083,8 @@ let crossGlow;
   g.add(B.build(m));
   mesh(box(3.6, 0.5, 0.5), m, 0, 6.6, 0, g);
   mesh(box(1.4, 0.35, 1.4), M.concrete2, 0, 0.17, 0, g);
-  crossGlow = glowSprite('#fff2b8', 9, g, 0, 5.4, 0.3); crossGlow.scale.set(6, 11, 1);
+  crossGlow = glowSprite('#fff2b8', 9, g, 0, 5.4, 0.3); crossGlow.scale.set(0.6, 1.1, 1);
+// Reduced from (6,11) — previously created a giant flash near the camera
   const p = ll(...G.LL.croix);
   placeAt(g, p.x, p.z, 0.36, yawToward(p, ll(45.5017, -73.5693)));
   register(g, { tier: 1, name: 'Croix du mont Royal', pinLabel: 'Croix', kind: 'Monumento · 1924', text: 'Cruz de aço de 31,4 m erguida em 1924 no pico nordeste (Colline de la Croix, 233 m). Iluminada à noite, é vista de quase toda a cidade.' });
@@ -2313,7 +2314,8 @@ let signGlow, signMat;
   const sign = new THREE.Mesh(new THREE.PlaneGeometry(7.6, 1.42), signMat); sign.position.set(-0.6, 7.9, 1.6); g.add(sign);
   const posts = new Beams(); [-3.6, -0.6, 2.4].forEach(px => posts.add(V3(px, 6.5, 1.45), V3(px, 8.5, 1.45), 0.12)); posts.add(V3(-4.2, 7.15, 1.45), V3(3.0, 7.15, 1.45), 0.1);
   g.add(posts.build(M.dark));
-  signGlow = glowSprite('#ff3b2a', 13, g, -0.6, 7.9, 2.0); signGlow.scale.set(13, 4.5, 1);
+  signGlow = glowSprite('#ff3b2a', 13, g, -0.6, 7.9, 2.0); signGlow.scale.set(1.3, 0.45, 1);
+// Reduced from (13,4.5) — previously created a giant flash near the camera
   const p = ll(...G.LL.moulin), river = ll(45.5000, -73.5470);
   placeAt(g, p.x, p.z, 0.32, yawToward(p, river));
   register(g, { tier: 2, name: 'Moinho do Canal de Lachine', pinLabel: 'Moinho', kind: 'Patrimônio industrial', text: 'Moinhos e silos históricos na entrada do Canal de Lachine, com o letreiro vermelho que acende à noite.' });
@@ -6123,7 +6125,7 @@ const SNOW_N = 5200;
 const snowArr = new Float32Array(SNOW_N * 3), snowPh = new Float32Array(SNOW_N);
 for (let i = 0; i < SNOW_N; i++) { snowArr[i * 3] = rr(-HW, HW); snowArr[i * 3 + 1] = rr(0, 40); snowArr[i * 3 + 2] = rr(-HD, HD); snowPh[i] = rr(0, 6.28); }
 const snowGeo = new THREE.BufferGeometry(); snowGeo.setAttribute('position', new THREE.BufferAttribute(snowArr, 3));
-const snowPts = new THREE.Points(snowGeo, new THREE.PointsMaterial({ map: flakeTex, size: 0.42, transparent: true, depthWrite: false, color: '#ffffff' }));
+const snowPts = new THREE.Points(snowGeo, new THREE.PointsMaterial({ map: flakeTex, size: 0.3, transparent: true, depthWrite: false, color: '#ffffff' }));
 snowPts.frustumCulled = false; snowPts.renderOrder = 2; scene.add(snowPts);   // depois da água, pelo mesmo motivo da chuva
 /* impactos na água: anéis que expandem (chuva, raio, qualquer objeto que tocar a superfície)
    + ondas no shader (deslocamento e normal, quebrando o reflexo). splashAt(x, z, força) registra um impacto. */
@@ -6317,13 +6319,17 @@ function updateWeather(dt, t) {
   const nS = Math.floor(W.snow * SNOW_N);
   snowPts.visible = nS > 0;
   if (snowPts.visible) {
-    const drift = S.wind / 80 * 2.4;
+    const drift = 0.4 + S.wind / 80 * 3.2, cp = camera.position;
     for (let i = 0; i < nS; i++) {
       let y = snowArr[i * 3 + 1] - (2.0 + (i % 5) * 0.25) * dt;
-      let x = snowArr[i * 3] + (Math.sin(t * 0.9 + snowPh[i]) * 0.5 + drift) * dt;
-      if (y < 0.4) { y += 40; x = rr(-HW, HW); }
-      if (x > HW) x -= 2 * HW;
-      snowArr[i * 3] = x; snowArr[i * 3 + 1] = y;
+      let x = snowArr[i * 3] + Math.sin(t * 0.9 + snowPh[i]) * 0.5 * dt + wdv.x * drift * dt;
+      let z = snowArr[i * 3 + 2] + wdv.z * drift * dt;
+      if (y < 0.4) { y += 40; x = rr(-HW, HW); z = rr(-HD, HD); }
+      if (x > HW) x -= 2 * HW; else if (x < -HW) x += 2 * HW;
+      if (z > HD) z -= 2 * HD; else if (z < -HD) z += 2 * HD;
+      const dx = x - cp.x, dy = y - cp.y, dz = z - cp.z;
+      if (dx * dx + dy * dy + dz * dz < 49) { y += 40; x = rr(-HW, HW); z = rr(-HD, HD); }   // floco perto demais vira clarão gigante e derruba o quadro: recicla
+      snowArr[i * 3] = x; snowArr[i * 3 + 1] = y; snowArr[i * 3 + 2] = z;
     }
     snowGeo.setDrawRange(0, nS);
     snowGeo.attributes.position.needsUpdate = true;
@@ -7992,6 +7998,20 @@ float temp(vec2 uv){
   const origin = new THREE.Vector2(0, 0);
   function render(dt) {
     const m = SENSOR.mode;
+    // --- recycling oversized sprites that would create a flash near camera ---
+    const cp = camera.position;
+    [crossGlow, signGlow].forEach(s => {
+      const wp = s.getWorldPosition(s.position.clone());
+      if (wp.distanceTo(cp) < 50 && wp.distanceTo(cp) > 0) {
+        const safeDist = 60;
+        const safePos = new THREE.Vector3(
+          cp.x + (wp.x - cp.x) / wp.distanceTo(cp) * safeDist,
+          cp.y + (wp.y - cp.y) / wp.distanceTo(cp) * safeDist,
+          cp.z + (wp.z - cp.z) / wp.distanceTo(cp) * safeDist
+        );
+        s.position.copy(safePos);
+      }
+    });
     if (true) { renderer.render(scene, camera); return; }   // etapa 2: refazer os modos de sensor no pipeline do motor novo
     try {
       ensure();
