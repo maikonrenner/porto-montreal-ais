@@ -226,19 +226,20 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center}
 .hero-btns{display:flex;flex-wrap:wrap;gap:8px}
 .hero .btn{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.25);color:#f1f6f8;padding:10px 14px;font-size:13.5px}
 .hero .btn.primary{background:#7fe0c4;color:#04241b;border-color:transparent}
-.hero-legend{pointer-events:auto;max-width:780px}
+.hero-legend{position:fixed;top:16px;left:max(16px,env(safe-area-inset-left,0px));z-index:6;width:min(328px,calc(100vw - 32px));max-height:calc(100vh - 32px);overflow:auto;pointer-events:auto;background:rgba(10,17,24,.78);border:1px solid rgba(255,255,255,.18);border-radius:16px;box-shadow:0 14px 34px -14px rgba(0,0,0,.6);backdrop-filter:blur(14px);padding:12px 14px;color:#f1f6f8}
 .hero-legend-title{font:700 11px/1.2 var(--f-data);letter-spacing:.12em;text-transform:uppercase;color:#b9cad3}
-.hero-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
-.hero-chip{display:inline-flex;align-items:center;gap:7px;padding:6px 10px;border-radius:999px;border:1px solid rgba(255,255,255,.28);background:rgba(10,17,24,.55);color:#f1f6f8;font:600 12.5px/1 var(--f-body);cursor:pointer;backdrop-filter:blur(6px)}
+.hero-chips{display:grid;gap:4px;margin-top:10px}
+.hero-chip{display:inline-flex;width:100%;align-items:center;gap:7px;padding:7px 10px;border-radius:10px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);color:#f1f6f8;font:600 12.5px/1 var(--f-body);cursor:pointer;text-align:left}
+.hero-chip b{flex:1;text-align:left}
 .hero-chip i{width:11px;height:11px;border-radius:50%;background:#888;flex:none;box-shadow:0 0 0 2px rgba(255,255,255,.15)}
 .hero-chip em{font-style:normal;font-family:var(--f-data);font-size:11px;color:#b9cad3}
 .hero-chip:hover{border-color:#fff}
 .hero-chip:focus-visible{outline:2px solid #7fe0c4;outline-offset:2px}
 .hero-chip.off{opacity:.45}
 .hero-chip.off b{text-decoration:line-through}
-.hero-chip-km{font:800 13px/1 var(--f-data);color:#7fe0c4;font-variant-numeric:tabular-nums}
+.hero-chip-km{font:800 13px/1 var(--f-data);color:#7fe0c4;font-variant-numeric:tabular-nums;min-width:88px;text-align:right}
 .hero-chip.sel{border-color:#7fe0c4;background:rgba(127,224,196,.20)}
-.hero-legend-detail{display:flex;flex-wrap:wrap;align-items:center;gap:6px 18px;margin-top:10px;padding:10px 14px;border-radius:12px;background:rgba(10,17,24,.62);border:1px solid rgba(127,224,196,.45);backdrop-filter:blur(6px);max-width:680px}
+.hero-legend-detail{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin-top:10px;padding:10px 12px;border-radius:12px;background:rgba(127,224,196,.12);border:1px solid rgba(127,224,196,.45)}
 .hero-legend-detail[hidden]{display:none}
 .hero-detail-name{display:inline-flex;align-items:center;gap:8px;font:800 17px/1.2 var(--f-display)}
 .hero-detail-name i{width:14px;height:14px;border-radius:50%;flex:none}
@@ -9379,7 +9380,7 @@ function renderHeroLegend() {   // legenda da apresentação: cada cor = uma red
   if (hint) hint.textContent = tr3('Toque numa cor para filtrar no mapa e ver os km', 'Touchez une couleur pour filtrer sur la carte et voir les km', 'Tap a colour to filter on the map and see the km');
   if (reset) reset.textContent = tr3('Mostrar todas', 'Tout afficher', 'Show all');
   const ok = SCH.state === 'ok' && SCH.classes && SCH.classes.length;
-  const list = ok ? SCH.classes : Object.keys(SCH_CLASS), key = list.join('|');
+  const list = [...Object.keys(SCH_CLASS), ...(ok ? SCH.classes.filter((c) => !SCH_CLASS[c]) : [])], key = list.join('|');   // todas as redes sempre: mesmo sem dado/zero, aparecem com 0 km até começar a circular
   if (box.dataset.key !== key) {
     box.dataset.key = key; box.textContent = '';
     list.forEach((c) => {
@@ -9392,9 +9393,10 @@ function renderHeroLegend() {   // legenda da apresentação: cada cor = uma red
   }
   list.forEach((c, i) => {
     const b = box.children[i]; if (!b) return;
+    const di = ok ? SCH.classes.indexOf(c) : -1;   // índice nos dados (rede fora do dado = 0, mas a linha continua no card)
     const nm = schName(c); if (b.children[1].textContent !== nm) b.children[1].textContent = nm;
-    const v = ok ? String(SCH.counts[i] || 0) : '—'; if (b.children[2].textContent !== v) b.children[2].textContent = v;
-    const kv = ok ? nf(SCH.kmByClass && SCH.kmByClass[i]) + ' km' : '— km'; if (b.children[3] && b.children[3].textContent !== kv) b.children[3].textContent = kv;
+    const v = String(di >= 0 ? SCH.counts[di] || 0 : 0); if (b.children[2].textContent !== v) b.children[2].textContent = v;
+    const kv = nf(di >= 0 && SCH.kmByClass ? SCH.kmByClass[di] : 0) + ' km'; if (b.children[3] && b.children[3].textContent !== kv) b.children[3].textContent = kv;
     const off = !!SCH.off && SCH.off.has(c);
     b.classList.toggle('off', off); b.classList.toggle('sel', SCH.selCls === c); b.setAttribute('aria-pressed', String(!off));
   });
@@ -9402,16 +9404,17 @@ function renderHeroLegend() {   // legenda da apresentação: cada cor = uma red
   const det = $('#heroLegendDetail');
   if (det) {
     const idx = SCH.selCls ? list.indexOf(SCH.selCls) : -1;
-    if (idx >= 0 && ok) {
+    if (idx >= 0) {
+      const di = ok ? SCH.classes.indexOf(SCH.selCls) : -1;   // sem dado ainda/fora do dado: tudo 0, e conta assim que circular
       det.hidden = false;
       const dot = $('#heroDetailDot'), nmEl = $('#heroDetailName'), kmEl = $('#heroDetailKm'), lbEl = $('#heroDetailKmLabel'), mtEl = $('#heroDetailMeta');
       if (dot) dot.style.background = schClass(SCH.selCls)[0];
       if (nmEl) nmEl.textContent = schName(SCH.selCls);
-      if (kmEl) kmEl.textContent = nf(SCH.kmByClass && SCH.kmByClass[idx]) + ' km';
+      if (kmEl) kmEl.textContent = nf(di >= 0 && SCH.kmByClass ? SCH.kmByClass[di] : 0) + ' km';
       if (lbEl) lbEl.textContent = tr3('percorridos desde a meia-noite', 'parcourus depuis minuit', 'travelled since midnight');
-      if (mtEl) mtEl.textContent = nf(SCH.counts[idx]) + tr3(' em serviço agora · ', ' en service maintenant · ', ' in service now · ')
-        + nf(SCH.dayKmByClass && SCH.dayKmByClass[idx]) + ' km ' + tr3('previstos hoje', 'prévus aujourd’hui', 'scheduled today')
-        + (SCH.tripsByClass ? ' · ' + nf(SCH.tripsByClass[idx]) + ' ' + tr3('viagens hoje', 'voyages aujourd’hui', 'trips today') : '');
+      if (mtEl) mtEl.textContent = nf(di >= 0 ? SCH.counts[di] : 0) + tr3(' em serviço agora · ', ' en service maintenant · ', ' in service now · ')
+        + nf(di >= 0 && SCH.dayKmByClass ? SCH.dayKmByClass[di] : 0) + ' km ' + tr3('previstos hoje', 'prévus aujourd’hui', 'scheduled today')
+        + ' · ' + nf(di >= 0 && SCH.tripsByClass ? SCH.tripsByClass[di] : 0) + ' ' + tr3('viagens hoje', 'voyages aujourd’hui', 'trips today');
     } else det.hidden = true;
   }
 }
