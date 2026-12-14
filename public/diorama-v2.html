@@ -226,6 +226,33 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center}
 .hero-btns{display:flex;flex-wrap:wrap;gap:8px}
 .hero .btn{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.25);color:#f1f6f8;padding:10px 14px;font-size:13.5px}
 .hero .btn.primary{background:#7fe0c4;color:#04241b;border-color:transparent}
+.hero-legend{pointer-events:auto;max-width:780px}
+.hero-legend-title{font:700 11px/1.2 var(--f-data);letter-spacing:.12em;text-transform:uppercase;color:#b9cad3}
+.hero-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.hero-chip{display:inline-flex;align-items:center;gap:7px;padding:6px 10px;border-radius:999px;border:1px solid rgba(255,255,255,.28);background:rgba(10,17,24,.55);color:#f1f6f8;font:600 12.5px/1 var(--f-body);cursor:pointer;backdrop-filter:blur(6px)}
+.hero-chip i{width:11px;height:11px;border-radius:50%;background:#888;flex:none;box-shadow:0 0 0 2px rgba(255,255,255,.15)}
+.hero-chip em{font-style:normal;font-family:var(--f-data);font-size:11px;color:#b9cad3}
+.hero-chip:hover{border-color:#fff}
+.hero-chip:focus-visible{outline:2px solid #7fe0c4;outline-offset:2px}
+.hero-chip.off{opacity:.45}
+.hero-chip.off b{text-decoration:line-through}
+.hero-chip-km{font:800 13px/1 var(--f-data);color:#7fe0c4;font-variant-numeric:tabular-nums}
+.hero-chip.sel{border-color:#7fe0c4;background:rgba(127,224,196,.20)}
+.hero-legend-detail{display:flex;flex-wrap:wrap;align-items:center;gap:6px 18px;margin-top:10px;padding:10px 14px;border-radius:12px;background:rgba(10,17,24,.62);border:1px solid rgba(127,224,196,.45);backdrop-filter:blur(6px);max-width:680px}
+.hero-legend-detail[hidden]{display:none}
+.hero-detail-name{display:inline-flex;align-items:center;gap:8px;font:800 17px/1.2 var(--f-display)}
+.hero-detail-name i{width:14px;height:14px;border-radius:50%;flex:none}
+.hero-detail-km b{display:block;font:800 clamp(28px,4vw,40px)/1 var(--f-display);color:#7fe0c4;font-variant-numeric:tabular-nums}
+.hero-detail-km small{display:block;margin-top:2px;font:500 10px/1.2 var(--f-data);letter-spacing:.08em;text-transform:uppercase;color:#b9cad3}
+.hero-detail-meta{font:500 12px/1.5 var(--f-data);color:#d7e5ec}
+.sch-c{grid-template-columns:10px 1fr auto auto}
+.sch-c strong{font:800 12.5px var(--f-data);color:#7fe0c4;font-variant-numeric:tabular-nums}
+.sch-c.sel b{color:#7fe0c4}
+.hero-legend-hint{margin-top:7px;font:500 11px/1.3 var(--f-data);color:#b9cad3}
+.hero-reset{margin-top:8px;padding:4px 9px;font-size:11px}
+.sch-c{border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer;padding:0}
+.sch-c.off{opacity:.45}
+.sch-c.off b{text-decoration:line-through}
 .welcome{position:absolute;inset:0;z-index:4;display:flex;align-items:center;justify-content:center;pointer-events:none;opacity:0;transition:opacity .7s ease}
 .welcome[hidden]{display:none}
 .welcome p{margin:0;font:800 clamp(34px,7vw,84px)/1.05 var(--f-display);letter-spacing:-.02em;color:#fff;text-shadow:0 4px 26px rgba(0,0,0,.55),0 1px 3px rgba(0,0,0,.75);transform:translateY(12px) scale(.97);transition:transform .9s ease}
@@ -436,6 +463,17 @@ input[type=range]{accent-color:var(--accent)}
       <p class="hero-clock" id="heroClock">--:--</p>
       <p class="hero-num"><b id="heroNum">0</b> <span id="heroCap"></span></p>
       <p class="hero-sub" id="heroSub"></p>
+    </div>
+    <div class="hero-legend" id="heroLegend">
+      <p class="hero-legend-title" id="heroLegendTitle">Legenda — transporte hoje</p>
+      <div class="hero-chips" id="heroChips"></div>
+      <div class="hero-legend-detail" id="heroLegendDetail" hidden>
+        <span class="hero-detail-name"><i id="heroDetailDot"></i><b id="heroDetailName"></b></span>
+        <span class="hero-detail-km"><b id="heroDetailKm">0 km</b><small id="heroDetailKmLabel">percorridos desde a meia-noite</small></span>
+        <span class="hero-detail-meta" id="heroDetailMeta"></span>
+      </div>
+      <button class="hero-chip hero-reset" type="button" id="heroLegendReset" hidden>Mostrar todas</button>
+      <p class="hero-legend-hint" id="heroLegendHint">Toque numa cor para filtrar no mapa</p>
     </div>
     <div class="hero-bar">
       <input id="heroHour" type="range" min="0" max="24" step="0.01" aria-label="Hora do dia">
@@ -5996,7 +6034,7 @@ function updateLiveBoat(b, dt, t) {
   }
   if (b.fresh) { b.pos.set(tx, 0, tz); b.yaw = yaw; b.fresh = false; }
   else { const k = 1 - Math.exp(-dt * 1.2); b.pos.x += (tx - b.pos.x) * k; b.pos.z += (tz - b.pos.z) * k; b.yaw = angLerp(b.yaw, yaw, 1 - Math.exp(-dt * 2)); }
-  b.g.visible = !b.outside && !(VIAU_LIVE && b.berth === 'viau') && !b.nearViau;
+  b.g.visible = dioOn && !b.outside && !(VIAU_LIVE && b.berth === 'viau') && !b.nearViau;   // maquete oculta na apresentação: navio também sai (não ressuscita a cada quadro)
   if (!b.outside) poseBoat(b, dt, t);
   const cog = v.cog != null ? v.cog : (v.heading != null ? v.heading : null);
   const downstream = cog != null && (cog > 300 || cog < 100);   // o rio corre para o nor-nordeste
@@ -7026,6 +7064,7 @@ function updateRtv(dt) {
   if (!RTV.show || !RTV.list.length) { rtvBody.count = 0; return; }
   let n = 0;
   for (const b of RTV.list) {
+    if (typeof SCH !== 'undefined' && SCH.off && SCH.off.has(b.cls)) continue;   // filtro da legenda também vale para os exo/RTL ao vivo
     if (b.t < 1) { b.t = Math.min(1, b.t + dt / b.dur); b.pos.lerpVectors(b.from, b.to, b.t); }
     else if (b.extra < 10) { b.extra += dt; b.pos.x += b.velX * dt; b.pos.z += b.velZ * dt; b.pos.y = groundAt(b.pos.x, b.pos.z) + (b.yOff || 0); }
     if (b.yawTo != null) b.yaw = angLerp(b.yaw, b.yawTo, Math.min(1, dt * 3));
@@ -8888,7 +8927,7 @@ var I18N_DICT = {
   'Planetário Rio Tinto Alcan': ['Planétarium Rio Tinto Alcan', 'Rio Tinto Alcan Planetarium'], 'Esplanada do Parque Olímpico': ['Esplanade du Parc olympique', 'Olympic Park Esplanade'], 'Espace 67 e estação Jean-Drapeau': ['Espace 67 et station Jean-Drapeau', 'Espace 67 and Jean-Drapeau station'],
   'Complexo aquático do Parc Jean-Drapeau': ['Complexe aquatique du parc Jean-Drapeau', 'Parc Jean-Drapeau Aquatic Complex'], 'Terminal de grãos': ['Terminal céréalier', 'Grain terminal'], 'Aeroporto Montréal-Trudeau (YUL)': ['Aéroport Montréal-Trudeau (YUL)', 'Montréal-Trudeau Airport (YUL)'], 'Hangares e manutenção': ['Hangars et entretien', 'Hangars and maintenance'],
   // painel de tráfego
-  'Tráfego': ['Trafic', 'Traffic'], 'Movimento': ['Mouvement', 'Movement'], 'Bem-vindo a Montréal': ['Bienvenue à Montréal', 'Welcome to Montréal'], 'Ocultar o diorama': ['Masquer la maquette', 'Hide diorama'], 'Mostrar o diorama': ['Afficher la maquette', 'Show diorama'], 'Navios': ['Navires', 'Ships'], 'Aviões': ['Avions', 'Aircraft'], 'Ônibus': ['Autobus', 'Buses'], 'Metrô': ['Métro', 'Metro'], 'Câmeras': ['Caméras', 'Cameras'],
+  'Tráfego': ['Trafic', 'Traffic'], 'Movimento': ['Mouvement', 'Movement'], 'Bem-vindo a Montréal': ['Bienvenue à Montréal', 'Welcome to Montréal'], 'Legenda — transporte hoje': ['Légende — transport aujourd’hui', 'Legend — today’s transit'], 'Toque numa cor para filtrar no mapa': ['Touchez une couleur pour filtrer sur la carte', 'Tap a colour to filter on the map'], 'Mostrar todas': ['Tout afficher', 'Show all'], 'percorridos desde a meia-noite': ['parcourus depuis minuit', 'travelled since midnight'], 'Ocultar o diorama': ['Masquer la maquette', 'Hide diorama'], 'Mostrar o diorama': ['Afficher la maquette', 'Show diorama'], 'Navios': ['Navires', 'Ships'], 'Aviões': ['Avions', 'Aircraft'], 'Ônibus': ['Autobus', 'Buses'], 'Metrô': ['Métro', 'Metro'], 'Câmeras': ['Caméras', 'Cameras'],
   'Todos': ['Tous', 'All'], 'Na Termont': ['À Termont', 'At Termont'], 'Hoje': ['Aujourd’hui', 'Today'], 'Sábado de julho': ['Samedi de juillet', 'July Saturday'], 'Estimativa': ['Estimation', 'Estimate'],
   'Embarcação': ['Navire', 'Vessel'], 'Fechar': ['Fermer', 'Close'],
   // botões do cartão
@@ -9317,7 +9356,7 @@ document.querySelectorAll('#langGroup button').forEach((b) => b.addEventListener
    Dados montados pelo servidor em /api/schedule (precisa do servidor).
    ============================================================ */
 var SCH = { on: false, state: 'off', error: null, data: null, shapes: [], pats: [], trips: [], maxDur: 0, group: null, pts: null, trail: null,
-  counts: [], inService: 0, km: 0, dayKm: 0, statT: 0, MAX: 4000, SEG: 14 };
+  counts: [], inService: 0, km: 0, dayKm: 0, statT: 0, MAX: 4000, SEG: 14, off: new Set() };
 const SCH_CLASS = {
   metro: ['#ffd23f', 'Metrô', 'Métro', 'Metro'], stm: ['#38b6ff', 'Ônibus STM', 'Bus STM', 'STM bus'], stmnight: ['#a78bfa', 'Ônibus noturno STM', 'Bus de nuit STM', 'STM night bus'],
   exobus: ['#34d399', 'Ônibus exo', 'Bus exo', 'exo bus'], exotrain: ['#ff8158', 'Trem exo', 'Train exo', 'exo train'], stl: ['#ff5fa2', 'Ônibus STL', 'Bus STL', 'STL bus'],
@@ -9325,6 +9364,58 @@ const SCH_CLASS = {
 };
 const schClass = (c) => SCH_CLASS[c] || ['#e3edf2', c, c, c];
 const schName = (c) => { const k = schClass(c); return tr3(k[1], k[2], k[3]); };
+function schToggle(cls) {   // legenda clicável: seleciona a rede (km em evidência) e liga/desliga a cor no mapa (horário + exo/RTL ao vivo)
+  if (!SCH.off) SCH.off = new Set();
+  SCH.selCls = cls;
+  if (SCH.off.has(cls)) SCH.off.delete(cls); else SCH.off.add(cls);
+  renderHeroLegend();
+  try { schRender(); } catch (e) {}
+}
+function renderHeroLegend() {   // legenda da apresentação: cada cor = uma rede; contador + km percorridos em evidência; clique seleciona (km grande) e filtra
+  const box = $('#heroChips'); if (!box) return;
+  const nf = (v) => Math.round(v || 0).toLocaleString(LOC());
+  const title = $('#heroLegendTitle'), hint = $('#heroLegendHint'), reset = $('#heroLegendReset');
+  if (title) title.textContent = tr3('Legenda — transporte hoje', 'Légende — transport aujourd’hui', 'Legend — today’s transit');
+  if (hint) hint.textContent = tr3('Toque numa cor para filtrar no mapa e ver os km', 'Touchez une couleur pour filtrer sur la carte et voir les km', 'Tap a colour to filter on the map and see the km');
+  if (reset) reset.textContent = tr3('Mostrar todas', 'Tout afficher', 'Show all');
+  const ok = SCH.state === 'ok' && SCH.classes && SCH.classes.length;
+  const list = ok ? SCH.classes : Object.keys(SCH_CLASS), key = list.join('|');
+  if (box.dataset.key !== key) {
+    box.dataset.key = key; box.textContent = '';
+    list.forEach((c) => {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'hero-chip'; b.dataset.cls = c;
+      const i = document.createElement('i'), nm = document.createElement('b'), em = document.createElement('em'), kmEl = document.createElement('strong');
+      i.style.background = schClass(c)[0]; kmEl.className = 'hero-chip-km'; b.append(i, nm, em, kmEl);
+      b.addEventListener('click', () => schToggle(c));
+      box.appendChild(b);
+    });
+  }
+  list.forEach((c, i) => {
+    const b = box.children[i]; if (!b) return;
+    const nm = schName(c); if (b.children[1].textContent !== nm) b.children[1].textContent = nm;
+    const v = ok ? String(SCH.counts[i] || 0) : '—'; if (b.children[2].textContent !== v) b.children[2].textContent = v;
+    const kv = ok ? nf(SCH.kmByClass && SCH.kmByClass[i]) + ' km' : '— km'; if (b.children[3] && b.children[3].textContent !== kv) b.children[3].textContent = kv;
+    const off = !!SCH.off && SCH.off.has(c);
+    b.classList.toggle('off', off); b.classList.toggle('sel', SCH.selCls === c); b.setAttribute('aria-pressed', String(!off));
+  });
+  if (reset) reset.hidden = !SCH.off || !SCH.off.size;
+  const det = $('#heroLegendDetail');
+  if (det) {
+    const idx = SCH.selCls ? list.indexOf(SCH.selCls) : -1;
+    if (idx >= 0 && ok) {
+      det.hidden = false;
+      const dot = $('#heroDetailDot'), nmEl = $('#heroDetailName'), kmEl = $('#heroDetailKm'), lbEl = $('#heroDetailKmLabel'), mtEl = $('#heroDetailMeta');
+      if (dot) dot.style.background = schClass(SCH.selCls)[0];
+      if (nmEl) nmEl.textContent = schName(SCH.selCls);
+      if (kmEl) kmEl.textContent = nf(SCH.kmByClass && SCH.kmByClass[idx]) + ' km';
+      if (lbEl) lbEl.textContent = tr3('percorridos desde a meia-noite', 'parcourus depuis minuit', 'travelled since midnight');
+      if (mtEl) mtEl.textContent = nf(SCH.counts[idx]) + tr3(' em serviço agora · ', ' en service maintenant · ', ' in service now · ')
+        + nf(SCH.dayKmByClass && SCH.dayKmByClass[idx]) + ' km ' + tr3('previstos hoje', 'prévus aujourd’hui', 'scheduled today')
+        + (SCH.tripsByClass ? ' · ' + nf(SCH.tripsByClass[idx]) + ' ' + tr3('viagens hoje', 'voyages aujourd’hui', 'trips today') : '');
+    } else det.hidden = true;
+  }
+}
+{ const rb = $('#heroLegendReset'); if (rb) rb.addEventListener('click', () => { if (SCH.off) SCH.off.clear(); renderHeroLegend(); try { schRender(); } catch (e) {} }); }
 
 function schBuild(d) {
   const KXg = 78.2, KYg = 111.2;
@@ -9344,6 +9435,8 @@ function schBuild(d) {
   SCH.trips = d.trips; SCH.classes = d.classes; SCH.maxDur = SCH.pats.reduce((m, p) => Math.max(m, p.dur), 0);
   SCH.cols = d.classes.map((c) => new THREE.Color(schClass(c)[0]));
   SCH.dayKm = SCH.trips.reduce((s, tr) => s + (SCH.pats[tr[0]] ? SCH.pats[tr[0]].km : 0), 0);   // quilometragem prevista do dia inteiro, todas as redes
+  SCH.dayKmByClass = SCH.classes.map(() => 0); SCH.tripsByClass = SCH.classes.map(() => 0); SCH.kmByClass = SCH.classes.map(() => 0);
+  SCH.trips.forEach((tr) => { const p = SCH.pats[tr[0]]; if (p && SCH.dayKmByClass[tr[2]] != null) SCH.dayKmByClass[tr[2]] += p.km; if (SCH.tripsByClass[tr[2]] != null) SCH.tripsByClass[tr[2]]++; });
   if (!SCH.group) {
     const g = SCH.group = new THREE.Group(); g.name = 'horario'; scene.add(g);
     const cv = document.createElement('canvas'); cv.width = cv.height = 32; const c2 = cv.getContext('2d'), gr = c2.createRadialGradient(16, 16, 0, 16, 16, 16);
@@ -9394,6 +9487,7 @@ function updateSchedule(dt) {
     for (let k = schLower(now - SCH.maxDur); k < T.length && T[k][1] <= now; k++) {
       const tr = T[k], pat = P[tr[0]], rel = now - tr[1]; if (rel > pat.dur) continue;
       serv++; counts[tr[2]]++;
+      if (SCH.off && SCH.off.has(SCH.classes[tr[2]])) continue;   // filtro da legenda: conta no total, mas não desenha ponto nem rastro
       if (n >= SCH.MAX || !SCH.shapes[pat.sh].any || !schPos(pat, rel)) continue;
       const c = SCH.cols[tr[2]], o = n * 3; pos[o] = _sp.x; pos[o + 1] = _sp.y; pos[o + 2] = _sp.z; col[o] = c.r; col[o + 1] = c.g; col[o + 2] = c.b; n++;
       { // rastro seguindo o traçado de verdade, vértice a vértice para trás (sem cordas cortando quadras)
@@ -9427,12 +9521,14 @@ function updateSchedule(dt) {
 function schStats() {
   // distância prevista desde a meia-noite: viagens terminadas inteiras, as em curso pela fração
   const now = S.hour * 3600, T = SCH.trips, P = SCH.pats; let km = 0;
+  const byCls = SCH.kmByClass = (SCH.classes || []).map(() => 0);   // km percorridos por rede (legenda)
   for (let k = 0; k < T.length && T[k][1] <= now; k++) {
     const pat = P[T[k][0]], rel = now - T[k][1];
-    if (rel >= pat.dur) { km += pat.km; continue; }
+    if (rel >= pat.dur) { km += pat.km; if (byCls[T[k][2]] != null) byCls[T[k][2]] += pat.km; continue; }
     const t = pat.t; let a = 0, b = t.length - 1; while (b - a > 1) { const m = (a + b) >> 1; if (t[m] <= rel) a = m; else b = m; }
     const u = t[b] > t[a] ? (rel - t[a]) / (t[b] - t[a]) : 0, span = pat.fr[pat.fr.length - 1] - pat.fr[0];
-    km += span > 0 ? pat.km * (pat.fr[a] + (pat.fr[b] - pat.fr[a]) * u - pat.fr[0]) / span : 0;
+    const add = span > 0 ? pat.km * (pat.fr[a] + (pat.fr[b] - pat.fr[a]) * u - pat.fr[0]) / span : 0;
+    km += add; if (byCls[T[k][2]] != null) byCls[T[k][2]] += add;
   }
   SCH.km = km; schRender();
 }
@@ -9448,8 +9544,9 @@ function schRender() {
   $('#schBody').hidden = false;
   $('#schHead').textContent = nf(SCH.trips.length) + tr3(' viagens previstas · ', ' voyages prévus · ', ' scheduled trips · ') + nf(SCH.inService) + tr3(' em serviço', ' en service', ' in service');
   const box = $('#schClasses');
-  if (box.children.length !== SCH.classes.length) { box.textContent = ''; SCH.classes.forEach(() => { const s = document.createElement('span'); s.className = 'sch-c'; s.append(document.createElement('i'), document.createElement('b'), document.createElement('em')); box.appendChild(s); }); }
-  SCH.classes.forEach((c, i) => { const s = box.children[i]; s.children[0].style.background = schClass(c)[0]; const nm = schName(c); if (s.children[1].textContent !== nm) s.children[1].textContent = nm; const v = String(SCH.counts[i] || 0); if (s.children[2].textContent !== v) s.children[2].textContent = v; });
+  if (box.children.length !== SCH.classes.length) { box.textContent = ''; SCH.classes.forEach((c) => { const s = document.createElement('button'); s.type = 'button'; s.className = 'sch-c'; s.dataset.cls = c; s.append(document.createElement('i'), document.createElement('b'), document.createElement('em'), document.createElement('strong')); s.addEventListener('click', () => schToggle(c)); box.appendChild(s); }); }
+  SCH.classes.forEach((c, i) => { const s = box.children[i]; s.children[0].style.background = schClass(c)[0]; const nm = schName(c); if (s.children[1].textContent !== nm) s.children[1].textContent = nm; const v = String(SCH.counts[i] || 0); if (s.children[2].textContent !== v) s.children[2].textContent = v; const kv = nf(SCH.kmByClass && SCH.kmByClass[i]) + ' km'; if (s.children[3] && s.children[3].textContent !== kv) s.children[3].textContent = kv; const off = !!SCH.off && SCH.off.has(c); s.classList.toggle('off', off); s.classList.toggle('sel', SCH.selCls === c); s.setAttribute('aria-pressed', String(!off)); });
+  renderHeroLegend();
   $('#schHour').value = String(S.hour); $('#schClock').textContent = fmtHour(S.hour);
   $('#schKm').textContent = nf(SCH.km) + ' km';
   $('#schNote').textContent = tr3('desde a meia-noite · horário previsto, não ao vivo', 'depuis minuit · horaire prévu, pas en direct', 'since midnight · scheduled, not live')
@@ -9502,7 +9599,7 @@ I18N_HOOK = schRender;
    Abrir com #explorar no endereço pula a apresentação.
    ============================================================ */
 var PRES = { on: false, t: 0, rec: null, recT: 0, rot0: 2 };
-let dioOn = true;
+var dioOn = true;   // var: lido também por updateLiveBoat/poseBoat, definidos antes desta linha
 const DIO_VIS = new Map();
 function setDioramaVisible(on) {   // só na apresentação: esconde a maquete inteira e deixa só o mapa (+ dados sobre ele)
   dioOn = on;
@@ -9512,6 +9609,7 @@ function setDioramaVisible(on) {   // só na apresentação: esconde a maquete i
     if (!on) { if (!DIO_VIS.has(o)) DIO_VIS.set(o, o.visible); o.visible = false; }
     else if (DIO_VIS.has(o)) o.visible = DIO_VIS.get(o);
   });
+  if (!on) boats.forEach((b) => { b.g.visible = false; });   // navios (simulados e ao vivo) saem junto com a maquete; ao voltar, o laço acima + updateLiveBoat restauram
   const lbl = on ? tr3('Ocultar o diorama', 'Masquer la maquette', 'Hide diorama') : tr3('Mostrar o diorama', 'Afficher la maquette', 'Show diorama');
   const hb = $('#heroDioBtn'); if (hb) { hb.textContent = lbl; hb.setAttribute('aria-pressed', String(on)); }
 }
@@ -9568,6 +9666,7 @@ function presentRender() {
   }
   $('#heroHour').value = String(S.hour);
   $('#heroPlay').textContent = S.play ? tr3('Pausar', 'Pause', 'Pause') : tr3('Tocar o dia', 'Jouer la journée', 'Play the day');
+  renderHeroLegend();   // legenda das cores (com km) sempre atualizada na apresentação
 }
 function updatePresent(dt) {
   if (!PRES.on) return;
