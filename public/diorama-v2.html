@@ -6291,18 +6291,25 @@ function updateWeather(dt, t) {
   const nR = Math.floor(W.rain * RAIN_N);
   rain.visible = nR > 0;
   if (rain.visible) {
-    const slant = 0.15 + S.wind / 80 * 0.7, len = 1.1 + W.storm * 0.5, sp = 26 + W.storm * 8;
+    const fall = 13 + W.storm * 5;                                  // velocidade de queda na leitura da maquete
+    const drift = (0.4 + S.wind / 80 * 3.2) * 0.55;                 // arrasto do vento, mesma direção das nuvens (wdv)
+    const len = 0.42 + W.storm * 0.18;                              // traço curto (~30–43 m): gota, não risco na tela
+    const vl = Math.hypot(drift, fall), ux = wdv.x * drift / vl, uy = fall / vl, uz = wdv.z * drift / vl;
+    const cp = camera.position;
     for (let i = 0; i < nR; i++) {
-      rainY[i] -= sp * dt;
-      let x = rainArr[i * 6] + slant * sp * dt * 0.4;
-      if (rainY[i] < WATER_Y) { const ix = rainArr[i * 6], iz = rainArr[i * 6 + 2]; rainY[i] += 40; x = rr(-HW, HW); rainArr[i * 6 + 2] = rr(-HD, HD); if (t >= nextRipT && heightAt(ix, iz) < WATER_Y + 0.05) { splashAt(ix, iz, 0.35 + W.storm * 0.35, t); nextRipT = t + 0.012; } }
-      if (x > HW) x -= 2 * HW;
-      rainArr[i * 6] = x; rainArr[i * 6 + 1] = rainY[i];
-      rainArr[i * 6 + 3] = x - slant * len; rainArr[i * 6 + 4] = rainY[i] + len; rainArr[i * 6 + 5] = rainArr[i * 6 + 2];
+      rainY[i] -= fall * dt;
+      let x = rainArr[i * 6] + wdv.x * drift * dt, z = rainArr[i * 6 + 2] + wdv.z * drift * dt;
+      if (rainY[i] < WATER_Y) { const ix = rainArr[i * 6], iz = rainArr[i * 6 + 2]; rainY[i] += 40; x = rr(-HW, HW); z = rr(-HD, HD); if (t >= nextRipT && heightAt(ix, iz) < WATER_Y + 0.05) { splashAt(ix, iz, 0.35 + W.storm * 0.35, t); nextRipT = t + 0.012; } }
+      if (x > HW) x -= 2 * HW; else if (x < -HW) x += 2 * HW;
+      if (z > HD) z -= 2 * HD; else if (z < -HD) z += 2 * HD;
+      rainArr[i * 6] = x; rainArr[i * 6 + 1] = rainY[i]; rainArr[i * 6 + 2] = z;
+      const dx = x - cp.x, dy = rainY[i] - cp.y, dz = z - cp.z;
+      if (dx * dx + dy * dy + dz * dz < 36) { rainArr[i * 6 + 3] = x; rainArr[i * 6 + 4] = rainY[i]; rainArr[i * 6 + 5] = z; }   // perto demais da câmera: some, sem risco gigante na tela
+      else { rainArr[i * 6 + 3] = x - ux * len; rainArr[i * 6 + 4] = rainY[i] + uy * len; rainArr[i * 6 + 5] = z - uz * len; }
     }
     rainGeo.setDrawRange(0, nR * 2);
     rainGeo.attributes.position.needsUpdate = true;
-    rain.material.opacity = 0.35 + 0.25 * W.rain;
+    rain.material.opacity = 0.26 + 0.20 * W.rain;
     rain.material.color.set('#d4e6f3').lerp(tmpC2.set('#7f8fa0'), 1 - daylight);
   }
   updateRipples();
