@@ -6111,14 +6111,14 @@ const rainY = new Float32Array(RAIN_N);
 for (let i = 0; i < RAIN_N; i++) { rainArr[i * 6] = rr(-HW, HW); rainArr[i * 6 + 2] = rr(-HD, HD); rainY[i] = rr(0, 40); }
 rainGeo.setAttribute('position', new THREE.BufferAttribute(rainArr, 3));
 const rain = new THREE.LineSegments(rainGeo, new THREE.LineBasicMaterial({ color: '#d4e6f3', transparent: true, opacity: 0.5, depthWrite: false }));
-rain.frustumCulled = false; scene.add(rain);
+rain.frustumCulled = false; rain.renderOrder = 2; scene.add(rain);   // depois da água (renderOrder 1): senão a superfície transparente apaga as gotas
 // neve
 const SNOW_N = 5200;
 const snowArr = new Float32Array(SNOW_N * 3), snowPh = new Float32Array(SNOW_N);
 for (let i = 0; i < SNOW_N; i++) { snowArr[i * 3] = rr(-HW, HW); snowArr[i * 3 + 1] = rr(0, 40); snowArr[i * 3 + 2] = rr(-HD, HD); snowPh[i] = rr(0, 6.28); }
 const snowGeo = new THREE.BufferGeometry(); snowGeo.setAttribute('position', new THREE.BufferAttribute(snowArr, 3));
 const snowPts = new THREE.Points(snowGeo, new THREE.PointsMaterial({ map: flakeTex, size: 0.42, transparent: true, depthWrite: false, color: '#ffffff' }));
-snowPts.frustumCulled = false; scene.add(snowPts);
+snowPts.frustumCulled = false; snowPts.renderOrder = 2; scene.add(snowPts);   // depois da água, pelo mesmo motivo da chuva
 // nuvens
 const cloudMat = new THREE.MeshStandardMaterial({ color: '#ffffff', transparent: true, opacity: 0.85, roughness: 1, flatShading: true, depthWrite: false });
 const clouds = [];
