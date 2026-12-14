@@ -116,7 +116,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f-body);fo
 .state.transit{background:rgba(43,108,150,.14);color:var(--river)}
 .state.away{background:transparent;color:var(--muted);box-shadow:inset 0 0 0 1px var(--line)}
 .fleet-filter{margin:0 14px 8px;align-self:flex-start}
-.traffic-tabs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:1px;margin:0 8px 6px;padding:3px;border-radius:12px;background:var(--accent-soft)}
+.traffic-tabs{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-template-rows:1fr;gap:1px;margin:0 8px 6px;padding:3px;border-radius:12px;background:var(--accent-soft)}
 .traffic-tabs button{display:grid;justify-items:center;gap:3px;min-width:0;border:0;background:transparent;color:var(--muted);font:700 10px/1.1 var(--f-body);letter-spacing:-.01em;padding:6px 1px 5px;border-radius:9px;cursor:pointer}
 .traffic-tabs button span{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}   /* só o ícone; o nome fica para leitor de tela e na dica (title) */
 .traffic-tabs button{position:relative;padding:8px 1px}
@@ -178,6 +178,7 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center}
 .bar-btn svg{width:19px;height:19px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .bar-btn:hover{background:var(--accent-soft)}
 .bar-btn[aria-expanded="true"]{background:var(--ink);color:var(--panel-solid)}
+.bar-btn[aria-pressed="true"]{background:var(--ink);color:var(--panel-solid)}
 .bar-btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .pop{position:absolute;left:50%;bottom:calc(100% + 10px);transform:translateX(-50%);width:min(600px,calc(100vw - 32px));max-height:min(62vh,520px);overflow:auto;padding:14px 16px 16px;display:grid;gap:12px;background:var(--panel-solid);border:1px solid var(--line);border-radius:16px;box-shadow:0 18px 44px -18px rgba(18,36,48,.5)}
 .pop{grid-template-columns:minmax(0,1fr)}
@@ -508,6 +509,7 @@ input[type=range]{accent-color:var(--accent)}
         <button class="bar-btn" type="button" data-pop="popClima" aria-expanded="false" aria-controls="popClima"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17h10.5a3.5 3.5 0 0 0 .4-7A5.5 5.5 0 0 0 7.3 8.6 4.2 4.2 0 0 0 7 17z"/></svg>Clima e hora</button>
         <button class="bar-btn" type="button" data-pop="popGo" aria-expanded="false" aria-controls="popGo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-6.1-6.5-11a6.5 6.5 0 0 1 13 0c0 4.9-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg>Ir para</button>
         <button class="bar-btn" type="button" data-pop="popLayers" aria-expanded="false" aria-controls="popLayers"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 3 8l9 5 9-5-9-5zM3 13l9 5 9-5M3 17.5l9 5 9-5" /></svg>Camadas</button>
+        <button class="bar-btn" type="button" id="moveBtn" aria-pressed="false" title="Transporte em movimento: toca o horário planejado do dia sobre o mapa (ônibus, metrôs e trens previstos)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16.5c2.5 0 2.5-3 5-3s2.5 3 5 3 2.5-3 5-3M4 10.5c2.5 0 2.5-3 5-3s2.5 3 5 3 2.5-3 5-3"/></svg>Movimento</button>
         <button class="bar-btn" type="button" data-pop="popGod" aria-expanded="false" aria-controls="popGod"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/><circle cx="12" cy="12" r="1.6"/></svg>Modo deus</button>
       </div>
 
@@ -694,6 +696,9 @@ const smax = (a, b, k) => { const h = clamp(0.5 + 0.5 * (a - b) / k, 0, 1); retu
    o eixo x acompanha o São Lourenço (10,5° a leste do norte).
    ============================================================ */
 const GEO = { lat0: 45.5300, lon0: -73.5550, th: 10.5 * Math.PI / 180, s: 13.8, ox: 11, oz: -7 };
+// modo abertura "mapa completo": a placa do diorama assenta sobre um plano-mapa escuro da região
+// (expansão), a câmera começa no topo mostrando os dois juntos e os dados fora da placa são desenhados nela.
+const MAPA_MODE = new URLSearchParams(location.search).has('mapa');
 const KX = 111.32 * Math.cos(GEO.lat0 * Math.PI / 180), KY = 111.32;
 const SIN = Math.sin(GEO.th), COS = Math.cos(GEO.th);
 function ll(lat, lon) {
@@ -734,7 +739,7 @@ const SKYBG = (() => { const c = makeCanvas(2, 256), t = new THREE.CanvasTexture
 scene.background = SKYBG.t;
 scene.fog = new THREE.FogExp2('#a9cde3', 0.0012);
 
-const camera = new THREE.PerspectiveCamera(32, 1, 1, 1600);
+const camera = new THREE.PerspectiveCamera(32, 1, 1, MAPA_MODE ? 6000 : 1600);
 const HOME_TARGET = V3(-5, 0, 0);
 const HOME_OFFSET = V3(10, 140, 175);
 camera.position.copy(HOME_TARGET).add(HOME_OFFSET);
@@ -749,6 +754,12 @@ controls.minPolarAngle = 0.08;
 controls.screenSpacePanning = false;
 controls.autoRotateSpeed = 0.4;
 controls.update();
+if (MAPA_MODE) {   // abertura: vista de topo inclinada com a placa sobre o mapa completo
+  const c0 = ll(45.55, -73.65);
+  controls.target.set(c0.x, 0, c0.z);
+  camera.position.set(c0.x + 560, 620, c0.z + 60);
+  controls.update();
+}
 
 const hemi = new THREE.HemisphereLight('#e2f0ff', '#6f6b52', 0.6 * Math.PI);
 scene.add(hemi);
@@ -6103,6 +6114,58 @@ window.geoToScene = geoToScene;
 BOAT_DEFS.forEach(addBoat);
 layoutBerths();
 /* ============================================================
+   Modo mapa completo (?mapa=1): plano gigante com o mapa escuro da região
+   sob a placa do diorama (a maquete assenta sobre ele, como numa mesa) —
+   é a área de possível expansão, com os dados fora da placa desenhados nela.
+   ============================================================ */
+function addExpansionPlane() {
+  const Z = 12, LON0 = -74.6, LON1 = -72.7, LAT0 = 45.12, LAT1 = 46.18;
+  const xt = lon => Math.floor((lon + 180) / 360 * 2 ** Z);
+  const yt = lat => { const r = lat * Math.PI / 180; return Math.floor((1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2 * 2 ** Z); };
+  const x0 = xt(LON0), x1 = xt(LON1), y0 = yt(LAT1), y1 = yt(LAT0);
+  /* Canvas EQUIRETANGULAR (lon/lat linear, como ll()): cada tile mercator é desenhado com uma
+     afim própria tile->canvas. Assim a textura casa com ll() em toda a região — sem o salto de
+     ~300 m na borda da placa que trocar de projeção no meio do caminho causava nos pontos. */
+  const cnv = document.createElement('canvas');
+  cnv.width = 4096; cnv.height = Math.round(cnv.width * (LAT1 - LAT0) * KY / ((LON1 - LON0) * KX));
+  const g = cnv.getContext('2d');
+  g.fillStyle = '#14181c'; g.fillRect(0, 0, cnv.width, cnv.height);
+  const CX = lon => (lon - LON0) / (LON1 - LON0) * cnv.width;
+  const CY = lat => (LAT1 - lat) / (LAT1 - LAT0) * cnv.height;
+  const latOfY = ty => Math.atan(Math.sinh(Math.PI * (1 - 2 * ty / 2 ** Z))) * 180 / Math.PI;
+  const jobs = [];
+  for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) {
+    jobs.push(new Promise(res => {
+      const img = new Image(); img.crossOrigin = 'anonymous';
+      img.onload = () => {
+        const lonL = x / 2 ** Z * 360 - 180, lonR = (x + 1) / 2 ** Z * 360 - 180;
+        const latT = latOfY(y), latB = latOfY(y + 1);
+        g.setTransform((CX(lonR) - CX(lonL)) / 256, 0, 0, (CY(latB) - CY(latT)) / 256, CX(lonL), CY(latT));
+        g.drawImage(img, 0, 0);
+        g.setTransform(1, 0, 0, 1, 0, 0);
+        res();
+      };
+      img.onerror = res;
+      img.src = 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/' + Z + '/' + y + '/' + x;
+    }));
+  }
+  Promise.allSettled(jobs).then(() => {
+    const tex = new THREE.CanvasTexture(cnv);
+    if ('colorSpace' in tex) tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = 4;
+    const cNW = ll(LAT1, LON0), cNE = ll(LAT1, LON1), cSE = ll(LAT0, LON1), cSW = ll(LAT0, LON0), Y = -3.45;
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute([cNW.x, Y, cNW.z, cNE.x, Y, cNE.z, cSE.x, Y, cSE.z, cSW.x, Y, cSW.z], 3));
+    geo.setAttribute('uv', new THREE.Float32BufferAttribute([0, 1, 1, 1, 1, 0, 0, 0], 2));
+    geo.setIndex([0, 1, 2, 0, 2, 3]);
+    geo.computeVertexNormals();
+    const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide }));
+    mesh.name = 'expansionPlane';
+    scene.add(mesh);
+  });
+}
+if (MAPA_MODE) addExpansionPlane();
+/* ============================================================
    Clima
    ============================================================ */
 const PRESETS = {
@@ -6855,9 +6918,9 @@ function snapStreet(x, z, brg) {
 function busFrom(v, at) {
   let b = BUSES.byId.get(v.id);
   const p = ll(v.lat, v.lon), on = Math.abs(p.x) < HW - 0.5 && Math.abs(p.z) < HD - 0.5 && maskAt(p.x, p.z) > 0.6;
-  if (!on) { if (b) b.gone = true; return null; }
+  if (!on && !MAPA_MODE) { if (b) b.gone = true; return null; }
   const sn = snapStreet(p.x, p.z, v.brg);
-  const sy = sn.y != null ? sn.y : groundAt(sn.x, sn.z);
+  const sy = (sn.y != null ? sn.y : groundAt(sn.x, sn.z)) + (!on && MAPA_MODE ? -3.3 : 0);   // fora da placa: sobre o plano-mapa
   if (!b) { b = { id: v.id, pos: V3(sn.x, sy, sn.z), yaw: sn.yaw, from: V3(), to: V3(), t: 1, sim: !!v.sim }; BUSES.byId.set(v.id, b); b.from.copy(b.pos); b.to.copy(b.pos); }
   b.v = v; b.gone = false; b.fixAt = at || Date.now();
   b.from.copy(b.pos); b.to.set(sn.x, sy, sn.z); b.t = 0; b.dur = v.sim ? 1.0 : 12; b.yawTo = sn.yaw;
@@ -6923,14 +6986,18 @@ function rtvFrom(v, at) {
   const key = v.src + '/' + (v.id || v.trip || (v.route + '@' + v.lat + ',' + v.lon));
   let b = RTV.byId.get(key);
   const now = at || Date.now();
-  const age = v.ts ? Math.min(35, Math.max(0, (now - v.ts) / 1000)) : 0;
+  const age = v.ts ? Math.min(15, Math.max(0, (now - v.ts) / 1000)) : 0;
   const [dlat, dlon] = (v.brg != null && v.spd) ? offsetGeo(v.lat, v.lon, v.brg, v.spd * age) : [v.lat, v.lon];
-  const p = ll(dlat, dlon);
-  if (!(Math.abs(p.x) < HW - 0.5 && Math.abs(p.z) < HD - 0.5)) { if (b) RTV.byId.delete(key); return null; }
-  if (!b) { b = { key, pos:V3(p.x, groundAt(p.x, p.z), p.z), from:V3(), to:V3(), t:1, dur:12, yaw:0, yawTo:0, velX:0, velZ:0, extra:0 }; RTV.byId.set(key, b); b.from.copy(b.pos); b.to.copy(b.pos); }
+  const p0 = ll(dlat, dlon);
+  const outP = !(Math.abs(p0.x) < HW - 0.5 && Math.abs(p0.z) < HD - 0.5);
+  const p = p0;
+  if (outP && !MAPA_MODE) { if (b) RTV.byId.delete(key); return null; }
+  const yOff = outP ? -3.3 : 0;
+  if (!b) { b = { key, pos:V3(p.x, groundAt(p.x, p.z) + yOff, p.z), from:V3(), to:V3(), t:1, dur:12, yaw:0, yawTo:0, velX:0, velZ:0, extra:0, yOff }; RTV.byId.set(key, b); b.from.copy(b.pos); b.to.copy(b.pos); }
+  b.yOff = yOff;
   b.v = v; b.src = v.src; b.cls = v.cls; b.route = v.route || '—'; b.id = v.id || v.trip || key; b.trip = v.trip || null;
   b.fixAt = now; b.extra = 0;
-  b.from.copy(b.pos); b.to.set(p.x, groundAt(p.x, p.z), p.z); b.t = 0; b.dur = 12;
+  b.from.copy(b.pos); b.to.set(p.x, groundAt(p.x, p.z) + yOff, p.z); b.t = 0; b.dur = 12;
   const d = bearingDir(v.brg || 0);
   b.yawTo = Math.atan2(-d.z, d.x);
   const sp = (v.spd || 0) * 0.0138;   // m/s -> unidades da maquete/s (13,8 un/km)
@@ -6954,7 +7021,7 @@ function updateRtv(dt) {
   let n = 0;
   for (const b of RTV.list) {
     if (b.t < 1) { b.t = Math.min(1, b.t + dt / b.dur); b.pos.lerpVectors(b.from, b.to, b.t); }
-    else if (b.extra < 25) { b.extra += dt; b.pos.x += b.velX * dt; b.pos.z += b.velZ * dt; b.pos.y = groundAt(b.pos.x, b.pos.z); }
+    else if (b.extra < 10) { b.extra += dt; b.pos.x += b.velX * dt; b.pos.z += b.velZ * dt; b.pos.y = groundAt(b.pos.x, b.pos.z) + (b.yOff || 0); }
     if (b.yawTo != null) b.yaw = angLerp(b.yaw, b.yawTo, Math.min(1, dt * 3));
     _bo.position.set(b.pos.x, b.pos.y + 0.09, b.pos.z); _bo.rotation.set(0, b.yaw, 0);
     if (b.cls === 'exotrain') _bo.scale.set(3.1, 1.5, 1.7); else _bo.scale.set(1.35, 1, 1.25);
@@ -8813,7 +8880,7 @@ var I18N_DICT = {
   'Planetário Rio Tinto Alcan': ['Planétarium Rio Tinto Alcan', 'Rio Tinto Alcan Planetarium'], 'Esplanada do Parque Olímpico': ['Esplanade du Parc olympique', 'Olympic Park Esplanade'], 'Espace 67 e estação Jean-Drapeau': ['Espace 67 et station Jean-Drapeau', 'Espace 67 and Jean-Drapeau station'],
   'Complexo aquático do Parc Jean-Drapeau': ['Complexe aquatique du parc Jean-Drapeau', 'Parc Jean-Drapeau Aquatic Complex'], 'Terminal de grãos': ['Terminal céréalier', 'Grain terminal'], 'Aeroporto Montréal-Trudeau (YUL)': ['Aéroport Montréal-Trudeau (YUL)', 'Montréal-Trudeau Airport (YUL)'], 'Hangares e manutenção': ['Hangars et entretien', 'Hangars and maintenance'],
   // painel de tráfego
-  'Tráfego': ['Trafic', 'Traffic'], 'Navios': ['Navires', 'Ships'], 'Aviões': ['Avions', 'Aircraft'], 'Ônibus': ['Autobus', 'Buses'], 'Metrô': ['Métro', 'Metro'], 'Câmeras': ['Caméras', 'Cameras'],
+  'Tráfego': ['Trafic', 'Traffic'], 'Movimento': ['Mouvement', 'Movement'], 'Navios': ['Navires', 'Ships'], 'Aviões': ['Avions', 'Aircraft'], 'Ônibus': ['Autobus', 'Buses'], 'Metrô': ['Métro', 'Metro'], 'Câmeras': ['Caméras', 'Cameras'],
   'Todos': ['Tous', 'All'], 'Na Termont': ['À Termont', 'At Termont'], 'Hoje': ['Aujourd’hui', 'Today'], 'Sábado de julho': ['Samedi de juillet', 'July Saturday'], 'Estimativa': ['Estimation', 'Estimate'],
   'Embarcação': ['Navire', 'Vessel'], 'Fechar': ['Fermer', 'Close'],
   // botões do cartão
@@ -9260,7 +9327,7 @@ function schBuild(d) {
       if (i) cum += Math.hypot((lo - a[i * 2 - 1] / 1e5) * KXg, (la - a[i * 2 - 2] / 1e5) * KYg);
       x[i] = p.x; z[i] = p.z; f[i] = cum;
       const inside = (Math.abs(p.x) <= HW && Math.abs(p.z) <= HD) || inScTile(p.x, p.z);
-      y[i] = inside ? groundAt(p.x, p.z) + 0.3 : NaN; any = any || inside;
+      y[i] = inside ? groundAt(p.x, p.z) + 0.3 : (MAPA_MODE ? -3.05 : NaN); any = any || inside || MAPA_MODE;
     }
     for (let i = 0; i < n; i++) f[i] = cum > 0 ? f[i] / cum : 0;
     return { x, y, z, f, n, any };
@@ -9405,11 +9472,13 @@ async function schLoad() {
 }
 function setSchedule(on) {
   SCH.on = on; $('#schChk').checked = on;
+  const mb = $('#moveBtn'); if (mb) mb.setAttribute('aria-pressed', String(on));
   schVis();
   if (on && (SCH.state === 'off' || SCH.state === 'error' || SCH.state === 'noserver')) schLoad();
   schRender();
 }
 $('#schChk').addEventListener('change', (e) => setSchedule(e.target.checked));
+$('#moveBtn').addEventListener('click', () => setSchedule(!SCH.on));
 $('#rtvChk').addEventListener('change', (e) => { RTV.show = e.target.checked; rtvBody.visible = RTV.show; if (!RTV.show) rtvBody.count = 0; });
 $('#schClose').addEventListener('click', () => setSchedule(false));
 $('#schHour').addEventListener('input', (e) => { wxSim(); S.hour = parseFloat(e.target.value); S.play = false; syncUI(); schRender(); });
@@ -9462,7 +9531,7 @@ $('#heroExplore').addEventListener('click', () => presentSet(false));
 $('#presentBtn').addEventListener('click', () => presentSet(true));
 $('#heroPlay').addEventListener('click', () => { wxSim(); S.play = !S.play; if (S.play && !S.playSec) S.playSec = 120; syncUI(); presentRender(); });
 $('#heroHour').addEventListener('input', (e) => { wxSim(); S.hour = parseFloat(e.target.value); S.play = false; syncUI(); presentRender(); });
-function presentStart() { if (!/explorar|explore/i.test(location.hash || '')) presentSet(true); }
+function presentStart() { if (!/explorar|explore/i.test(location.hash || '')) presentSet(true); }   // no modo mapa, a abertura também é sobre o mapa completo
 
 /* ============================================================
    Impacto do clima e das obras no trânsito.
@@ -10483,8 +10552,8 @@ function resize() {
   wkMat.uniforms.uScale.value = viewH * renderer.getPixelRatio() / (2 * Math.tan(camera.fov * Math.PI / 360));
   const keep = camera.position.clone();
   const D = fitView();
-  controls.maxDistance = Math.max(420, D * 1.35);
-  if (!userMoved && !tween && !sel.follow) { camera.position.copy(HOME_TARGET).addScaledVector(HOME_DIR, D); controls.target.copy(HOME_TARGET); }
+  controls.maxDistance = MAPA_MODE ? 2600 : Math.max(420, D * 1.35);
+  if (!MAPA_MODE && !userMoved && !tween && !sel.follow) { camera.position.copy(HOME_TARGET).addScaledVector(HOME_DIR, D); controls.target.copy(HOME_TARGET); }
   else camera.position.copy(keep);
   controls.update();
 }
