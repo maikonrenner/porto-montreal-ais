@@ -434,7 +434,7 @@ input[type=range]{accent-color:var(--accent)}
     </div>
     <div class="hero-bar">
       <input id="heroHour" type="range" min="0" max="24" step="0.01" aria-label="Hora do dia">
-      <div class="hero-btns"><button class="btn" type="button" id="heroPlay">Tocar o dia</button><button class="btn primary" type="button" id="heroExplore">Explorar o mapa</button></div>
+      <div class="hero-btns"><button class="btn" type="button" id="heroDioBtn" aria-pressed="true">Ocultar o diorama</button><button class="btn" type="button" id="heroPlay">Tocar o dia</button><button class="btn primary" type="button" id="heroExplore">Explorar o mapa</button></div>
     </div>
   </section>
   <section class="alr panel" id="alrPanel" aria-label="Alertas de obras e interdições" hidden>
@@ -510,6 +510,7 @@ input[type=range]{accent-color:var(--accent)}
         <button class="bar-btn" type="button" data-pop="popGo" aria-expanded="false" aria-controls="popGo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-6.1-6.5-11a6.5 6.5 0 0 1 13 0c0 4.9-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg>Ir para</button>
         <button class="bar-btn" type="button" data-pop="popLayers" aria-expanded="false" aria-controls="popLayers"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 3 8l9 5 9-5-9-5zM3 13l9 5 9-5M3 17.5l9 5 9-5" /></svg>Camadas</button>
         <button class="bar-btn" type="button" id="moveBtn" aria-pressed="false" title="Transporte em movimento: toca o horário planejado do dia sobre o mapa (ônibus, metrôs e trens previstos)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16.5c2.5 0 2.5-3 5-3s2.5 3 5 3 2.5-3 5-3M4 10.5c2.5 0 2.5-3 5-3s2.5 3 5 3 2.5-3 5-3"/></svg>Movimento</button>
+        <button class="bar-btn" type="button" id="dioBtn" aria-pressed="true" title="Mostrar/ocultar a maquete do diorama sobre o mapa"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6z"/><circle cx="12" cy="12" r="2.6"/></svg>Diorama</button>
         <button class="bar-btn" type="button" data-pop="popGod" aria-expanded="false" aria-controls="popGod"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/><circle cx="12" cy="12" r="1.6"/></svg>Modo deus</button>
       </div>
 
@@ -8882,7 +8883,7 @@ var I18N_DICT = {
   'Planetário Rio Tinto Alcan': ['Planétarium Rio Tinto Alcan', 'Rio Tinto Alcan Planetarium'], 'Esplanada do Parque Olímpico': ['Esplanade du Parc olympique', 'Olympic Park Esplanade'], 'Espace 67 e estação Jean-Drapeau': ['Espace 67 et station Jean-Drapeau', 'Espace 67 and Jean-Drapeau station'],
   'Complexo aquático do Parc Jean-Drapeau': ['Complexe aquatique du parc Jean-Drapeau', 'Parc Jean-Drapeau Aquatic Complex'], 'Terminal de grãos': ['Terminal céréalier', 'Grain terminal'], 'Aeroporto Montréal-Trudeau (YUL)': ['Aéroport Montréal-Trudeau (YUL)', 'Montréal-Trudeau Airport (YUL)'], 'Hangares e manutenção': ['Hangars et entretien', 'Hangars and maintenance'],
   // painel de tráfego
-  'Tráfego': ['Trafic', 'Traffic'], 'Movimento': ['Mouvement', 'Movement'], 'Navios': ['Navires', 'Ships'], 'Aviões': ['Avions', 'Aircraft'], 'Ônibus': ['Autobus', 'Buses'], 'Metrô': ['Métro', 'Metro'], 'Câmeras': ['Caméras', 'Cameras'],
+  'Tráfego': ['Trafic', 'Traffic'], 'Movimento': ['Mouvement', 'Movement'], 'Ocultar o diorama': ['Masquer la maquette', 'Hide diorama'], 'Mostrar o diorama': ['Afficher la maquette', 'Show diorama'], 'Navios': ['Navires', 'Ships'], 'Aviões': ['Avions', 'Aircraft'], 'Ônibus': ['Autobus', 'Buses'], 'Metrô': ['Métro', 'Metro'], 'Câmeras': ['Caméras', 'Cameras'],
   'Todos': ['Tous', 'All'], 'Na Termont': ['À Termont', 'At Termont'], 'Hoje': ['Aujourd’hui', 'Today'], 'Sábado de julho': ['Samedi de juillet', 'July Saturday'], 'Estimativa': ['Estimation', 'Estimate'],
   'Embarcação': ['Navire', 'Vessel'], 'Fechar': ['Fermer', 'Close'],
   // botões do cartão
@@ -9496,6 +9497,20 @@ I18N_HOOK = schRender;
    Abrir com #explorar no endereço pula a apresentação.
    ============================================================ */
 var PRES = { on: false, t: 0, rec: null, recT: 0, rot0: 2 };
+let dioOn = true;
+const DIO_VIS = new Map();
+function setDioramaVisible(on) {   // apresentação/barra: esconde a maquete inteira e deixa só o mapa (+ dados sobre ele)
+  dioOn = on;
+  const keep = new Set([scene.getObjectByName('expansionPlane'), SCH.group, busBody, busBand, busWin, rtvBody].filter(Boolean));
+  scene.children.forEach(o => {
+    if (keep.has(o) || o.isLight) { if (on && DIO_VIS.has(o)) o.visible = DIO_VIS.get(o); else if (!on) o.visible = true; return; }
+    if (!on) { if (!DIO_VIS.has(o)) DIO_VIS.set(o, o.visible); o.visible = false; }
+    else if (DIO_VIS.has(o)) o.visible = DIO_VIS.get(o);
+  });
+  const lbl = on ? tr3('Ocultar o diorama', 'Masquer la maquette', 'Hide diorama') : tr3('Mostrar o diorama', 'Afficher la maquette', 'Show diorama');
+  const hb = $('#heroDioBtn'); if (hb) { hb.textContent = lbl; hb.setAttribute('aria-pressed', String(on)); }
+  const bb = $('#dioBtn'); if (bb) bb.setAttribute('aria-pressed', String(on));
+}
 function presentSet(on) {
   PRES.on = on; $('#app').classList.toggle('present', on); $('#hero').hidden = !on;
   controls.autoRotate = MAPA_MODE ? false : (on || $('#rotateChk').checked);   // no mapa: câmera parada (rotação travava e brigava com o arrasto)
@@ -9531,6 +9546,8 @@ function updatePresent(dt) {
   PRES.t += dt; if (PRES.t > 0.2) { PRES.t = 0; presentRender(); }
 }
 $('#heroExplore').addEventListener('click', () => presentSet(false));
+$('#heroDioBtn').addEventListener('click', () => setDioramaVisible(!dioOn));
+$('#dioBtn').addEventListener('click', () => setDioramaVisible(!dioOn));
 $('#presentBtn').addEventListener('click', () => presentSet(true));
 $('#heroPlay').addEventListener('click', () => { wxSim(); S.play = !S.play; if (S.play && !S.playSec) S.playSec = 120; syncUI(); presentRender(); });
 $('#heroHour').addEventListener('input', (e) => { wxSim(); S.hour = parseFloat(e.target.value); S.play = false; syncUI(); presentRender(); });
