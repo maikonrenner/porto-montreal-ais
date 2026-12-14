@@ -757,7 +757,7 @@ controls.update();
 if (MAPA_MODE) {   // abertura: vista de topo inclinada com a placa sobre o mapa completo
   const c0 = ll(45.55, -73.65);
   controls.target.set(c0.x, 0, c0.z);
-  camera.position.set(c0.x + 300, 680, c0.z + 40);   // mais de topo: menos paralaxe placa×mapa e leitura melhor do conjunto
+  camera.position.set(c0.x + 170, 760, c0.z + 25);   // quase de topo (~13°): placa e mapa coincidem na tela
   controls.update();
 }
 
@@ -6153,7 +6153,7 @@ function addExpansionPlane() {
     const tex = new THREE.CanvasTexture(cnv);
     if ('colorSpace' in tex) tex.colorSpace = THREE.SRGBColorSpace;
     tex.anisotropy = 4;
-    const cNW = ll(LAT1, LON0), cNE = ll(LAT1, LON1), cSE = ll(LAT0, LON1), cSW = ll(LAT0, LON0), Y = -3.45;
+    const cNW = ll(LAT1, LON0), cNE = ll(LAT1, LON1), cSE = ll(LAT0, LON1), cSW = ll(LAT0, LON0), Y = -1.58;   // logo abaixo do RIVERBED: placa assentada no mapa (menos paralaxe)
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.Float32BufferAttribute([cNW.x, Y, cNW.z, cNE.x, Y, cNE.z, cSE.x, Y, cSE.z, cSW.x, Y, cSW.z], 3));
     geo.setAttribute('uv', new THREE.Float32BufferAttribute([0, 1, 1, 1, 1, 0, 0, 0], 2));
@@ -6920,7 +6920,7 @@ function busFrom(v, at) {
   const p = ll(v.lat, v.lon), on = Math.abs(p.x) < HW - 0.5 && Math.abs(p.z) < HD - 0.5 && maskAt(p.x, p.z) > 0.6;
   if (!on && !MAPA_MODE) { if (b) b.gone = true; return null; }
   const sn = snapStreet(p.x, p.z, v.brg);
-  const sy = (sn.y != null ? sn.y : groundAt(sn.x, sn.z)) + (!on && MAPA_MODE ? -3.3 : 0);   // fora da placa: sobre o plano-mapa
+  const sy = (sn.y != null ? sn.y : groundAt(sn.x, sn.z)) + (!on && MAPA_MODE ? -1.9 : 0);   // fora da placa: sobre o plano-mapa
   if (!b) { b = { id: v.id, pos: V3(sn.x, sy, sn.z), yaw: sn.yaw, from: V3(), to: V3(), t: 1, sim: !!v.sim }; BUSES.byId.set(v.id, b); b.from.copy(b.pos); b.to.copy(b.pos); }
   b.v = v; b.gone = false; b.fixAt = at || Date.now();
   b.from.copy(b.pos); b.to.set(sn.x, sy, sn.z); b.t = 0; b.dur = v.sim ? 1.0 : 12; b.yawTo = sn.yaw;
@@ -6992,7 +6992,7 @@ function rtvFrom(v, at) {
   const outP = !(Math.abs(p0.x) < HW - 0.5 && Math.abs(p0.z) < HD - 0.5);
   const p = p0;
   if (outP && !MAPA_MODE) { if (b) RTV.byId.delete(key); return null; }
-  const yOff = outP ? -3.3 : 0;
+  const yOff = outP ? -1.9 : 0;
   if (!b) { b = { key, pos:V3(p.x, groundAt(p.x, p.z) + yOff, p.z), from:V3(), to:V3(), t:1, dur:12, yaw:0, yawTo:0, velX:0, velZ:0, extra:0, yOff }; RTV.byId.set(key, b); b.from.copy(b.pos); b.to.copy(b.pos); }
   b.yOff = yOff;
   b.v = v; b.src = v.src; b.cls = v.cls; b.route = v.route || '—'; b.id = v.id || v.trip || key; b.trip = v.trip || null;
@@ -8710,7 +8710,7 @@ const rwSignTex = (() => {
 })();
 function rwBoard(e) { return e.pts.map(([la, lo]) => { const p = ll(la, lo); return [p.x, p.z]; }); }
 const onBoard = (x, z) => (Math.abs(x) < HW - 0.2 && Math.abs(z) < HD - 0.2) || inScTile(x, z) || inApTile(x, z);
-const rwY = (x, z) => onBoard(x, z) ? Math.max(heightAt(x, z), WATER_Y) : -3.4;   // fora da placa: sobre o plano-mapa (modo ?mapa=1)
+const rwY = (x, z) => onBoard(x, z) ? Math.max(heightAt(x, z), WATER_Y) : -1.52;   // fora da placa: sobre o plano-mapa (modo ?mapa=1)
 function rwBuild(list) {
   if (RW.group) { scene.remove(RW.group); RW.group.traverse(o => { if (o.geometry) o.geometry.dispose(); }); }
   RW.list = [];
@@ -9329,7 +9329,7 @@ function schBuild(d) {
       if (i) cum += Math.hypot((lo - a[i * 2 - 1] / 1e5) * KXg, (la - a[i * 2 - 2] / 1e5) * KYg);
       x[i] = p.x; z[i] = p.z; f[i] = cum;
       const inside = (Math.abs(p.x) <= HW && Math.abs(p.z) <= HD) || inScTile(p.x, p.z);
-      y[i] = inside ? groundAt(p.x, p.z) + 0.3 : (MAPA_MODE ? -3.05 : NaN); any = any || inside || MAPA_MODE;
+      y[i] = inside ? groundAt(p.x, p.z) + 0.3 : (MAPA_MODE ? -1.22 : NaN); any = any || inside || MAPA_MODE;
     }
     for (let i = 0; i < n; i++) f[i] = cum > 0 ? f[i] / cum : 0;
     return { x, y, z, f, n, any };
