@@ -6336,7 +6336,7 @@ function updateWeather(dt, t) {
   tmpC.lerp(tmpC2.set('#e8eeff'), flash * 0.45);
   paintSky(tmpC, dusk * (1 - W.cloud * 0.55), daylight);
   scene.fog.color.copy(tmpC);
-  scene.fog.density = 0.0011 + W.fog * 0.0085 + W.rain * 0.0012 + W.snow * 0.0018;
+  scene.fog.density = (MAPA_MODE || PRES.on) ? 0 : 0.0011 + W.fog * 0.0085 + W.rain * 0.0012 + W.snow * 0.0018;   // abertura/mapa: sem fog (lavava o mapa e o tráfego a distância)
   hemi.color.copy(tmpC).lerp(tmpC2.set('#ffffff'), 0.35);
   hemi.intensity = Math.PI * (0.22 + 0.5 * daylight - 0.08 * W.storm + flash * 2.2);
   hemi.groundColor.set('#6f6b52').lerp(tmpC2.set('#20262c'), 1 - daylight);
