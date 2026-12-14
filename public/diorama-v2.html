@@ -322,7 +322,34 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center}
 @media (prefers-reduced-motion:reduce){.alr-list i{animation:none}}
 @media (max-width:720px){.alr{left:8px;right:8px;width:auto;top:auto;bottom:calc(84px + env(safe-area-inset-bottom,0px));max-height:42vh}}
 .alr-on .sch{display:none}
-.present .alr{display:none!important}
+.present .alr,.present .benoit{display:none!important}
+.benoit{position:absolute;left:16px;top:170px;z-index:3;width:min(384px,calc(100vw - 32px));max-height:calc(100vh - 270px);padding:12px 14px;display:grid;grid-template-rows:auto auto auto minmax(90px,1fr) auto auto;gap:8px;pointer-events:auto}
+.benoit[hidden]{display:none}
+.benoit header{display:flex;justify-content:space-between;align-items:center}
+.benoit header b{font:700 15px/1.2 var(--f-display)}
+.benoit-sub{margin:0;font-size:12px;color:var(--muted)}
+.benoit-ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.benoit-status{font:500 11.5px var(--f-data);color:var(--muted)}
+.benoit-chat{overflow:auto;display:grid;gap:6px;align-content:start;min-height:90px;padding-right:2px}
+.benoit-chat .msg{padding:8px 10px;border-radius:10px;font-size:12.5px;line-height:1.45}
+.benoit-chat .msg.user{background:rgba(255,106,26,.16);justify-self:end;max-width:92%}
+.benoit-chat .msg.benoit{background:rgba(255,255,255,.08);justify-self:start;max-width:95%}
+.benoit-chat .msg.refused{border:1px dashed rgba(255,120,80,.55)}
+.benoit-form{display:flex;gap:6px}
+.benoit-form input{flex:1;min-width:0;background:rgba(255,255,255,.08);border:1px solid var(--line);color:var(--ink);border-radius:9px;padding:8px 10px;font:inherit}
+.benoit-mon{border-top:1px solid var(--line);padding-top:8px;display:grid;gap:6px;min-height:0}
+.benoit-mon-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.benoit-mon-head b{font:700 13px/1.2 var(--f-display)}
+.benoit-clear{padding:4px 9px;font-size:11px}
+.benoit-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.benoit-stats div{background:rgba(255,255,255,.06);border-radius:9px;padding:6px 4px;text-align:center}
+.benoit-stats b{display:block;font:800 16px/1.1 var(--f-display)}
+.benoit-stats span{font-size:9.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.benoit-log{list-style:none;margin:0;padding:0;overflow:auto;max-height:150px;display:grid;gap:4px;font-size:11.5px}
+.benoit-log li{background:rgba(255,255,255,.05);border-radius:8px;padding:6px 8px;display:grid;gap:2px}
+.benoit-log .meta{font-family:var(--f-data);font-size:10.5px;color:var(--muted)}
+.benoit-log .ref-badge{color:#ff9a7a;font-weight:700}
+@media (max-width:720px){.benoit{left:8px;right:8px;width:auto;top:auto;bottom:calc(84px + env(safe-area-inset-bottom,0px));max-height:54vh}}
 .sch{position:absolute;left:16px;bottom:84px;z-index:2;width:min(380px,calc(100vw - 32px));padding:12px 14px;display:grid;gap:8px;pointer-events:auto}
 .sch[hidden]{display:none}
 .sch header{display:flex;justify-content:space-between;align-items:center}
@@ -504,6 +531,22 @@ input[type=range]{accent-color:var(--accent)}
       <p class="sch-cred" id="schCred"></p>
     </div>
   </section>
+  <section class="benoit panel" id="benoitPanel" aria-label="Benoît" hidden>
+    <header><b>Benoît</b><button class="icon-btn" type="button" id="benoitClose" aria-label="Fechar">×</button></header>
+    <p class="benoit-sub" id="benoitSub">O Benoît responde sobre os dados do diorama (transporte, tráfego, clima, navios, aviões e obras) e sobre o Maikon, criador do projeto. Outro assunto, ele não responde.</p>
+    <div class="benoit-ctl">
+      <button class="btn primary" type="button" id="benoitMic" aria-pressed="false">🎙️ <span id="benoitMicLbl">Falar</span></button>
+      <label class="check" for="benoitVoiceOut"><input type="checkbox" id="benoitVoiceOut" checked>Falar as respostas</label>
+      <span class="benoit-status" id="benoitStatus" aria-live="polite"></span>
+    </div>
+    <div class="benoit-chat" id="benoitChat" role="log" aria-live="polite"></div>
+    <form class="benoit-form" id="benoitForm"><input id="benoitInput" type="text" autocomplete="off" placeholder="Pergunte sobre km, em serviço, metrô, trens, navios, tráfego, clima…"><button class="btn" type="submit">Enviar</button></form>
+    <div class="benoit-mon">
+      <div class="benoit-mon-head"><b>Monitoramento de uso</b><button class="btn benoit-clear" type="button" id="benoitClear">Limpar histórico</button></div>
+      <div class="benoit-stats" id="benoitStats"></div>
+      <ul class="benoit-log" id="benoitLog"></ul>
+    </div>
+  </section>
   <div class="credits rv-credits" id="rvCredits" hidden></div>
   <div id="rvHud" hidden><div class="ret"></div><div class="top" id="rvHudTop"></div><div class="tl" id="rvHudL"></div><div class="tr" id="rvHudR"></div></div>
 
@@ -560,6 +603,7 @@ input[type=range]{accent-color:var(--accent)}
         <button class="bar-btn" type="button" data-pop="popGo" aria-expanded="false" aria-controls="popGo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-6.1-6.5-11a6.5 6.5 0 0 1 13 0c0 4.9-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg>Ir para</button>
         <button class="bar-btn" type="button" data-pop="popLayers" aria-expanded="false" aria-controls="popLayers"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 3 8l9 5 9-5-9-5zM3 13l9 5 9-5M3 17.5l9 5 9-5" /></svg>Camadas</button>
         <button class="bar-btn" type="button" id="moveBtn" aria-pressed="false" title="Transporte em movimento: toca o horário planejado do dia sobre o mapa (ônibus, metrôs e trens previstos)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16.5c2.5 0 2.5-3 5-3s2.5 3 5 3 2.5-3 5-3M4 10.5c2.5 0 2.5-3 5-3s2.5 3 5 3 2.5-3 5-3"/></svg>Movimento</button>
+        <button class="bar-btn" type="button" id="benoitBtn" aria-pressed="false" title="Benoît: voz sobre os dados do diorama (transporte, tráfego, clima, navios, aviões, obras)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM5 11a7 7 0 0 0 14 0M12 18v3"/></svg>Benoît</button>
         <button class="bar-btn" type="button" data-pop="popGod" aria-expanded="false" aria-controls="popGod"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/><circle cx="12" cy="12" r="1.6"/></svg>Modo deus</button>
       </div>
 
@@ -8933,7 +8977,7 @@ var I18N_DICT = {
   'Planetário Rio Tinto Alcan': ['Planétarium Rio Tinto Alcan', 'Rio Tinto Alcan Planetarium'], 'Esplanada do Parque Olímpico': ['Esplanade du Parc olympique', 'Olympic Park Esplanade'], 'Espace 67 e estação Jean-Drapeau': ['Espace 67 et station Jean-Drapeau', 'Espace 67 and Jean-Drapeau station'],
   'Complexo aquático do Parc Jean-Drapeau': ['Complexe aquatique du parc Jean-Drapeau', 'Parc Jean-Drapeau Aquatic Complex'], 'Terminal de grãos': ['Terminal céréalier', 'Grain terminal'], 'Aeroporto Montréal-Trudeau (YUL)': ['Aéroport Montréal-Trudeau (YUL)', 'Montréal-Trudeau Airport (YUL)'], 'Hangares e manutenção': ['Hangars et entretien', 'Hangars and maintenance'],
   // painel de tráfego
-  'Tráfego': ['Trafic', 'Traffic'], 'Movimento': ['Mouvement', 'Movement'], 'Eis Montréal.': ['Voici Montréal.', 'This is Montréal.'], 'Legenda — transporte hoje': ['Légende — transport aujourd’hui', 'Legend — today’s transit'], 'Toque numa cor para filtrar no mapa': ['Touchez une couleur pour filtrer sur la carte', 'Tap a colour to filter on the map'], 'Mostrar todas': ['Tout afficher', 'Show all'], 'percorridos desde a meia-noite': ['parcourus depuis minuit', 'travelled since midnight'], 'Rede': ['Réseau', 'Network'], 'Em serviço': ['En service', 'In service'], 'Km desde 00h': ['Km depuis minuit', 'Km since midnight'], 'Toque numa rede para filtrar; “Todos” volta ao completo': ['Touchez un réseau pour filtrer ; « Tous » revient au complet', 'Tap a network to filter; “All” restores everything'], 'Ocultar o diorama': ['Masquer la maquette', 'Hide diorama'], 'Mostrar o diorama': ['Afficher la maquette', 'Show diorama'], 'Navios': ['Navires', 'Ships'], 'Aviões': ['Avions', 'Aircraft'], 'Ônibus': ['Autobus', 'Buses'], 'Metrô': ['Métro', 'Metro'], 'Câmeras': ['Caméras', 'Cameras'],
+  'Tráfego': ['Trafic', 'Traffic'], 'Movimento': ['Mouvement', 'Movement'], 'Eis Montréal.': ['Voici Montréal.', 'This is Montréal.'], 'Legenda — transporte hoje': ['Légende — transport aujourd’hui', 'Legend — today’s transit'], 'Toque numa cor para filtrar no mapa': ['Touchez une couleur pour filtrer sur la carte', 'Tap a colour to filter on the map'], 'Mostrar todas': ['Tout afficher', 'Show all'], 'percorridos desde a meia-noite': ['parcourus depuis minuit', 'travelled since midnight'], 'O Benoît responde sobre os dados do diorama (transporte, tráfego, clima, navios, aviões e obras) e sobre o Maikon, criador do projeto. Outro assunto, ele não responde.': ['Benoît répond sur les données du diorama (transport, trafic, météo, navires, avions et travaux) et sur Maikon, le créateur du projet. Autre sujet, il ne répond pas.', 'Benoît answers about the diorama data (transit, traffic, weather, ships, planes and roadworks) and about Maikon, the project’s creator. Other topics, he won’t answer.'], 'Falar as respostas': ['Lire les réponses à voix haute', 'Speak the answers'], 'Monitoramento de uso': ['Suivi d’utilisation', 'Usage monitoring'], 'Limpar histórico': ['Effacer l’historique', 'Clear history'], 'Perguntas': ['Questions', 'Questions'], 'Por voz': ['Par voix', 'By voice'], 'Por texto': ['Par texte', 'By text'], 'Fora de assunto': ['Hors sujet', 'Off-topic'], 'Enviar': ['Envoyer', 'Send'], 'Falar': ['Parler', 'Speak'], 'Parar': ['Arrêter', 'Stop'], 'Rede': ['Réseau', 'Network'], 'Em serviço': ['En service', 'In service'], 'Km desde 00h': ['Km depuis minuit', 'Km since midnight'], 'Toque numa rede para filtrar; “Todos” volta ao completo': ['Touchez un réseau pour filtrer ; « Tous » revient au complet', 'Tap a network to filter; “All” restores everything'], 'Ocultar o diorama': ['Masquer la maquette', 'Hide diorama'], 'Mostrar o diorama': ['Afficher la maquette', 'Show diorama'], 'Navios': ['Navires', 'Ships'], 'Aviões': ['Avions', 'Aircraft'], 'Ônibus': ['Autobus', 'Buses'], 'Metrô': ['Métro', 'Metro'], 'Câmeras': ['Caméras', 'Cameras'],
   'Todos': ['Tous', 'All'], 'Na Termont': ['À Termont', 'At Termont'], 'Hoje': ['Aujourd’hui', 'Today'], 'Sábado de julho': ['Samedi de juillet', 'July Saturday'], 'Estimativa': ['Estimation', 'Estimate'],
   'Embarcação': ['Navire', 'Vessel'], 'Fechar': ['Fermer', 'Close'],
   // botões do cartão
@@ -9611,6 +9655,196 @@ $('#schClose').addEventListener('click', () => setSchedule(false));
 $('#schHour').addEventListener('input', (e) => { wxSim(); S.hour = parseFloat(e.target.value); S.play = false; syncUI(); schRender(); });
 $('#schPlay').addEventListener('click', () => { wxSim(); S.play = !S.play; if (S.play && !S.playSec) S.playSec = 120; syncUI(); schRender(); });
 document.querySelectorAll('#schSpeed button').forEach((b) => b.addEventListener('click', () => { wxSim(); S.playSec = +b.dataset.s; S.play = true; syncUI(); schRender(); }));
+/* ============================================================
+   Benoît no Montréal Live: voz sobre os dados do diorama (transporte/km, metrô, navios, aviões, tráfego,
+   clima, obras, câmeras). Outro assunto: ele recusa. Pergunta por microfone (reconhecimento do navegador)
+   ou por texto; resposta falada (síntese do navegador) + texto. Cada pergunta entra no monitoramento
+   (horário, canal voz/texto, assunto, recusada ou não), guardado neste navegador.
+   ============================================================ */
+const BEN = { log: [], listening: false, rec: null };
+try { const l = JSON.parse(localStorage.getItem('mtl-benoit-log-v1') || '[]'); if (Array.isArray(l)) BEN.log = l.slice(-120); } catch (e) {}
+function benoitSave() { try { localStorage.setItem('mtl-benoit-log-v1', JSON.stringify(BEN.log.slice(-120))); } catch (e) {} }
+function benoitRefreshSch() {   // o horário pode estar fechado no explorar: recalcula contagens/km na hora da pergunta, sem inventar
+  if (SCH.state !== 'ok' || !SCH.trips) return;
+  try {
+    const counts = SCH.classes.map(() => 0), now = S.hour * 3600;
+    SCH.trips.forEach((tr) => { const p = SCH.pats[tr[0]]; if (!p) return; const rel = now - tr[1]; if (rel >= 0 && rel < p.dur && counts[tr[2]] != null) counts[tr[2]]++; });
+    SCH.counts = counts; schStats();
+  } catch (e) {}
+}
+function benoitAnswer(q) {
+  benoitRefreshSch();
+  const nf = (v) => Math.round(v || 0).toLocaleString(LOC());
+  const t = ' ' + String(q).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '') + ' ';
+  const has = (...ws) => ws.some((w) => t.includes(w));
+  const schOk = SCH.state === 'ok' && SCH.classes && SCH.classes.length;
+  const clsStat = (c) => { const i = schOk ? SCH.classes.indexOf(c) : -1; return i < 0 ? { n: 0, km: 0, day: 0, trips: 0 } : { n: SCH.counts[i] || 0, km: (SCH.kmByClass || [])[i] || 0, day: (SCH.dayKmByClass || [])[i] || 0, trips: (SCH.tripsByClass || [])[i] || 0 }; };
+  const sumCls = (arr) => arr.reduce((a, c) => { const s = clsStat(c); return { n: a.n + s.n, km: a.km + s.km, day: a.day + s.day, trips: a.trips + s.trips }; }, { n: 0, km: 0, day: 0, trips: 0 });
+  const netKey = () => {
+    if (has('stm noturno', 'bus de nuit', 'night bus', 'noturno')) return 'stmnight';
+    if (has('metro')) return 'metro';
+    if (has('exo')) return has('trem', 'train') ? 'exotrain' : has('onibus', 'bus') ? 'exobus' : 'exoall';
+    if (has('rem')) return 'rem';
+    if (has('stl')) return 'stl';
+    if (has('rtl')) return 'rtl';
+    if (has('stm')) return 'stm';
+    if (has('onibus')) return 'stm';
+    return null;
+  };
+  const netName = (k) => k === 'exoall' ? tr3('exo (ônibus + trens)', 'exo (autobus + trains)', 'exo (bus + trains)') : schName(k);
+  const netStat = (k) => k === 'exoall' ? sumCls(['exobus', 'exotrain']) : clsStat(k);
+  const noSch = () => tr3('o horário do dia ainda não carregou aqui', 'l’horaire du jour n’est pas encore chargé ici', 'today’s schedule hasn’t loaded here yet');
+  const refuse = () => ({ sujet: tr3('Fora de assunto', 'Hors sujet', 'Off-topic'), refuse: true, txt: tr3('Só respondo sobre os dados do diorama de Montréal Live — transporte, tráfego, clima, navios, aviões e obras. Pergunte sobre esses assuntos.', 'Je ne réponds que sur les données du diorama de Montréal Live — transport, trafic, météo, navires, avions et travaux. Posez-moi une question sur ces sujets.', 'I only answer about the Montréal Live diorama data — transit, traffic, weather, ships, planes and roadworks. Ask me about those.') });
+  const ok = (sujet, txt) => ({ sujet, refuse: false, txt });
+  if (has('obrigad', 'merci', 'thanks', 'thank you')) return ok(tr3('Agradecimento', 'Remerciement', 'Thanks'), tr3('De nada! Pergunte-me sobre os transportes, o tráfego, o clima, os navios ou os aviões.', 'Avec plaisir ! Posez-moi vos questions sur les transports, le trafic, la météo, les navires ou les avions.', 'You’re welcome! Ask me about transit, traffic, weather, ships or planes.'));
+  if (has('benoit', 'bonjour', 'bonsoir', 'salut', 'hello', 'ola', 'oi') && !has('maikon', 'criou', 'fez', 'contrato', 'telefone', 'numero', 'created', 'made') && t.replace(/[^a-z]/g, '').length < 60) return ok(tr3('Saudação', 'Salutation', 'Greeting'), tr3('Olá! Sou o Benoît, a voz do diorama. Pergunte-me sobre km e veículos em serviço, metrô, trens, navios, aviões, tráfego, clima e obras.', 'Bonjour ! Je suis Benoît, la voix du diorama. Posez-moi vos questions sur les km, les véhicules en service, le métro, les trains, les navires, les avions, le trafic, la météo et les travaux.', 'Hello! I’m Benoît, the diorama’s voice. Ask me about km and vehicles in service, metro, trains, ships, planes, traffic, weather and roadworks.'));
+  if (has('maikon', '438', 'quem fez', 'quem criou', 'quem desenvolveu', 'quem construiu', 'criador', 'feito por', 'desenvolvido por', 'realizado por', 'criado por', 'como voce foi feito', 'como foi feito', 'como foi construido', 'que tecnologia', 'quelle technologie', 'how were you built', 'who made', 'who built', 'who created', 'created by', 'built by', 'made by', 'feito com', 'utilizando', 'utilizou', 'stack', 'novo contrato', 'contrato de trabalho', 'procurando trabalho', 'buscando trabalho', 'emprego', 'vaga', 'cherche un contrat', 'nouveau contrat', 'looking for work', 'looking for a contract', 'new contract', 'job opportunity', 'telefone dele', 'numero dele', 'telefone do maikon', 'contato do maikon', 'seu contato', 'his phone', 'phone number', 'contact him', 'joindre maikon', 'ligar para ele', 'falar com o maikon', 'entrar em contato')) return ok(tr3('Sobre o Maikon', 'À propos de Maikon', 'About Maikon'), tr3('Fui criado pelo Maikon Renner, engenheiro de dados e IA sênior. Ele fez isto utilizando dados abertos de transporte (GTFS, Chrono, STM, REM), mapas e APIs ao vivo (AIS, ADS-B, tráfego, clima e obras), desenhados num diorama 3D WebGL/Three.js georreferenciado — e eu, Benoît, sou a voz dele aqui dentro, só para responder sobre esses dados. O Maikon está buscando um novo contrato de trabalho; para falar com ele, o número é 438 778 3388.', 'J’ai été créé par Maikon Renner, ingénieur de données et IA senior. Il a fait ceci en utilisant des données ouvertes de transport (GTFS, Chrono, STM, REM), des cartes et des API en direct (AIS, ADS-B, trafic, météo et travaux), dessinés dans un diorama 3D WebGL/Three.js géoréférencé — et moi, Benoît, je suis sa voix ici, uniquement pour répondre sur ces données. Maikon cherche un nouveau contrat de travail ; pour le joindre, le numéro est le 438 778 3388.', 'I was created by Maikon Renner, senior data and AI engineer. He built this using open transit data (GTFS, Chrono, STM, REM), maps and live APIs (AIS, ADS-B, traffic, weather and roadworks), drawn in a geographically-referenced WebGL/Three.js 3D diorama — and I, Benoît, am his voice in here, only to answer about that data. Maikon is looking for a new work contract; to reach him, the number is 438 778 3388.'));
+  if (has('quem e voce', 'qui es', 'qui etes', 'o que voce sabe', 'que sais', 'que posso perguntar', 'what can you', 'ajuda', 'aide', 'help')) return ok(tr3('Capacidades', 'Capacités', 'Capabilities'), tr3('Respondo só sobre os dados desta tela: km e veículos em serviço por rede (STM, exo, STL, RTL, REM, metrô), estado do metrô, navios no rio, aviões, tráfego, clima, obras e câmeras — e sobre o Maikon, que me criou. Outro assunto, não respondo.', 'Je réponds uniquement sur les données de cet écran : km et véhicules en service par réseau (STM, exo, STL, RTL, REM, métro), état du métro, navires sur le fleuve, avions, trafic, météo, travaux et caméras — et sur Maikon, qui m’a créé. Autre sujet, je ne réponds pas.', 'I only answer about this screen’s data: km and vehicles in service by network (STM, exo, STL, RTL, REM, metro), metro status, ships on the river, planes, traffic, weather, roadworks and cameras — and about Maikon, who created me. Other topics, I won’t answer.'));
+  const net = netKey();
+  if (has('km', 'quilomet', 'kilomet', 'distancia', 'parcour')) {
+    if (net) { const s = netStat(net); return ok(tr3('Km — ' + netName(net), 'Km — ' + netName(net), 'Km — ' + netName(net)), schOk ? tr3(netName(net) + ': ' + nf(s.km) + ' km percorridos desde a meia-noite, de ' + nf(s.day) + ' km previstos hoje, com ' + nf(s.n) + ' em serviço agora.', netName(net) + ' : ' + nf(s.km) + ' km parcourus depuis minuit, sur ' + nf(s.day) + ' km prévus aujourd’hui, avec ' + nf(s.n) + ' en service maintenant.', netName(net) + ': ' + nf(s.km) + ' km travelled since midnight, out of ' + nf(s.day) + ' km scheduled today, with ' + nf(s.n) + ' now in service.') : tr3('Não sei ainda: ' + noSch() + '.', 'Pas encore : ' + noSch() + '.', 'Not yet: ' + noSch() + '.')); }
+    return ok(tr3('Km totais', 'Km totaux', 'Total km'), schOk ? tr3('No total, ' + nf(SCH.km) + ' km percorridos desde a meia-noite (de ' + nf(SCH.dayKm) + ' km previstos hoje). Por rede, veja a legenda no topo esquerdo da apresentação.', 'Au total, ' + nf(SCH.km) + ' km parcourus depuis minuit (sur ' + nf(SCH.dayKm) + ' km prévus aujourd’hui). Par réseau, voyez la légende en haut à gauche de la présentation.', 'In total, ' + nf(SCH.km) + ' km travelled since midnight (out of ' + nf(SCH.dayKm) + ' km scheduled today). Per network, see the legend at the top-left of the presentation.') : tr3('Não sei ainda: ' + noSch() + '.', 'Pas encore : ' + noSch() + '.', 'Not yet: ' + noSch() + '.'));
+  }
+  if (net === 'metro') {
+    let lines = '';
+    try { lines = Object.keys(METRO_LINE).map((id) => { const closed = typeof metroHeadway === 'function' && metroHeadway(id, S.hour) == null; return lineName(id) + ': ' + (closed ? tr3('fechado agora (cerca de 1h–5h30)', 'fermé maintenant (vers 1 h – 5 h 30)', 'closed now (about 1–5:30 a.m.)') : i18nT(METRO_STATE_TXT[metroState(id)] || 'normal')); }).join(' · '); } catch (e) {}
+    const s = clsStat('metro');
+    return ok(tr3('Metrô', 'Métro', 'Metro'), tr3('Metrô — ' + lines + '. ' + (schOk ? nf(s.n) + ' trens em serviço pelo horário, ' + nf(s.km) + ' km desde a meia-noite.' : 'O horário ainda não carregou.'), 'Métro — ' + lines + '. ' + (schOk ? nf(s.n) + ' trains en service selon l’horaire, ' + nf(s.km) + ' km depuis minuit.' : 'L’horaire n’est pas encore chargé.'), 'Metro — ' + lines + '. ' + (schOk ? nf(s.n) + ' trains in service from the schedule, ' + nf(s.km) + ' km since midnight.' : 'The schedule hasn’t loaded yet.')));
+  }
+  if (net) {
+    const s = netStat(net);
+    let extra = '';
+    if (net === 'stm' || net === 'stmnight') { const live = (typeof BUSES !== 'undefined' && BUSES.list) ? BUSES.list.filter((b) => !b.gone).length : 0; extra = ' ' + tr3('Ônibus STM no mapa agora: ' + nf(live) + ' (' + (BUSES.live ? 'GPS ao vivo' : 'simulado') + ').', 'Autobus STM sur la carte maintenant : ' + nf(live) + ' (' + (BUSES.live ? 'GPS en direct' : 'simulé') + ').', 'STM buses on the map now: ' + nf(live) + ' (' + (BUSES.live ? 'live GPS' : 'simulated') + ').'); }
+    if (net === 'rem') extra = ' ' + tr3('Os trens REM vêm do horário planejado (GTFS); posição ao vivo pública não está integrada.', 'Les trains REM viennent de l’horaire prévu (GTFS) ; la position en direct publique n’est pas intégrée.', 'REM trains come from the planned schedule (GTFS); no public live position is integrated.');
+    if (net === 'exoall' || net === 'exotrain' || net === 'exobus') { const live = (typeof RTV !== 'undefined' && RTV.list) ? RTV.list.filter((b) => net === 'exoall' ? String(b.cls).startsWith('exo') : b.cls === net).length : 0; if (live) extra = ' ' + tr3('Veículos exo ao vivo (Chrono) no mapa: ' + nf(live) + '.', 'Véhicules exo en direct (Chrono) sur la carte : ' + nf(live) + '.', 'Live exo vehicles (Chrono) on the map: ' + nf(live) + '.'); }
+    return ok(netName(net), schOk ? tr3(netName(net) + ': ' + nf(s.n) + ' em serviço agora, ' + nf(s.km) + ' km desde a meia-noite (' + nf(s.trips) + ' viagens hoje).' + extra, netName(net) + ' : ' + nf(s.n) + ' en service maintenant, ' + nf(s.km) + ' km depuis minuit (' + nf(s.trips) + ' voyages aujourd’hui).' + extra, netName(net) + ': ' + nf(s.n) + ' now in service, ' + nf(s.km) + ' km since midnight (' + nf(s.trips) + ' trips today).' + extra) : tr3('Não sei ainda: ' + noSch() + '.' + extra, 'Pas encore : ' + noSch() + '.' + extra, 'Not yet: ' + noSch() + '.' + extra));
+  }
+  if (has('navio', 'navires', 'bateau', 'barco', 'ship', 'vessel', 'fleuve', 'porto', 'port de')) {
+    const list = boats.filter((b) => !b.outside), names = list.filter((b) => b.name).slice(0, 3).map((b) => b.name).join(', ');
+    return ok(tr3('Navios', 'Navires', 'Ships'), tr3('Há ' + nf(list.length) + ' navios no mapa agora' + (names ? ' — por exemplo: ' + names : '') + '.', 'Il y a ' + nf(list.length) + ' navires sur la carte maintenant' + (names ? ' — par exemple : ' + names : '') + '.', 'There are ' + nf(list.length) + ' ships on the map right now' + (names ? ' — for example: ' + names : '') + '.'));
+  }
+  if (has('aviao', 'avion', 'plane', 'flight', 'voo', 'vol ', 'yul')) {
+    const n = planes.filter((p) => p.g && p.g.visible).length;
+    return ok(tr3('Aviões', 'Avions', 'Planes'), tr3(nf(n) + ' aviões visíveis no mapa agora, em torno de YUL e Saint-Hubert.', nf(n) + ' avions visibles sur la carte maintenant, autour de YUL et de Saint-Hubert.', nf(n) + ' aircraft visible on the map right now, around YUL and Saint-Hubert.'));
+  }
+  if (has('trafeg', 'transito', 'trafic', 'traffic', 'congestion', 'engarraf')) {
+    let pct = '';
+    try { pct = ' · ' + Math.round(impFactor(impCondNow()).f * 100) + '%'; } catch (e) {}
+    return ok(tr3('Tráfego', 'Trafic', 'Traffic'), tr3('Tráfego ' + (TRAF.live ? 'ao vivo' : 'simulado') + pct + ' — quando uma rua fica vermelha no mapa, a velocidade cai de verdade na simulação.', 'Trafic ' + (TRAF.live ? 'en direct' : 'simulé') + pct + ' — quand une rue devient rouge sur la carte, la vitesse baisse réellement dans la simulation.', 'Traffic is ' + (TRAF.live ? 'live' : 'simulated') + pct + ' — when a street turns red on the map, speeds really drop in the simulation.'));
+  }
+  if (has('meteo', 'clima', 'temperature', 'pluie', 'chuva', 'neige', 'neve', 'soleil')) {
+    let cond = '';
+    try { cond = impName(impCondNow()); } catch (e) {}
+    const temp = WXL.cur && WXL.cur.temperature_2m != null ? Math.round(WXL.cur.temperature_2m) + ' °C' : null;
+    return ok(tr3('Clima', 'Météo', 'Weather'), temp ? tr3('Agora em Montréal: ' + temp + (cond ? ', ' + cond : '') + '.', 'À Montréal maintenant : ' + temp + (cond ? ', ' + cond : '') + '.', 'In Montréal right now: ' + temp + (cond ? ', ' + cond : '') + '.') : tr3('O clima ao vivo ainda não carregou aqui; no mapa, ele segue a hora mostrada.', 'La météo en direct n’est pas encore chargée ici ; sur la carte, elle suit l’heure affichée.', 'Live weather hasn’t loaded here yet; on the map it follows the displayed time.'));
+  }
+  if (has('obras', 'travaux', 'interdic', 'fechamento', 'bloqueio', 'fermeture', 'roadwork', 'chantier')) {
+    const list = RW.list || [], closed = list.filter((e) => e.kind === 'closed').length;
+    return ok(tr3('Obras', 'Travaux', 'Roadworks'), tr3(nf(list.length) + ' trechos com obra/interdição no mapa agora, sendo ' + nf(closed) + ' vias fechadas (Québec 511 / Ville de Montréal).', nf(list.length) + ' tronçons avec travaux ou fermetures sur la carte maintenant, dont ' + nf(closed) + ' voies fermées (Québec 511 / Ville de Montréal).', nf(list.length) + ' roadwork/closure stretches on the map right now, including ' + nf(closed) + ' closed roads (Québec 511 / City of Montréal).'));
+  }
+  if (has('camera', 'camara')) return ok(tr3('Câmeras', 'Caméras', 'Cameras'), tr3('Há ' + nf(CAMS.list.length) + ' câmeras de tráfego no mapa (Québec 511 e Ville de Montréal).', 'Il y a ' + nf(CAMS.list.length) + ' caméras de circulation sur la carte (Québec 511 et Ville de Montréal).', 'There are ' + nf(CAMS.list.length) + ' traffic cameras on the map (Québec 511 and City of Montréal).'));
+  if (has('fonte', 'sources', 'donnees', 'dados', 'api', 'origem')) return ok(tr3('Fontes de dados', 'Sources de données', 'Data sources'), tr3('As fontes são dados abertos: GTFS (STM, exo, STL, RTL, REM), Chrono SAEIV e STM em tempo real, AIS para navios, ADS-B para aviões, TomTom para o tráfego, Québec 511/Ville para obras e Open-Meteo para o clima.', 'Les sources sont des données ouvertes : GTFS (STM, exo, STL, RTL, REM), Chrono SAEIV et STM en temps réel, AIS pour les navires, ADS-B pour les avions, TomTom pour le trafic, Québec 511/Ville pour les travaux et Open-Meteo pour la météo.', 'Sources are open data: GTFS (STM, exo, STL, RTL, REM), Chrono SAEIV and STM in real time, AIS for ships, ADS-B for planes, TomTom for traffic, Québec 511/City for roadworks and Open-Meteo for weather.'));
+  if (has('quantos', 'quantas', 'em servico', 'en service', 'in service', 'veiculos', 'vehicules', 'vehicles', 'onibus', 'autobus', 'buses', 'trem', 'trains', 'viagens', 'voyages', 'trips', 'horario', 'horaire', 'hoje', 'aujourdhui')) {
+    const liveBus = (typeof BUSES !== 'undefined' && BUSES.list) ? BUSES.list.filter((b) => !b.gone).length : 0;
+    const liveRtv = (typeof RTV !== 'undefined' && RTV.list) ? RTV.list.length : 0;
+    return ok(tr3('Serviço de hoje', 'Service du jour', 'Today’s service'), schOk ? tr3('Pelo horário de hoje: ' + nf(SCH.inService) + ' veículos em serviço agora e ' + nf(SCH.trips.length) + ' viagens previstas no dia. No mapa ao vivo: ' + nf(liveBus) + ' ônibus STM e ' + nf(liveRtv) + ' veículos exo/RTL (Chrono).', 'Selon l’horaire du jour : ' + nf(SCH.inService) + ' véhicules en service maintenant et ' + nf(SCH.trips.length) + ' voyages prévus aujourd’hui. En direct sur la carte : ' + nf(liveBus) + ' autobus STM et ' + nf(liveRtv) + ' véhicules exo/RTL (Chrono).', 'From today’s schedule: ' + nf(SCH.inService) + ' vehicles in service now and ' + nf(SCH.trips.length) + ' trips scheduled today. Live on the map: ' + nf(liveBus) + ' STM buses and ' + nf(liveRtv) + ' exo/RTL vehicles (Chrono).') : tr3('Ainda não sei: ' + noSch() + '. Ao vivo no mapa: ' + nf(liveBus) + ' ônibus STM e ' + nf(liveRtv) + ' veículos exo/RTL (Chrono).', 'Pas encore : ' + noSch() + '. En direct sur la carte : ' + nf(liveBus) + ' autobus STM et ' + nf(liveRtv) + ' véhicules exo/RTL (Chrono).', 'Not yet: ' + noSch() + '. Live on the map: ' + nf(liveBus) + ' STM buses and ' + nf(liveRtv) + ' exo/RTL vehicles (Chrono).'));
+  }
+  if (has('que horas', 'quelle heure', 'what time', 'data de hoje', 'quelle date')) {
+    let hh = ''; try { hh = fmtHour(S.hour); } catch (e) { hh = String(S.hour); }
+    return ok(tr3('Hora', 'Heure', 'Time'), tr3('No mapa, são ' + hh + '.', 'Sur la carte, il est ' + hh + '.', 'On the map, it’s ' + hh + '.'));
+  }
+  return refuse();
+}
+function speakBenoit(txt) {
+  if (!$('#benoitVoiceOut') || !$('#benoitVoiceOut').checked) return;
+  try {
+    const ss = window.speechSynthesis; if (!ss) return;
+    ss.cancel();
+    const u = new SpeechSynthesisUtterance(txt), lang = I18N_LANG === 'en' ? 'en-CA' : I18N_LANG === 'pt' ? 'pt-BR' : 'fr-CA';
+    u.lang = lang;
+    const v = ss.getVoices().find((x) => x.lang && x.lang.toLowerCase().replace('_', '-').startsWith(lang.slice(0, 2)));
+    if (v) u.voice = v;
+    u.rate = 1.0; ss.speak(u);
+  } catch (e) {}
+}
+function benoitStatus(txt) { const el = $('#benoitStatus'); if (el) el.textContent = txt || ''; }
+function benoitRender() {
+  const log = BEN.log;
+  const sub = $('#benoitSub'); if (sub) sub.textContent = tr3('O Benoît responde sobre os dados do diorama (transporte, tráfego, clima, navios, aviões e obras) e sobre o Maikon, criador do projeto. Outro assunto, ele não responde.', 'Benoît répond sur les données du diorama (transport, trafic, météo, navires, avions et travaux) et sur Maikon, le créateur du projet. Autre sujet, il ne répond pas.', 'Benoît answers about the diorama data (transit, traffic, weather, ships, planes and roadworks) and about Maikon, the project’s creator. Other topics, he won’t answer.');
+  const inp = $('#benoitInput'); if (inp) inp.placeholder = tr3('Pergunte sobre km, em serviço, metrô, trens, navios, tráfego, clima…', 'Demandez les km, le service, le métro, les trains, les navires, le trafic, la météo…', 'Ask about km, in service, metro, trains, ships, traffic, weather…');
+  const chat = $('#benoitChat');
+  if (chat) {
+    chat.textContent = '';
+    if (!log.length) { const m = document.createElement('div'); m.className = 'msg benoit'; m.textContent = tr3('Olá! Sou o Benoît. Pergunte-me sobre km, veículos em serviço, metrô, trens, navios, aviões, tráfego, clima e obras — por voz ou por texto.', 'Bonjour ! Je suis Benoît. Posez-moi vos questions sur les km, les véhicules en service, le métro, les trains, les navires, les avions, le trafic, la météo et les travaux — par voix ou par texte.', 'Hello! I’m Benoît. Ask me about km, vehicles in service, metro, trains, ships, planes, traffic, weather and roadworks — by voice or by text.'); chat.appendChild(m); }
+    log.forEach((e) => {
+      const u = document.createElement('div'); u.className = 'msg user'; u.textContent = e.q; chat.appendChild(u);
+      const b = document.createElement('div'); b.className = 'msg benoit' + (e.refuse ? ' refused' : ''); b.textContent = e.rep; chat.appendChild(b);
+    });
+    chat.scrollTop = chat.scrollHeight;
+  }
+  const stats = $('#benoitStats');
+  if (stats) {
+    stats.textContent = '';
+    const cells = [[log.length, tr3('Perguntas', 'Questions', 'Questions')], [log.filter((e) => e.canal === 'voix').length, tr3('Por voz', 'Par voix', 'By voice')], [log.filter((e) => e.canal === 'texte').length, tr3('Por texto', 'Par texte', 'By text')], [log.filter((e) => e.refuse).length, tr3('Fora de assunto', 'Hors sujet', 'Off-topic')]];
+    cells.forEach(([v, lb]) => { const d = document.createElement('div'), b = document.createElement('b'), s = document.createElement('span'); b.textContent = String(v); s.textContent = lb; d.append(b, s); stats.appendChild(d); });
+  }
+  const ul = $('#benoitLog');
+  if (ul) {
+    ul.textContent = '';
+    [...log].reverse().slice(0, 30).forEach((e) => {
+      const li = document.createElement('li');
+      const meta = document.createElement('span'); meta.className = 'meta';
+      meta.textContent = new Date(e.at).toLocaleTimeString(LOC()) + ' · ' + (e.canal === 'voix' ? tr3('por voz', 'par voix', 'by voice') : tr3('por texto', 'par texte', 'by text')) + ' · ' + e.sujet + (e.refuse ? ' · ' : '');
+      const qEl = document.createElement('span'); qEl.textContent = '“' + e.q + '”';
+      li.append(meta, qEl);
+      if (e.refuse) { const bd = document.createElement('span'); bd.className = 'ref-badge'; bd.textContent = tr3('recusado (fora de assunto)', 'refusé (hors sujet)', 'refused (off-topic)'); li.appendChild(bd); }
+      ul.appendChild(li);
+    });
+  }
+}
+function askBenoit(qRaw, canal) {
+  const q = String(qRaw || '').trim(); if (!q) return;
+  const r = benoitAnswer(q);
+  BEN.log.push({ at: Date.now(), canal: canal === 'voix' ? 'voix' : 'texte', q, sujet: r.sujet, refuse: !!r.refuse, rep: r.txt });
+  if (BEN.log.length > 120) BEN.log = BEN.log.slice(-120);
+  benoitSave(); benoitRender();
+  benoitStatus(tr3('Respondido.', 'Répondu.', 'Answered.'));
+  speakBenoit(r.txt);
+}
+function benoitMicUi(on) {
+  const btn = $('#benoitMic'), lbl = $('#benoitMicLbl');
+  if (btn) btn.setAttribute('aria-pressed', String(on));
+  if (lbl) lbl.textContent = on ? tr3('Parar', 'Arrêter', 'Stop') : tr3('Falar', 'Parler', 'Speak');
+}
+function benoitMicToggle() {
+  if (BEN.listening) { try { BEN.rec && BEN.rec.stop(); } catch (e) {} return; }
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) { benoitStatus(tr3('Voz não suportada neste navegador — escreva a pergunta.', 'Reconnaissance vocale non prise en charge ici — écrivez la question.', 'Voice input isn’t supported here — type the question.')); return; }
+  const rec = new SR();
+  rec.lang = I18N_LANG === 'en' ? 'en-CA' : I18N_LANG === 'pt' ? 'pt-BR' : 'fr-CA';
+  rec.interimResults = false; rec.maxAlternatives = 1;
+  BEN.rec = rec;
+  rec.onstart = () => { BEN.listening = true; benoitMicUi(true); benoitStatus(tr3('À escuta… faça a pergunta.', 'À l’écoute… posez la question.', 'Listening… ask your question.')); };
+  rec.onresult = (ev) => { const txt = [...ev.results].map((r) => r[0].transcript).join(' ').trim(); if (txt) askBenoit(txt, 'voix'); };
+  rec.onerror = (ev) => { benoitStatus(tr3('Não consegui ouvir (' + (ev.error || '') + ') — tente de novo ou escreva.', 'Je n’ai pas entendu (' + (ev.error || '') + ') — réessayez ou écrivez.', 'I couldn’t hear that (' + (ev.error || '') + ') — try again or type.')); };
+  rec.onend = () => { BEN.listening = false; benoitMicUi(false); };
+  try { rec.start(); } catch (e) {}
+}
+function benoitPanelSet(on) {
+  const p = $('#benoitPanel'); if (!p) return;
+  p.hidden = !on;
+  const b = $('#benoitBtn'); if (b) b.setAttribute('aria-pressed', String(on));
+  if (on) { try { closePops(); } catch (e) {} try { if (typeof setAlerts === 'function') setAlerts(false); } catch (e) {} benoitRender(); const inp = $('#benoitInput'); if (inp) inp.focus(); }
+  else { try { BEN.rec && BEN.rec.stop(); } catch (e) {} try { window.speechSynthesis && speechSynthesis.cancel(); } catch (e) {} }
+}
+$('#benoitBtn').addEventListener('click', () => benoitPanelSet($('#benoitPanel').hidden));
+$('#benoitClose').addEventListener('click', () => benoitPanelSet(false));
+$('#benoitMic').addEventListener('click', () => benoitMicToggle());
+$('#benoitForm').addEventListener('submit', (e) => { e.preventDefault(); const inp = $('#benoitInput'); askBenoit(inp.value, 'texte'); inp.value = ''; inp.focus(); });
+$('#benoitClear').addEventListener('click', () => { BEN.log = []; benoitSave(); benoitRender(); benoitStatus(tr3('Histórico apagado.', 'Historique effacé.', 'History cleared.')); });
+try { if (window.speechSynthesis) { speechSynthesis.getVoices(); speechSynthesis.onvoiceschanged = () => speechSynthesis.getVoices(); } } catch (e) {}
+benoitRender();
+
 I18N_HOOK = schRender;
 
 /* ============================================================
