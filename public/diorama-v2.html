@@ -1601,8 +1601,8 @@ const waterMat = new THREE.MeshStandardMaterial({ color: '#3d84b6', roughness: 0
   const t = waterU.uTime, A = waterU.uAmp, aEdge = TSL.attribute('aEdge', 'float'), aShore = TSL.attribute('aShore', 'float');
   const wave = (x, z) => TSL.sin(x.mul(0.42).add(t.mul(1.25))).mul(0.5).add(TSL.sin(z.mul(0.55).sub(t.mul(1.05)).add(x.mul(0.12))).mul(0.32)).add(TSL.sin(x.mul(0.9).sub(z.mul(0.7)).add(t.mul(2.3))).mul(0.18));
   const ripWin = (age) => TSL.smoothstep(0, 0.08, age).mul(TSL.float(1).sub(TSL.smoothstep(0.7, 1.3, age)));
-  const ripG = (px, pz) => { let g = TSL.float(0); for (let i = 0; i < 16; i++) { const rp = rippleU.element(i), age = t.sub(rp.z); const d = TSL.length(TSL.vec2(px.sub(rp.x), pz.sub(rp.y))); const q = d.sub(age.mul(1.6)).mul(3); g = g.add(TSL.exp(q.mul(q).negate()).mul(TSL.exp(age.mul(-1.8))).mul(ripWin(age)).mul(rp.w)); } return g; };
-  waterMat.positionNode = TSL.positionLocal.add(TSL.vec3(0, aEdge.mul(A).mul(wave(TSL.positionLocal.x, TSL.positionLocal.z)).add(ripG(TSL.positionLocal.x, TSL.positionLocal.z).mul(0.055)), 0));
+  const ripG = (px, pz) => { let g = TSL.float(0); for (let i = 0; i < 16; i++) { const rp = rippleU.element(i), age = t.sub(rp.z); const d = TSL.length(TSL.vec2(px.sub(rp.x), pz.sub(rp.y))); const q = d.sub(age.mul(0.8)).mul(7); g = g.add(TSL.exp(q.mul(q).negate()).mul(TSL.exp(age.mul(-1.8))).mul(ripWin(age)).mul(rp.w)); } return g; };
+  waterMat.positionNode = TSL.positionLocal.add(TSL.vec3(0, aEdge.mul(A).mul(wave(TSL.positionLocal.x, TSL.positionLocal.z)).add(ripG(TSL.positionLocal.x, TSL.positionLocal.z).mul(0.03)), 0));
   const wx = TSL.positionWorld.x, wz = TSL.positionWorld.z, dist = TSL.length(TSL.cameraPosition.sub(TSL.positionWorld)), near = TSL.float(1).sub(TSL.smoothstep(90, 420, dist));
   const dhx = A.mul(TSL.cos(wx.mul(0.42).add(t.mul(1.25))).mul(0.21).add(TSL.cos(wz.mul(0.55).sub(t.mul(1.05)).add(wx.mul(0.12))).mul(0.0384)).add(TSL.cos(wx.mul(0.9).sub(wz.mul(0.7)).add(t.mul(2.3))).mul(0.162)));
   const dhz = A.mul(TSL.cos(wz.mul(0.55).sub(t.mul(1.05)).add(wx.mul(0.12))).mul(0.176).sub(TSL.cos(wx.mul(0.9).sub(wz.mul(0.7)).add(t.mul(2.3))).mul(0.126)));
@@ -1610,7 +1610,7 @@ const waterMat = new THREE.MeshStandardMaterial({ color: '#3d84b6', roughness: 0
     return TSL.vec2(TSL.mx_noise_float(q.add(TSL.vec3(d, 0, 0))).sub(n0), TSL.mx_noise_float(q.add(TSL.vec3(0, d, 0))).sub(n0)).mul(amp * sc / d); };
   const det = grad(0.9, 0.35, 0.10).add(grad(2.6, 0.7, 0.045)).mul(near).mul(waterU.uWind.mul(0.9).add(0.45));
   let rhx = TSL.float(0), rhz = TSL.float(0);   // ondulação dos impactos: quebra o reflexo onde a onda passa (refração)
-  for (let i = 0; i < 16; i++) { const rp = rippleU.element(i), age = t.sub(rp.z); const dx = wx.sub(rp.x), dz = wz.sub(rp.y); const d = TSL.length(TSL.vec2(dx, dz)).add(0.001); const df = d.sub(age.mul(1.6)); const q = df.mul(3); const g = TSL.exp(q.mul(q).negate()).mul(TSL.exp(age.mul(-1.8))).mul(ripWin(age)).mul(rp.w); const slope = g.mul(df.mul(-6)).mul(0.4); rhx = rhx.add(dx.div(d).mul(slope)); rhz = rhz.add(dz.div(d).mul(slope)); }
+  for (let i = 0; i < 16; i++) { const rp = rippleU.element(i), age = t.sub(rp.z); const dx = wx.sub(rp.x), dz = wz.sub(rp.y); const d = TSL.length(TSL.vec2(dx, dz)).add(0.001); const df = d.sub(age.mul(0.8)); const q = df.mul(7); const g = TSL.exp(q.mul(q).negate()).mul(TSL.exp(age.mul(-1.8))).mul(ripWin(age)).mul(rp.w); const slope = g.mul(df.mul(-14)).mul(0.18); rhx = rhx.add(dx.div(d).mul(slope)); rhz = rhz.add(dz.div(d).mul(slope)); }
   const N = TSL.normalize(TSL.vec3(dhx.mul(aEdge).add(det.x).add(rhx).negate(), 1, dhz.mul(aEdge).add(det.y).add(rhz).negate()));
   waterMat.normalNode = TSL.transformNormalToView(N);
   const shoreT = TSL.smoothstep(0, 1, aShore), base = TSL.materialColor;
@@ -6130,7 +6130,7 @@ snowPts.frustumCulled = false; snowPts.renderOrder = 2; scene.add(snowPts);   //
 let simT = 0, nextRipT = 0;
 const RIPPLES = Array.from({ length: 260 }, () => ({ x: 0, z: 0, t0: -10, str: 0, on: false }));
 let ripNext = 0, ripNextU = 0;
-const ripGeo = new THREE.RingGeometry(0.86, 1, 24); ripGeo.rotateX(-Math.PI / 2);
+const ripGeo = new THREE.RingGeometry(0.93, 1, 24); ripGeo.rotateX(-Math.PI / 2);
 const ripMesh = new THREE.InstancedMesh(ripGeo, new THREE.MeshBasicMaterial({ transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }), RIPPLES.length);
 { const m = new THREE.Matrix4().makeScale(0, 0, 0), c = new THREE.Color(0, 0, 0); for (let i = 0; i < RIPPLES.length; i++) { ripMesh.setMatrixAt(i, m); ripMesh.setColorAt(i, c); } }
 ripMesh.frustumCulled = false; ripMesh.renderOrder = 2; scene.add(ripMesh);
@@ -6146,12 +6146,12 @@ function updateRipples() {
   let dirty = false;
   for (let i = 0; i < RIPPLES.length; i++) {
     const r = RIPPLES[i], age = simT - r.t0;
-    if (age < 0 || age > 1.1) { if (r.on) { r.on = false; _ripM.makeScale(0, 0, 0); ripMesh.setMatrixAt(i, _ripM); ripMesh.setColorAt(i, _ripC.setRGB(0, 0, 0)); dirty = true; } continue; }
-    const rad = (0.14 + age * 1.35) * Math.min(2.4, 0.55 + r.str * 0.75);
+    if (age < 0 || age > 0.75) { if (r.on) { r.on = false; _ripM.makeScale(0, 0, 0); ripMesh.setMatrixAt(i, _ripM); ripMesh.setColorAt(i, _ripC.setRGB(0, 0, 0)); dirty = true; } continue; }
+    const rad = (0.03 + age * 0.75) * Math.min(1.6, 0.5 + r.str * 0.45);
     _ripP.set(r.x, WATER_Y + 0.10, r.z); _ripS.set(rad, 1, rad);
     _ripM.compose(_ripP, _ripQ, _ripS); ripMesh.setMatrixAt(i, _ripM);
-    const fade = Math.pow(1 - age / 1.1, 1.6) * Math.min(1.6, r.str) * (0.30 + 0.70 * daylight);
-    ripMesh.setColorAt(i, _ripC.setRGB(0.50 * fade, 0.72 * fade, 0.92 * fade)); dirty = true;
+    const fade = Math.pow(Math.max(0, 1 - age / 0.75), 1.6) * Math.min(1.2, r.str) * (0.28 + 0.55 * daylight);
+    ripMesh.setColorAt(i, _ripC.setRGB(0.40 * fade, 0.58 * fade, 0.74 * fade)); dirty = true;
   }
   if (dirty) { ripMesh.instanceMatrix.needsUpdate = true; if (ripMesh.instanceColor) ripMesh.instanceColor.needsUpdate = true; }
 }
@@ -6183,7 +6183,7 @@ function strikeBolt() {
   for (let i = 0; i < 14; i++) { const y = lerp(34, 1.5, i / 13); x += rr(-1.2, 1.2); z += rr(-1.2, 1.2); pa.setXYZ(i, x, y, z); }
   pa.needsUpdate = true; boltT = 0.16;
   BOLTS.push({ x, z, t: performance.now() / 1000 }); if (BOLTS.length > 8) BOLTS.shift();
-  if (heightAt(x, z) < WATER_Y + 0.05) splashAt(x, z, 2.4);   // raio que cai no rio levanta onda maior
+  if (heightAt(x, z) < WATER_Y + 0.05) splashAt(x, z, 1.6);   // raio que cai no rio levanta onda maior
 }
 
 /* ---------- sol na posição real: elevação e azimute para Montréal na data e na hora mostradas (fórmula da NOAA simplificada) ---------- */
@@ -6295,7 +6295,7 @@ function updateWeather(dt, t) {
     for (let i = 0; i < nR; i++) {
       rainY[i] -= sp * dt;
       let x = rainArr[i * 6] + slant * sp * dt * 0.4;
-      if (rainY[i] < WATER_Y) { const ix = rainArr[i * 6], iz = rainArr[i * 6 + 2]; rainY[i] += 40; x = rr(-HW, HW); rainArr[i * 6 + 2] = rr(-HD, HD); if (t >= nextRipT && heightAt(ix, iz) < WATER_Y + 0.05) { splashAt(ix, iz, 0.55 + W.storm * 0.8, t); nextRipT = t + 0.005; } }
+      if (rainY[i] < WATER_Y) { const ix = rainArr[i * 6], iz = rainArr[i * 6 + 2]; rainY[i] += 40; x = rr(-HW, HW); rainArr[i * 6 + 2] = rr(-HD, HD); if (t >= nextRipT && heightAt(ix, iz) < WATER_Y + 0.05) { splashAt(ix, iz, 0.35 + W.storm * 0.35, t); nextRipT = t + 0.012; } }
       if (x > HW) x -= 2 * HW;
       rainArr[i * 6] = x; rainArr[i * 6 + 1] = rainY[i];
       rainArr[i * 6 + 3] = x - slant * len; rainArr[i * 6 + 4] = rainY[i] + len; rainArr[i * 6 + 5] = rainArr[i * 6 + 2];
