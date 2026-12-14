@@ -104,6 +104,29 @@
   .msg.unread::before { content: ""; position: absolute; left: 0; top: 21px; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
   .msg.unread .text { color: var(--ink); } .msg:not(.unread) .text { color: #c7d1da; }
   [hidden] { display: none !important; }
+  /* Benoît: KPIs, abas e conversa (mesmo desenho do histórico de voz do AeroPlan) */
+  .benoit-figures { margin-bottom: 14px; }
+  .benoit-tabs { margin-bottom: 14px; }
+  .voice-nowrap { white-space: nowrap; }
+  .voice-first { max-width: 360px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .bbar { display: block; height: 8px; background: var(--line); border-radius: 99px; overflow: hidden; min-width: 70px; }
+  .bbar em { display: block; height: 100%; background: var(--accent); }
+  .benoit-ref { color: #ff8f6b; font-weight: 600; }
+  .benoit-act { display: flex; gap: 12px; align-items: baseline; }
+  .text-button { border: 0; background: none; padding: 0; color: var(--accent); cursor: pointer; font-size: 14px; }
+  .text-button:hover { text-decoration: underline; }
+  .text-button.danger { color: var(--muted); }
+  .modal-backdrop { position: fixed; inset: 0; z-index: 60; background: rgba(3, 6, 10, 0.72); display: grid; place-items: center; padding: 16px; }
+  .modal-box { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; width: 100%; max-width: 640px; max-height: 82vh; overflow: auto; padding: 18px 20px; }
+  .modal-box .modal-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+  .modal-box .eyebrow { font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--faint); }
+  .modal-box h2 { margin: 2px 0 4px; font-size: 20px; }
+  .modal-box .modal-head p { margin: 0; color: var(--muted); font-size: 13px; }
+  .vline { display: grid; gap: 3px; padding: 10px 0; border-top: 1px solid var(--line); font-size: 14px; line-height: 1.5; }
+  .vline:first-child { border-top: 0; }
+  .vline b { font-size: 12.5px; color: var(--muted); }
+  .vline.user b { color: var(--accent); }
+  .vline span { white-space: pre-wrap; overflow-wrap: anywhere; }
 </style>
 </head>
 <body>
@@ -133,7 +156,22 @@
 
   <section class="msgs" id="msgBox"><h2>Mensagens <small id="msgCount"></small></h2><div id="msgList"></div></section>
 
-  <section class="msgs" id="benoitBox"><h2>Benoît — perguntas por voz <small id="benoitCount"></small></h2><div id="benoitList"></div></section>
+  <section id="benoitBox">
+    <h2>Benoît — perguntas por voz <small id="benoitCount"></small></h2>
+    <div class="figures benoit-figures">
+      <div class="fig"><b id="bkTotal">–</b><span>perguntas</span></div>
+      <div class="fig"><b id="bkVoice">–</b><span>por voz</span></div>
+      <div class="fig"><b id="bkRef">–</b><span>fora de assunto (recusadas)</span></div>
+      <div class="fig"><b id="bkLast">–</b><span>última pergunta</span></div>
+    </div>
+    <div class="seg benoit-tabs" role="tablist" aria-label="Benoît" id="benoitTabs">
+      <button type="button" role="tab" data-t="resumo" aria-pressed="false">Resumo</button>
+      <button type="button" role="tab" data-t="pessoas" aria-pressed="false">Pessoas</button>
+      <button type="button" role="tab" data-t="conv" aria-pressed="true">Conversas</button>
+    </div>
+    <div id="benoitBody"></div>
+  </section>
+  <div class="modal-backdrop" id="benoitModal" hidden><div class="modal-box" role="dialog" aria-modal="true" aria-label="Conversa com o Benoît" id="benoitModalBox"></div></div>
 
   <div class="figures">
     <div class="fig"><b id="fVisits">–</b><span>visitas</span></div>
@@ -261,22 +299,72 @@
       renderBenoit(await r.json());
     } catch (e) { $('benoitCount').textContent = '(não foi possível carregar agora)'; }
   }
+  // Benoît (desenho do histórico de voz do AeroPlan): KPIs + abas Resumo/Pessoas/Conversas; conversa abre em modal
+  let benoitRows = [], benoitStats = {}, benoitTab = 'conv', benoitAll = false;
+  const bWho = (r) => [r.city || 'Cidade desconhecida', r.region, country(r.country)].filter(Boolean).join(', ');
   function renderBenoit(d) {
-    const rows = d.rows || [], st = d.stats || {};
+    benoitRows = d.rows || []; benoitStats = d.stats || {};
+    const st = benoitStats;
     $('benoitCount').innerHTML = st.total ? `${fmtN.format(st.total)} pergunta${st.total === 1 ? '' : 's'} · ${fmtN.format(st.voix || 0)} por voz · <b>${fmtN.format(st.refuse || 0)} fora de assunto</b>` : '';
-    $('benoitList').innerHTML = rows.length ? rows.map((m) => `<article class="msg">
-        <div class="head"><b>${esc(m.sujet || 'Dados do diorama')}</b>
-          <span>${fmtWhen(m.ts)} · ${esc([m.city, country(m.country)].filter(Boolean).join(', '))}${m.net ? ' · ' + esc(m.net) : ''}</span>
-          ${m.refuse ? '<span style="color:var(--accent);font-weight:600">fora de assunto (recusado)</span>' : ''}</div>
-        <div class="text">“${esc(m.q)}”</div>
-        ${m.rep ? `<div class="text" style="color:var(--muted)">Benoît: ${esc(m.rep)}</div>` : ''}
-        <div class="acts"><button data-id="${m.id}">Apagar</button></div>
-      </article>`).join('') : '<p class="empty">Nenhuma pergunta ao Benoît ainda. Quando alguém falar com ele no diorama, aparece aqui.</p>';
-    for (const b of $('benoitList').querySelectorAll('button')) b.onclick = () => {
-      if (!confirm('Apagar esta pergunta do monitoramento? Não dá para desfazer.')) return;
-      loadBenoit({ id: +b.dataset.id, action: 'delete' });
-    };
+    $('bkTotal').textContent = fmtN.format(st.total || 0);
+    $('bkVoice').textContent = fmtN.format(st.voix || 0);
+    $('bkRef').textContent = fmtN.format(st.refuse || 0);
+    $('bkLast').textContent = st.last ? fmtWhen(st.last) : '–';
+    renderBenoitBody();
   }
+  function renderBenoitBody() {
+    const rows = benoitRows, body = $('benoitBody');
+    if (!rows.length) { body.innerHTML = '<p class="empty">Nenhuma pergunta ao Benoît ainda. Quando alguém falar com ele no diorama, aparece aqui.</p>'; return; }
+    if (benoitTab === 'resumo') {
+      const subs = count(rows, (r) => r.sujet || 'Dados do diorama');
+      const maxS = Math.max(1, ...subs.map((s) => s.n));
+      const refusedOf = (k) => rows.filter((r) => (r.sujet || 'Dados do diorama') === k && r.refuse).length;
+      const fails = rows.filter((r) => r.refuse);
+      body.innerHTML = `
+        <h2 style="margin-top:4px">Assuntos</h2>
+        <table><thead><tr><th>Assunto</th><th style="width:38%"></th><th class="n">Perguntas</th><th class="n">Recusadas</th></tr></thead>
+        <tbody>${subs.map((s) => `<tr><td>${esc(s.k)}</td><td><span class="bbar"><em style="width:${(s.n / maxS) * 100}%"></em></span></td><td class="n">${s.n}</td><td class="n${refusedOf(s.k) ? ' benoit-ref' : ''}">${refusedOf(s.k) || '—'}</td></tr>`).join('')}</tbody></table>
+        <h2 style="margin-top:22px">Fora de assunto <small>perguntas recusadas</small></h2>
+        ${fails.length ? `<table><thead><tr><th>Quando</th><th>Quem</th><th>Assunto</th><th>Pergunta</th><th></th></tr></thead><tbody>
+          ${fails.slice(0, 8).map((m) => `<tr><td class="voice-nowrap">${fmtWhen(m.ts)}</td><td class="voice-nowrap">${esc(bWho(m))}</td><td>${esc(m.sujet || '—')}</td><td class="voice-first" title="${esc(m.q)}">${esc(m.q)}</td><td><button type="button" class="text-button benoit-open" data-id="${m.id}">Ver conversa</button></td></tr>`).join('')}</tbody></table>`
+          : '<p class="empty">Nenhuma recusa no período carregado.</p>'}`;
+    } else if (benoitTab === 'pessoas') {
+      const people = count(rows, (r) => [r.city || '?', r.region || '', r.country || '', r.net || ''].join('|'));
+      const lastOf = (it) => Math.max(...rows.filter((r) => [r.city || '?', r.region || '', r.country || '', r.net || ''].join('|') === it.k).map((r) => r.ts));
+      body.innerHTML = `
+        <h2 style="margin-top:4px">Quem perguntou</h2>
+        <p class="sub" style="color:var(--muted);margin:0 0 10px">As visitas são anônimas: quem aparece é a cidade e a rede de quem perguntou.</p>
+        <table><thead><tr><th>Cidade · rede</th><th class="n">Perguntas</th><th class="n">Última</th></tr></thead>
+        <tbody>${people.map((it) => `<tr><td>${esc(it.r.city || 'Cidade desconhecida')}<div class="sub">${esc([it.r.region, country(it.r.country)].filter(Boolean).join(', '))}${it.r.net ? ' · ' + esc(it.r.net) : ''}</div></td><td class="n">${it.n}</td><td class="n">${fmtWhen(lastOf(it))}</td></tr>`).join('')}</tbody></table>`;
+    } else {
+      const shown = benoitAll ? rows : rows.slice(0, 8);
+      body.innerHTML = `
+        <div class="table-scroll" style="overflow:auto"><table><thead><tr><th>Quando</th><th>Quem</th><th>Assunto</th><th>Primeira pergunta</th><th></th></tr></thead>
+        <tbody>${shown.map((m) => `<tr><td class="voice-nowrap">${fmtWhen(m.ts)}</td><td class="voice-nowrap"><b>${esc(m.city || 'Cidade desconhecida')}</b><div class="sub">${esc([m.region, country(m.country)].filter(Boolean).join(', '))}${m.net ? ' · ' + esc(m.net) : ''}</div></td><td>${esc(m.sujet || '—')}${m.refuse ? ' <span class="benoit-ref">(recusada)</span>' : ''}</td><td class="voice-first" title="${esc(m.q)}">${esc(m.q)}</td><td><span class="benoit-act"><button type="button" class="text-button benoit-open" data-id="${m.id}">Ver conversa</button><button type="button" class="text-button danger benoit-del" data-id="${m.id}">Apagar</button></span></td></tr>`).join('')}</tbody></table></div>
+        ${rows.length > 8 ? `<button type="button" class="text-button" id="benoitAllBtn" style="margin-top:8px">${benoitAll ? 'Mostrar só as mais recentes' : `Ver todas (${rows.length})`}</button>` : ''}`;
+      const ab = $('benoitAllBtn'); if (ab) ab.onclick = () => { benoitAll = !benoitAll; renderBenoitBody(); };
+    }
+    body.querySelectorAll('.benoit-open').forEach((b) => b.onclick = () => openBenoit(+b.dataset.id));
+    body.querySelectorAll('.benoit-del').forEach((b) => b.onclick = () => { if (confirm('Apagar esta pergunta do monitoramento? Não dá para desfazer.')) loadBenoit({ id: +b.dataset.id, action: 'delete' }); });
+  }
+  function openBenoit(id) {
+    const m = benoitRows.find((r) => r.id === id); if (!m) return;
+    $('benoitModalBox').innerHTML = `
+      <div class="modal-head"><div><div class="eyebrow">Conversa com o Benoît</div><h2>${esc(m.sujet || 'Dados do diorama')}</h2>
+      <p>${fmtWhen(m.ts)} · ${esc(bWho(m))}${m.net ? ' · ' + esc(m.net) : ''}${m.refuse ? ' · <span class="benoit-ref">fora de assunto (recusado)</span>' : ''}</p></div>
+      <button type="button" class="text-button" id="benoitModalClose" aria-label="Fechar" style="font-size:18px">✕</button></div>
+      <div class="vline user"><b>${esc(m.city || 'Visitante')}</b><span>${esc(m.q)}</span></div>
+      <div class="vline"><b>Benoît</b><span>${esc(m.rep || '—')}</span></div>`;
+    $('benoitModal').hidden = false;
+    $('benoitModalClose').onclick = closeBenoitModal;
+  }
+  function closeBenoitModal() { $('benoitModal').hidden = true; }
+  $('benoitModal').addEventListener('click', (e) => { if (e.target === $('benoitModal')) closeBenoitModal(); });
+  for (const b of $('benoitTabs').querySelectorAll('button')) b.onclick = () => {
+    benoitTab = b.dataset.t;
+    for (const x of $('benoitTabs').querySelectorAll('button')) x.setAttribute('aria-pressed', String(x === b));
+    renderBenoitBody();
+  };
 
   function render() {
     if (!data) return;
