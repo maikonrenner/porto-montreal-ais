@@ -9111,7 +9111,7 @@ document.querySelectorAll('#langGroup button').forEach((b) => b.addEventListener
    Dados montados pelo servidor em /api/schedule (precisa do servidor).
    ============================================================ */
 var SCH = { on: false, state: 'off', error: null, data: null, shapes: [], pats: [], trips: [], maxDur: 0, group: null, pts: null, trail: null,
-  counts: [], inService: 0, km: 0, dayKm: 0, statT: 0, MAX: 4000, SEG: 5 };
+  counts: [], inService: 0, km: 0, dayKm: 0, statT: 0, MAX: 4000, SEG: 14 };
 const SCH_CLASS = {
   metro: ['#ffd23f', 'Metrô', 'Métro', 'Metro'], stm: ['#38b6ff', 'Ônibus STM', 'Bus STM', 'STM bus'], stmnight: ['#a78bfa', 'Ônibus noturno STM', 'Bus de nuit STM', 'STM night bus'],
   exobus: ['#34d399', 'Ônibus exo', 'Bus exo', 'exo bus'], exotrain: ['#ff8158', 'Trem exo', 'Train exo', 'exo train'], stl: ['#ff5fa2', 'Ônibus STL', 'Bus STL', 'STL bus'],
@@ -9161,10 +9161,14 @@ function schVis() {
 }
 // posição de uma viagem no instante rel (segundos desde a partida); devolve false fora da maquete
 const _sp = { x: 0, y: 0, z: 0 };
-function schPos(pat, rel) {
+function schFrac(pat, rel) {   // fração do traçado no instante rel (segundos desde a partida)
   const t = pat.t; if (rel < 0) rel = 0; if (rel > pat.dur) rel = pat.dur;
   let a = 0, b = t.length - 1; while (b - a > 1) { const m = (a + b) >> 1; if (t[m] <= rel) a = m; else b = m; }
-  const u = t[b] > t[a] ? (rel - t[a]) / (t[b] - t[a]) : 0, fr = (pat.fr[a] + (pat.fr[b] - pat.fr[a]) * u) / 1000;
+  const u = t[b] > t[a] ? (rel - t[a]) / (t[b] - t[a]) : 0;
+  return (pat.fr[a] + (pat.fr[b] - pat.fr[a]) * u) / 1000;
+}
+function schPos(pat, rel) {
+  const fr = schFrac(pat, rel);
   const s = SCH.shapes[pat.sh], f = s.f; let i = 0, j = s.n - 1; while (j - i > 1) { const m = (i + j) >> 1; if (f[m] <= fr) i = m; else j = m; }
   const w = f[j] > f[i] ? (fr - f[i]) / (f[j] - f[i]) : 0, y = s.y[i] + (s.y[j] - s.y[i]) * w;
   if (y !== y) return false;
@@ -9186,13 +9190,20 @@ function updateSchedule(dt) {
       serv++; counts[tr[2]]++;
       if (n >= SCH.MAX || !SCH.shapes[pat.sh].any || !schPos(pat, rel)) continue;
       const c = SCH.cols[tr[2]], o = n * 3; pos[o] = _sp.x; pos[o + 1] = _sp.y; pos[o + 2] = _sp.z; col[o] = c.r; col[o + 1] = c.g; col[o + 2] = c.b; n++;
-      let px = _sp.x, py = _sp.y, pz = _sp.z;
-      for (let s = 1; s <= SEG; s++) {
-        const rb = rel - s * step; if (!schPos(pat, rb < 0 ? 0 : rb)) break;
-        const a0 = 0.85 * (1 - (s - 1) / SEG), a1 = 0.85 * (1 - s / SEG), q = tv * 3, qc = tv * 4;
-        tp[q] = px; tp[q + 1] = py; tp[q + 2] = pz; tp[q + 3] = _sp.x; tp[q + 4] = _sp.y; tp[q + 5] = _sp.z;
-        tc[qc] = c.r; tc[qc + 1] = c.g; tc[qc + 2] = c.b; tc[qc + 3] = a0; tc[qc + 4] = c.r; tc[qc + 5] = c.g; tc[qc + 6] = c.b; tc[qc + 7] = a1;
-        px = _sp.x; py = _sp.y; pz = _sp.z; tv += 2; if (rb <= 0) break;
+      { // rastro seguindo o traçado de verdade, vértice a vértice para trás (sem cordas cortando quadras)
+        const s = SCH.shapes[pat.sh], f = s.f, frNow = schFrac(pat, rel), frThen = schFrac(pat, Math.max(0, rel - span));
+        let i = 0, j = s.n - 1; while (j - i > 1) { const m = (i + j) >> 1; if (f[m] <= frNow) i = m; else j = m; }
+        let px = _sp.x, py = _sp.y, pz = _sp.z, seg = 0, acc = 0;
+        for (let k = i; k >= 0 && seg < SEG; k--) {
+          if (f[k] < frThen) break;
+          const vx = s.x[k], vy = s.y[k], vz = s.z[k]; if (vy !== vy) break;
+          const dl = Math.hypot(vx - px, vy - py, vz - pz); if (dl < 0.03) continue;
+          acc += dl; if (acc > 3.2 && seg > 1) break;   // rastro curto (~230 m): sem clarão esticado pela rota
+          const a0 = 0.85 * (1 - seg / SEG), a1 = 0.85 * (1 - (seg + 1) / SEG), q = tv * 3, qc = tv * 4;
+          tp[q] = px; tp[q + 1] = py; tp[q + 2] = pz; tp[q + 3] = vx; tp[q + 4] = vy; tp[q + 5] = vz;
+          tc[qc] = c.r; tc[qc + 1] = c.g; tc[qc + 2] = c.b; tc[qc + 3] = a0; tc[qc + 4] = c.r; tc[qc + 5] = c.g; tc[qc + 6] = c.b; tc[qc + 7] = a1;
+          px = vx; py = vy; pz = vz; tv += 2; seg++;
+        }
       }
     }
   }
