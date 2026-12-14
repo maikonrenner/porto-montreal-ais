@@ -46,6 +46,7 @@ h1 { margin: 0; font: 900 clamp(40px, 5.8vw, 78px)/0.86 var(--f-display); letter
 .chip { pointer-events: auto; display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--chip);
   color: var(--fg); font: 600 12px/1 var(--f-mono); letter-spacing: 0.1em; text-transform: uppercase; cursor: pointer; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); white-space: nowrap; }
 .chip:hover { background: var(--chip-hi); }
+a.chip { text-decoration: none; }
 .chip.on { background: var(--fg); color: #0b1218; border-color: transparent; }
 .chip.icon { width: 34px; padding: 0; justify-content: center; }
 
@@ -359,6 +360,7 @@ h1 { margin: 0; font: 900 clamp(40px, 5.8vw, 78px)/0.86 var(--f-display); letter
       <p class="lead" id="lead"></p>
     </div>
     <div class="topbtns">
+      <a class="chip" id="mtlBackBtn" href="../" title="Retourner au diorama de Montréal">← Montréal</a>
       <div class="seg mode" role="group" aria-label="Navire" id="shipSeg">
         <button type="button" data-m="sim" aria-pressed="true">Simulation</button>
         <button type="button" data-m="live" aria-pressed="false"><span class="livedot" aria-hidden="true"></span>En direct</button>

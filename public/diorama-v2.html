@@ -76,9 +76,8 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f-body);fo
 .chip.live{color:#2fbf71}
 .chip:not(.live){color:var(--signal)}
 #mtlPlayBtn{position:fixed;right:14px;bottom:46px;z-index:200;display:flex;align-items:center;gap:8px;padding:11px 18px;border-radius:999px;border:1px solid var(--line);background:var(--panel-solid);color:var(--ink);font:700 13px var(--f-body);box-shadow:0 4px 18px rgba(0,0,0,.28);cursor:pointer}#mtlPlayBtn.playing{color:#2fbf71;border-color:#2fbf71}
-#viauGoBtn,#viauBackBtn{position:fixed;left:14px;bottom:46px;z-index:200;display:flex;align-items:center;gap:8px;padding:11px 18px;border-radius:999px;border:1px solid var(--line);background:var(--panel-solid);color:var(--ink);font:700 13px var(--f-body);box-shadow:0 4px 18px rgba(0,0,0,.28);cursor:pointer}
-#viauBackBtn{color:var(--accent);border-color:var(--accent)}
-#viauGoBtn:hover,#viauBackBtn:hover{border-color:var(--accent)}
+#viauGoBtn{position:fixed;left:14px;bottom:46px;z-index:200;display:flex;align-items:center;gap:8px;padding:11px 18px;border-radius:999px;border:1px solid var(--line);background:var(--panel-solid);color:var(--ink);font:700 13px var(--f-body);box-shadow:0 4px 18px rgba(0,0,0,.28);cursor:pointer;text-decoration:none}
+#viauGoBtn:hover{border-color:var(--accent)}
 @keyframes pulse{50%{opacity:.25}}
 
 .side{grid-column:2;grid-row:1 / span 2;display:flex;flex-direction:column;gap:12px;min-height:0;pointer-events:none}
@@ -346,7 +345,7 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center}
   .bar{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
   .bar-btn{flex-direction:column;justify-content:center;padding:7px 2px 6px;font-size:11.5px;gap:4px}
   .bar-btn svg{width:18px;height:18px}
-  #mtlPlayBtn,#viauGoBtn,#viauBackBtn{position:static;margin:0;padding:6px 10px;border-radius:999px;box-shadow:none;font-size:11px}
+  #mtlPlayBtn,#viauGoBtn{position:static;margin:0;padding:6px 10px;border-radius:999px;box-shadow:none;font-size:11px}
   .credits{max-width:70vw;bottom:2px;left:8px;right:auto;justify-content:flex-start;font-size:9px}
   .hud{padding-bottom:18px}
   .pop{position:fixed;left:12px;right:12px;bottom:104px;width:auto;transform:none;max-height:58vh}
@@ -457,7 +456,7 @@ input[type=range]{accent-color:var(--accent)}
       <p class="status" aria-live="polite">
         <span id="clock">15:00</span><span id="wxLabel">Céu limpo</span><span id="temp">16 °C</span><span class="wind-part">vento <span id="windTop">14</span> km/h <svg class="wind-arrow" id="windArrow" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5v13M3.5 10 8 14.5 12.5 10"/></svg><span id="windDirTxt"></span></span>
       </p>
-      <span class="chips"><button type="button" class="chip atc-chip" id="atcChip" hidden title="Parar o rádio">📻</button><button type="button" class="chip" id="mtlMusicBtn" aria-pressed="false" title="music bem baixinho">🎵 music</button><button type="button" id="mtlPlayBtn" aria-pressed="false" title="Tocar music bem baixinho">▶️ music</button><button type="button" id="viauGoBtn" title="Ir para o Terminal Viau (pórticos, navio atracado e pátio)">⛴️ Terminal Viau</button><button type="button" id="viauBackBtn" title="Voltar à vista geral de Montréal" hidden>← Voltar a Montréal</button><button type="button" class="chip alr-chip" id="alrBtn" aria-pressed="false" hidden>⚠ Obras</button><span class="chip" id="impChip" hidden></span><span class="chip" id="srcChip">Clima estimado</span><span class="chip" id="trafChip">Trânsito simulado</span></span>
+      <span class="chips"><button type="button" class="chip atc-chip" id="atcChip" hidden title="Parar o rádio">📻</button><button type="button" class="chip" id="mtlMusicBtn" aria-pressed="false" title="music bem baixinho">🎵 music</button><button type="button" id="mtlPlayBtn" aria-pressed="false" title="Tocar music bem baixinho">▶️ music</button><a id="viauGoBtn" href="viau/" title="Abrir a maquete completa do Terminal Viau">⛴️ Terminal Viau</a><button type="button" class="chip alr-chip" id="alrBtn" aria-pressed="false" hidden>⚠ Obras</button><span class="chip" id="impChip" hidden></span><span class="chip" id="srcChip">Clima estimado</span><span class="chip" id="trafChip">Trânsito simulado</span></span>
     </header>
 
     <div class="side">
@@ -9709,7 +9708,6 @@ const NAV = {
   oldport: () => { const p = ll(45.5075, -73.5492), d = bearingDir(118); flyTo(V3(p.x, 0.8, p.z), 30, V3(d.x, 0.62, d.z)); },
   port: () => { const f = TERM_BY_ID.racine.frame; flyTo(V3(f.A.x - f.dx * 4, 0.6, f.A.z - f.dz * 4), 66, V3(f.nx, 0.9, f.nz)); },
   termont: () => { const a = TERM_BY_ID.viau.frame, b = TERM_BY_ID.maisonneuve.frame; flyTo(V3((a.A.x + b.A.x) / 2, 0.6, (a.A.z + b.A.z) / 2), 60, V3(b.nx, 0.95, b.nz)); },
-  viau: () => { const f = TERM_BY_ID.viau.frame, cx = f.A.x + f.dx * f.len / 2, cz = f.A.z + f.dz * f.len / 2; flyTo(V3(cx, 0.6, cz), 34, V3(f.nx, 0.8, f.nz)); },
   olympic: () => { const p = ll(...G.LL.stade), f = ll(...OL.foot), d = bearingDir(72); flyTo(V3((p.x + f.x) / 2, 2.5, (p.z + f.z) / 2), 44, V3(d.x, 0.5, d.z)); },
   air: () => flyTo(V3(AP_TILE.cx + 2, AP_Y, AP_TILE.cz + 1), 96, V3(0.53, 0.95, -0.85)),
 };
@@ -10222,21 +10220,9 @@ document.querySelectorAll('#navGroup button').forEach(b => b.addEventListener('c
   if (k === 'termont') { const i = LANDMARKS.findIndex(l => l.termontArea); selectLandmark(i, true); return; }
   if (k === 'port') { const i = LANDMARKS.findIndex(l => l.port); selectLandmark(i, true); return; }
   if (k === 'air') { trafficTab === 'air' || document.querySelector('#trafficTabs [data-tab="air"]').click(); }
+  if (k === 'viau') { location.href = 'viau/'; return; }   // abre a maquete completa do Terminal Viau
   NAV[k]();
 }));
-// botões de navegação rápida: Terminal Viau ⇄ Montréal (o de voltar só aparece com a câmera no Viau)
-function atViauView() {
-  const f = TERM_BY_ID.viau && TERM_BY_ID.viau.frame; if (!f) return false;
-  const cx = f.A.x + f.dx * f.len / 2, cz = f.A.z + f.dz * f.len / 2;
-  return Math.hypot(controls.target.x - cx, controls.target.z - cz) < Math.max(12, f.len * 0.8) && camera.position.distanceTo(controls.target) < 80;
-}
-function syncViauBtns() {
-  const at = atViauView(), go = $('#viauGoBtn'), back = $('#viauBackBtn');
-  if (go) go.hidden = at; if (back) back.hidden = !at;
-}
-$('#viauGoBtn').addEventListener('click', () => { clearSel(); closePops(); NAV.viau(); });
-$('#viauBackBtn').addEventListener('click', () => { clearSel(); closePops(); NAV.home(); });
-syncViauBtns();
 
 window.tryLiveWeather = wxFetch;
 
@@ -10308,7 +10294,7 @@ const clock = new THREE.Clock();
 let elapsed = 0, uiT = 0;
 function uiTick(dt) {
   uiT += dt;
-  if (uiT > 0.5) { uiT = 0; syncViauBtns(); if (trafficTab === 'bus' && rowEls.length !== BUSES.list.filter(b => !b.gone).slice(0, 400).length) rebuildFleet(); if (updateFleet()) rebuildFleet(); updateCardData(); if (S.play) syncUI(); if (LIVE.on) syncAisChip(); if (AIR.live) syncAirChip(); }
+  if (uiT > 0.5) { uiT = 0; if (trafficTab === 'bus' && rowEls.length !== BUSES.list.filter(b => !b.gone).slice(0, 400).length) rebuildFleet(); if (updateFleet()) rebuildFleet(); updateCardData(); if (S.play) syncUI(); if (LIVE.on) syncAisChip(); if (AIR.live) syncAirChip(); }
 }
 function frame() {
   requestAnimationFrame(frame);
