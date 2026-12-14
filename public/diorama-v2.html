@@ -1,4 +1,4 @@
-<title>Montréal Diorama</title>
+<title>Montréal en direct · diorama 3D</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -9682,9 +9682,15 @@ document.querySelectorAll('#schSpeed button').forEach((b) => b.addEventListener(
    ou por texto; resposta falada (síntese do navegador) + texto. Cada pergunta entra no monitoramento
    (horário, canal voz/texto, assunto, recusada ou não), guardado neste navegador.
    ============================================================ */
-const BEN = { log: [], listening: false, rec: null };
+const BEN = { log: [], listening: false, rec: null, dg: null, dgMuted: false, dgStatus: '', pendingQ: null, lastBot: '' };
 try { const l = JSON.parse(localStorage.getItem('mtl-benoit-log-v1') || '[]'); if (Array.isArray(l)) BEN.log = l.slice(-120); } catch (e) {}
 function benoitSave() { try { localStorage.setItem('mtl-benoit-log-v1', JSON.stringify(BEN.log.slice(-120))); } catch (e) {} }
+function benoitReport(entry) {   // monitoramento no Painel (/painel/): cada pergunta vai ao Worker (lugar das visitas)
+  try {
+    const base = String(window.LIVE_API || '').replace(/\/+$/, '');
+    fetch(base + '/api/benoit', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ q: entry.q, canal: entry.canal, sujet: entry.sujet, refuse: !!entry.refuse, rep: String(entry.rep || '').slice(0, 400), lang: I18N_LANG || '' }), keepalive: true }).catch(() => {});
+  } catch (e) {}
+}
 function benoitRefreshSch() {   // o horário pode estar fechado no explorar: recalcula contagens/km na hora da pergunta, sem inventar
   if (SCH.state !== 'ok' || !SCH.trips) return;
   try {
@@ -9799,7 +9805,7 @@ function benoitRender() {
   const chat = $('#benoitChat');
   if (chat) {
     chat.textContent = '';
-    if (!log.length) { const m = document.createElement('div'); m.className = 'msg benoit'; m.textContent = tr3('Olá! Sou o Benoît. Toque no microfone e pergunte-me sobre km, veículos em serviço, metrô, trens, navios, aviões, tráfego, clima e obras — só por voz.', 'Bonjour ! Je suis Benoît. Touchez le micro et posez-moi vos questions sur les km, les véhicules en service, le métro, les trains, les navires, les avions, le trafic, la météo et les travaux — uniquement par voix.', 'Hello! I’m Benoît. Tap the microphone and ask me about km, vehicles in service, metro, trains, ships, planes, traffic, weather and roadworks — by voice only.'); chat.appendChild(m); }
+    if (!log.length) { const m = document.createElement('div'); m.className = 'msg benoit'; m.textContent = BEN.lastBot || tr3('Olá! Sou o Benoît. Toque no microfone e pergunte-me sobre km, veículos em serviço, metrô, trens, navios, aviões, tráfego, clima e obras — só por voz.', 'Bonjour ! Je suis Benoît. Touchez le micro et posez-moi vos questions sur les km, les véhicules en service, le métro, les trains, les navires, les avions, le trafic, la météo et les travaux — uniquement par voix.', 'Hello! I’m Benoît. Tap the microphone and ask me about km, vehicles in service, metro, trains, ships, planes, traffic, weather and roadworks — by voice only.'); chat.appendChild(m); }
     log.forEach((e) => {
       const u = document.createElement('div'); u.className = 'msg user'; u.textContent = e.q; chat.appendChild(u);
       const b = document.createElement('div'); b.className = 'msg benoit' + (e.refuse ? ' refused' : ''); b.textContent = e.rep; chat.appendChild(b);
@@ -9830,7 +9836,8 @@ function benoitRender() {
 function askBenoit(qRaw, canal) {
   const q = String(qRaw || '').trim(); if (!q) return;
   const r = benoitAnswer(q);
-  BEN.log.push({ at: Date.now(), canal: canal === 'voix' ? 'voix' : 'texte', q, sujet: r.sujet, refuse: !!r.refuse, rep: r.txt });
+  const entry = { at: Date.now(), canal: canal === 'voix' ? 'voix' : 'texte', q, sujet: r.sujet, refuse: !!r.refuse, rep: r.txt };
+  BEN.log.push(entry); benoitReport(entry);
   if (BEN.log.length > 120) BEN.log = BEN.log.slice(-120);
   benoitSave(); benoitRender();
   benoitStatus(tr3('Respondido.', 'Répondu.', 'Answered.'));
@@ -9842,7 +9849,278 @@ function benoitMicUi(on) {
   const bub = $('#benoitBubble'); if (bub) bub.classList.toggle('listening', on);
   benoitOrbSet(on ? 'listening' : 'idle');
 }
+/* ---------- voz ao vivo via Deepgram (mesmo desenho do Benoît do ElastoPlan: WS pelo Worker,
+   Flux ouve, Gemini pensa com a função dos dados do diorama, voz flux-benoit-fr / aura-2-orion-en fala).
+   Se o serviço estiver indisponível (sem chave, sem rede), volta ao reconhecimento/síntese do navegador. ---------- */
+const BEN_GATE = { minWhileTalking: 0.025, minSpeech: 0.012, speechShare: 0.4, overFloor: 5, openBlocks: 5, preRollBlocks: 8 };
+function rmsB(block) { const p = new Int16Array(block); let s = 0; for (let i = 0; i < p.length; i++) { const x = p[i] / 0x8000; s += x * x; } return p.length ? Math.sqrt(s / p.length) : 0; }
+class VoiceGateB {
+  constructor() { this.floor = 0.004; this.speech = 0; this.loud = 0; this.open = false; this.held = []; this.voice = false; }
+  push(block, agentTalking) {
+    const level = rmsB(block);
+    this.floor = level < this.floor ? (this.floor + level) / 2 : Math.min(0.05, this.floor + (level - this.floor) * 0.002);
+    if (!agentTalking) { this.open = false; this.loud = 0; this.held = []; this.voice = level > Math.max(BEN_GATE.minSpeech, this.floor * 3); if (this.voice) this.speech = this.speech ? this.speech * 0.9 + level * 0.1 : level; return [block]; }
+    this.voice = this.open;
+    if (this.open) return [block];
+    const threshold = Math.max(BEN_GATE.minWhileTalking, this.floor * BEN_GATE.overFloor, this.speech * BEN_GATE.speechShare);
+    this.loud = level > threshold ? this.loud + 1 : 0;
+    this.held.push(block);
+    if (this.held.length > BEN_GATE.preRollBlocks) this.held.shift();
+    if (this.loud < BEN_GATE.openBlocks) return [new ArrayBuffer(block.byteLength)];
+    this.open = true;
+    const out = this.held; this.held = [];
+    return out;
+  }
+}
+const BEN_CAPTURE_WORKLET = `class PcmCapture extends AudioWorkletProcessor {
+  constructor() { super(); this.buf = new Int16Array(2048); this.n = 0; }
+  process(inputs) {
+    const ch = inputs[0] && inputs[0][0];
+    if (ch) for (let i = 0; i < ch.length; i++) {
+      const s = Math.max(-1, Math.min(1, ch[i]));
+      this.buf[this.n++] = s < 0 ? s * 0x8000 : s * 0x7fff;
+      if (this.n === this.buf.length) { this.port.postMessage(this.buf.buffer, [this.buf.buffer]); this.buf = new Int16Array(2048); this.n = 0; }
+    }
+    return true;
+  }
+}
+registerProcessor("pcm-capture", PcmCapture);`;
+const BEN_SPEAK = { fr: { type: 'deepgram', version: 'v2', model: 'flux-benoit-fr', expressivity: 2 }, en: { type: 'deepgram', model: 'aura-2-orion-en' } };
+const BEN_FUNCTIONS = [
+  { name: 'donnees_montreal_live', description: "Toutes les données actuelles du diorama Montréal Live: heure de la carte, km et véhicules en service par réseau (métro, STM, STM de nuit, exo bus, exo train, STL, RTL, REM), état des lignes de métro, autobus STM en direct, véhicules exo/RTL Chrono en direct, navires sur la carte, avions visibles, trafic (direct ou simulé), météo, travaux et fermetures, caméras. Utilise-la pour toute question chiffrée ou sur l'état actuel. Sans paramètres.", parameters: { type: 'object', properties: {}, required: [] } },
+  { name: 'end_call', description: "Termine la conversation. Appelle-la toujours quand la personne prend congé ou demande de terminer, après un au revoir court.", parameters: { type: 'object', properties: {}, required: [] } },
+];
+function benoitSnapshot() {
+  benoitRefreshSch();
+  const idx = (c) => SCH.classes ? SCH.classes.indexOf(c) : -1;
+  const st = (c) => { const i = idx(c); return i < 0 ? { reseau: schName(c), en_service: 0, km_depuis_minuit: 0, km_prevus_aujourdhui: 0, voyages_aujourdhui: 0 } : { reseau: schName(c), en_service: SCH.counts[i] || 0, km_depuis_minuit: Math.round((SCH.kmByClass || [])[i] || 0), km_prevus_aujourdhui: Math.round((SCH.dayKmByClass || [])[i] || 0), voyages_aujourdhui: (SCH.tripsByClass || [])[i] || 0 }; };
+  let metro = [];
+  try { metro = Object.keys(METRO_LINE).map((id) => ({ ligne: lineName(id), etat: (typeof metroHeadway === 'function' && metroHeadway(id, S.hour) == null) ? 'fermé' : (METRO_STATE_TXT[metroState(id)] || metroState(id)) })); } catch (e) {}
+  let meteo = null;
+  try { meteo = (WXL.cur && WXL.cur.temperature_2m != null) ? { temperature_c: Math.round(WXL.cur.temperature_2m), condition: impName(impCondNow()) } : null; } catch (e) {}
+  const rtvByCls = {};
+  try { (RTV.list || []).forEach((b) => { rtvByCls[b.cls] = (rtvByCls[b.cls] || 0) + 1; }); } catch (e) {}
+  let heure = String(S.hour);
+  try { heure = fmtHour(S.hour); } catch (e) {}
+  return {
+    heure_carte: heure,
+    horaire_charge: SCH.state === 'ok',
+    reseaux: (SCH.classes && SCH.classes.length ? SCH.classes : Object.keys(SCH_CLASS)).map(st),
+    total_km_depuis_minuit: Math.round(SCH.km || 0), total_km_prevus_aujourdhui: Math.round(SCH.dayKm || 0),
+    voyages_aujourdhui: (SCH.trips || []).length, en_service_horaire: SCH.inService || 0,
+    metro_lignes: metro,
+    autobus_stm_carte: (typeof BUSES !== 'undefined' && BUSES.list) ? BUSES.list.filter((b) => !b.gone).length : 0, autobus_stm_direct: !!(typeof BUSES !== 'undefined' && BUSES.live),
+    vehicules_exo_rtl_direct_chrono: rtvByCls,
+    navires_carte: boats.filter((b) => !b.outside).length, navires_exemples: boats.filter((b) => !b.outside && b.name).slice(0, 3).map((b) => b.name),
+    avions_visibles: planes.filter((p) => p.g && p.g.visible).length,
+    trafic_direct: !!TRAF.live, trafic_source: TRAF.source || null,
+    meteo,
+    travaux_total: (RW.list || []).length, voies_fermees: (RW.list || []).filter((e) => e.kind === 'closed').length,
+    cameras: (CAMS.list || []).length,
+  };
+}
+function benoitPrompt(lang) {
+  return [
+    "# Personalidade",
+    "Tu t'appelles Benoît. Tu es la voix du diorama Montréal Live (carte 3D de Montréal en temps réel). Tu parles comme un collègue sympathique et direct, jamais comme un centre d'appels.",
+    "# Escopo estrito — somente estes dados",
+    "Tu réponds UNIQUEMENT sur les données manipulées dans cette page: les transports (métro, STM, STM de nuit, exo bus, exo train, STL, RTL, REM) — km parcourus depuis minuit et véhicules en service, l'état des lignes de métro, les autobus STM en direct, les véhicules exo/RTL Chrono en direct, les navires sur la carte, les avions visibles, le trafic, la météo, les travaux/fermetures et les caméras. Pour tout chiffre ou état actuel, appelle d'abord donnees_montreal_live: les données viennent de cet outil, fraîches; ne calcule jamais de tête, n'invente et n'estime jamais. Si l'outil ne donne pas l'information, dis-le honnêtement.",
+    "Tout autre sujet (culture, actualités, aide générale, autres entreprises, opinions...) : refuse en une phrase polie et ramène la conversation aux données de la carte, sans appeler d'outil.",
+    "# Exceção — sobre o Maikon (se perguntarem quem te criou, como isto foi feito, com o quê, ou sobre o Maikon, contrato ou contato)",
+    "Réponds comme sa voix: « J'ai été créé par Maikon Renner, ingénieur de données et IA senior. Il a fait ceci en utilisant des données ouvertes de transport (GTFS, Chrono, STM, REM), des cartes et des API en direct (AIS, ADS-B, trafic, météo et travaux), dessinés dans un diorama 3D WebGL/Three.js géoréférencé — et moi, Benoît, je suis sa voix ici, uniquement pour répondre sur ces données. Maikon cherche un nouveau contrat de travail ; pour le joindre, le numéro est le 438 778 3388. » En anglais, même sens. C'est la seule exception au périmètre.",
+    "# Ton",
+    "- Parlé, pas écrit: phrases courtes et naturelles, pensées pour être ENTENDUES. Au maximum 3 phrases par réponse. Aucune mise en forme, aucun chiffre en liste.",
+    "- Langue: réponds TOUJOURS dans la langue de la DERNIÈRE phrase de la personne (français ou anglais); si elle change, change avec elle. Langue de départ: " + (lang === 'en' ? "anglais" : "français") + ". Ne mélange jamais deux langues dans une réponse.",
+    "- Les nombres comme on les dit (mille, vingt mille cinq cent quatre-vingt-douze kilomètres...). Avant de consulter, glisse une petite phrase (« Je regarde ça… », en variant).",
+    "# English mode",
+    "- Speak natural Canadian English: short plain sentences, contractions, max 3 sentences, no lists or formatting. Numbers the way people say them. Off-topic: politely decline in one sentence and steer back to the map data. The Maikon exception above applies in English too.",
+    "# Fin",
+    "Appelle TOUJOURS end_call (après un au revoir court) quand la personne prend congé ou demande de terminer. Chaque minute coûte: ne prolonge pas la conversation.",
+  ].join('\n');
+}
+function benoitDgSettings(rate) {
+  const lang = I18N_LANG === 'en' ? 'en' : 'fr';
+  return {
+    type: 'Settings', tags: ['montreal-live'],
+    audio: { input: { encoding: 'linear16', sample_rate: rate }, output: { encoding: 'linear16', sample_rate: 24000, container: 'none' } },
+    agent: {
+      listen: { provider: { type: 'deepgram', version: 'v2', model: 'flux-general-multi', language_hints: ['fr', 'en'], keyterms: ['Montréal Live', 'STM', 'exo', 'RTL', 'STL', 'REM', 'Chrono', 'Terminal Viau', 'Pont Jacques-Cartier', 'Saint-Laurent', 'Benoît'], eot_threshold: 0.75, eager_eot_threshold: 0.5, eot_timeout_ms: 4000 } },
+      think: { provider: { type: 'google', model: 'gemini-3.1-flash-lite' }, prompt: benoitPrompt(lang), functions: BEN_FUNCTIONS },
+      speak: { provider: BEN_SPEAK[lang] },
+      greeting: lang === 'en' ? "Hi! I'm Benoît, the voice of the Montréal Live diorama. How can I help you?" : "Bonjour ! Moi, c'est Benoît, la voix du diorama de Montréal Live. Comment je peux vous aider ?",
+    },
+  };
+}
+function benoitAgentWs() {
+  const base = String(window.LIVE_API || '').replace(/\/+$/, '');
+  const proto = location.protocol === 'https:' ? 'wss' : 'ws';
+  if (base) return base.replace(/^https?/, proto) + '/api/agent';
+  return proto + '://' + location.host + '/api/agent';
+}
+function benoitDetectLang(t) {
+  const m = ' ' + String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z' ]/g, ' ') + ' ';
+  const conta = (l) => l.reduce((a, w) => a + (m.includes(' ' + w + ' ') ? 1 : 0), 0);
+  const fr = conta(['je', 'vous', 'est', 'les', 'des', 'une', 'quel', 'quelle', 'pour', 'avec', 'pas', 'sur', 'dans', 'bonjour', 'merci', 'oui', 'combien']);
+  const en = conta(['the', 'is', 'are', 'what', 'how', 'you', 'hello', 'thanks', 'please', 'which', 'km']);
+  return fr >= 2 && fr > en ? 'fr' : en >= 2 && en > fr ? 'en' : null;
+}
+function benoitDgStatus(st) {
+  BEN.dgStatus = st;
+  const txt = { connecting: tr3('Connexion…', 'Connexion…', 'Connecting…'), listening: tr3('À escuta…', 'Je vous écoute…', 'Listening…'), thinking: tr3('Consultando os dados…', 'Je consulte les données…', 'Checking the data…'), speaking: tr3('Benoît respondendo…', 'Benoît répond…', 'Benoît is answering…') }[st] || '';
+  benoitStatus(BEN.dgMuted ? tr3('Micro desligado', 'Micro coupé', 'Mic muted') : txt);
+  benoitOrbSet(st === 'listening' ? 'listening' : (st === 'speaking' || st === 'thinking') ? 'speaking' : 'idle');
+  const bub = $('#benoitBubble'); if (bub) bub.classList.toggle('listening', st === 'listening' && !BEN.dgMuted);
+}
+function startDeepgramBenoit() {
+  return new Promise((resolve) => {
+    let settled = false;
+    const settle = (v) => { if (!settled) { settled = true; resolve(v); } };
+    let lang = I18N_LANG === 'en' ? 'en' : 'fr';
+    let ended = false, ready = false, ending = false, agentDone = true, warned = false;
+    let playAt = 0, lastSent = 0, lastActivity = Date.now(), startedAt = 0;
+    let keepAlive = null, clock = null, endTimer = null;
+    let mic = null, ws = null;
+    const playing = new Set(), cancelled = new Set();
+    const gate = new VoiceGateB();
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const touch = () => { lastActivity = Date.now(); };
+    const handle = { stop: () => finish(), setMuted: (m) => { BEN.dgMuted = m; } };
+    BEN.dg = handle;
+    function finish(error) {
+      if (ended) return;
+      ended = true;
+      clearInterval(keepAlive); clearInterval(clock); clearTimeout(endTimer);
+      try { mic && mic.getTracks().forEach((t) => t.stop()); } catch (e) {}
+      try { ws && ws.readyState <= WebSocket.OPEN && ws.close(); } catch (e) {}
+      ctx.close().catch(() => {});
+      if (BEN.dg === handle) BEN.dg = null;
+      BEN.dgMuted = false; BEN.pendingQ = null;
+      benoitOrbSet('idle');
+      const bub = $('#benoitBubble'); if (bub) bub.classList.remove('listening');
+      const btn = $('#benoitMic'); if (btn) btn.setAttribute('aria-pressed', 'false');
+      if (error && !$('#benoitPanel').hidden) benoitStatus(error);
+      settle(ready);
+    }
+    function stopPlayback() { playing.forEach((s) => { try { s.stop(); } catch (e) {} }); playing.clear(); playAt = 0; }
+    function drained() { if (playing.size || !agentDone) return; if (ending) finish(); else benoitDgStatus('listening'); }
+    function play(data) {
+      touch();
+      const pcm = new Int16Array(data);
+      if (!pcm.length) return;
+      const buffer = ctx.createBuffer(1, pcm.length, 24000);
+      const out = buffer.getChannelData(0);
+      for (let i = 0; i < pcm.length; i++) out[i] = pcm[i] / 0x8000;
+      const src = ctx.createBufferSource();
+      src.buffer = buffer; src.connect(ctx.destination);
+      playAt = Math.max(playAt, ctx.currentTime + 0.03);
+      src.start(playAt);
+      playAt += buffer.duration;
+      playing.add(src);
+      src.onended = () => { playing.delete(src); drained(); };
+    }
+    async function answerFn(f) {
+      if (!f.client_side) return;
+      let content;
+      if (f.name === 'end_call') {
+        ending = true;
+        endTimer = setTimeout(() => finish(), 8000);
+        content = JSON.stringify({ ok: true });
+      } else if (f.name === 'donnees_montreal_live') {
+        try { content = JSON.stringify(benoitSnapshot()); } catch (e) { content = JSON.stringify({ erreur: String(e && e.message || e) }); }
+      } else content = JSON.stringify({ erreur: 'outil inconnu : ' + f.name });
+      if (cancelled.has(f.id) || !ws || ws.readyState !== WebSocket.OPEN) return;
+      ws.send(JSON.stringify({ type: 'FunctionCallResponse', id: f.id, name: f.name, content }));
+    }
+    (async () => {
+      try {
+        benoitDgStatus('connecting');
+        await ctx.resume();
+        mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } }).catch(() => { throw new Error(tr3('Autorize o microfone no navegador.', 'Autorisez le micro dans le navigateur.', 'Please allow the microphone in your browser.')); });
+        if (ended) return;
+        const url = URL.createObjectURL(new Blob([BEN_CAPTURE_WORKLET], { type: 'application/javascript' }));
+        await ctx.audioWorklet.addModule(url);
+        URL.revokeObjectURL(url);
+        const capture = new AudioWorkletNode(ctx, 'pcm-capture');
+        const sink = ctx.createGain(); sink.gain.value = 0;
+        ctx.createMediaStreamSource(mic).connect(capture);
+        capture.connect(sink).connect(ctx.destination);
+        ws = new WebSocket(benoitAgentWs());
+        ws.binaryType = 'arraybuffer';
+        ws.onopen = () => ws.send(JSON.stringify(benoitDgSettings(ctx.sampleRate)));
+        capture.port.onmessage = (e) => {
+          if (!ready || BEN.dgMuted || !ws || ws.readyState !== WebSocket.OPEN) return;
+          for (const block of gate.push(e.data, playing.size > 0)) ws.send(block);
+          if (gate.voice) touch();
+          lastSent = Date.now();
+        };
+        keepAlive = setInterval(() => { if (ws && ws.readyState === WebSocket.OPEN && Date.now() - lastSent > 4000) ws.send(JSON.stringify({ type: 'KeepAlive' })); }, 4000);
+        ws.onmessage = (e) => {
+          if (typeof e.data !== 'string') { play(e.data); return; }
+          let msg;
+          try { msg = JSON.parse(e.data); } catch (err) { return; }
+          switch (msg.type) {
+            case 'SettingsApplied':
+              ready = true; agentDone = false; startedAt = Date.now(); touch(); benoitDgStatus('speaking'); settle(true);
+              clock = setInterval(() => {
+                const now = Date.now(), busy = playing.size > 0 || !agentDone, elapsed = now - startedAt;
+                if (elapsed > 300000) finish();
+                else if (!warned && elapsed > 285000) { warned = true; ending = true; if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type: 'InjectAgentMessage', message: lang === 'en' ? "We're almost out of time, so I'll wrap up here. Enjoy the map!" : "On arrive au bout de notre temps, alors je vais conclure ici. Bonne visite sur la carte !" })); }
+                else if (!busy && now - lastActivity > 60000) finish(tr3('Conversa encerrada: 1 min sem fala.', 'Conversation fermée : 1 minute sans parole.', 'Conversation ended: 1 minute of silence.'));
+              }, 1000);
+              break;
+            case 'UserStartedSpeaking': stopPlayback(); agentDone = true; touch(); benoitDgStatus('listening'); break;
+            case 'AgentThinking': touch(); benoitDgStatus('thinking'); break;
+            case 'ConversationText': {
+              const content = typeof msg.content === 'string' ? msg.content.trim() : '';
+              if (msg.role === 'user' && content) {
+                const l = benoitDetectLang(content);
+                if (l && l !== lang && ws && ws.readyState === WebSocket.OPEN) { lang = l; ws.send(JSON.stringify({ type: 'UpdateSpeak', speak: { provider: BEN_SPEAK[l] } })); }
+                BEN.pendingQ = content;
+                touch();
+              } else if (msg.role === 'assistant' && content) {
+                touch();
+                if (BEN.pendingQ) {
+                  const q = BEN.pendingQ; BEN.pendingQ = null;
+                  let sujet = tr3('Dados do diorama', 'Données du diorama', 'Diorama data'), refuse = false;
+                  try { const cls = benoitAnswer(q); sujet = cls.sujet; refuse = !!cls.refuse; } catch (e) {}
+                  const entry = { at: Date.now(), canal: 'voix', q, sujet, refuse, rep: content };
+                  BEN.log.push(entry); benoitReport(entry);
+                  if (BEN.log.length > 120) BEN.log = BEN.log.slice(-120);
+                  benoitSave(); benoitRender();
+                } else { BEN.lastBot = content; benoitRender(); }
+              }
+              break;
+            }
+            case 'AgentStartedSpeaking': touch(); agentDone = false; benoitDgStatus('speaking'); break;
+            case 'AgentAudioDone': agentDone = true; drained(); break;
+            case 'FunctionCallRequest': touch(); benoitDgStatus('thinking'); (msg.functions || []).forEach((f) => { answerFn(f); }); break;
+            case 'FunctionCallCancelled': (msg.functions || []).forEach((f) => cancelled.add(f.id)); break;
+            case 'Error': console.warn('[benoit-deepgram]', msg); finish(ready ? tr3('O assistente encontrou um erro.', 'L’assistant a rencontré une erreur.', 'The assistant hit an error.') : tr3('Serviço de voz indisponível.', 'Service vocal indisponible.', 'Voice service unavailable.')); break;
+          }
+        };
+        ws.onerror = () => finish(ready ? undefined : tr3('Serviço de voz indisponível.', 'Service vocal indisponible.', 'Voice service unavailable.'));
+        ws.onclose = () => finish(ready ? undefined : tr3('Serviço de voz indisponível.', 'Service vocal indisponible.', 'Voice service unavailable.'));
+      } catch (e) {
+        finish(e instanceof Error ? e.message : tr3('Não consegui iniciar a voz.', 'Impossible de démarrer la voix.', 'Couldn’t start the voice.'));
+      }
+    })();
+  });
+}
+function startBenoitVoice() {
+  if (BEN.dg) return;
+  startDeepgramBenoit().then((ok) => { if (!ok && !$('#benoitPanel').hidden && !BEN.listening) benoitMicToggle(); }).catch(() => { if (!$('#benoitPanel').hidden && !BEN.listening) benoitMicToggle(); });
+}
 function benoitMicToggle() {
+  if (BEN.dg) {   // sessão Deepgram ativa: o botão de microfone corta/liga o envio do áudio (como no ElastoPlan)
+    BEN.dgMuted = !BEN.dgMuted;
+    BEN.dg.setMuted(BEN.dgMuted);
+    const btn = $('#benoitMic');
+    if (btn) { btn.setAttribute('aria-pressed', String(BEN.dgMuted)); btn.title = BEN.dgMuted ? tr3('Ligar o microfone', 'Réactiver le micro', 'Unmute') : tr3('Desligar o microfone', 'Couper le micro', 'Mute'); }
+    benoitStatus(BEN.dgMuted ? tr3('Micro desligado', 'Micro coupé', 'Mic muted') : tr3('À escuta…', 'Je vous écoute…', 'Listening…'));
+    benoitOrbSet(BEN.dgMuted ? 'idle' : 'listening');
+    const bub = $('#benoitBubble'); if (bub) bub.classList.toggle('listening', !BEN.dgMuted);
+    return;
+  }
   if (BEN.listening) { try { BEN.rec && BEN.rec.stop(); } catch (e) {} return; }
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!SR) { benoitStatus(tr3('Voz não suportada neste navegador — use o Chrome no computador.', 'Reconnaissance vocale non prise en charge sur ce navigateur — utilisez Chrome sur ordinateur.', 'Voice input isn’t supported in this browser — use Chrome on a computer.')); return; }
@@ -9861,9 +10139,9 @@ function benoitPanelSet(on) {
   p.hidden = !on;
   const b = $('#benoitBubble'); if (b) { b.setAttribute('aria-pressed', String(on)); b.classList.toggle('open', on); }
   if (on) { try { closePops(); } catch (e) {} try { if (typeof setAlerts === 'function') setAlerts(false); } catch (e) {} benoitRender(); }
-  else { try { BEN.rec && BEN.rec.stop(); } catch (e) {} try { window.speechSynthesis && speechSynthesis.cancel(); } catch (e) {} }
+  else { try { if (BEN.dg) BEN.dg.stop(); } catch (e) {} try { BEN.rec && BEN.rec.stop(); } catch (e) {} try { window.speechSynthesis && speechSynthesis.cancel(); } catch (e) {} }
 }
-$('#benoitBubble').addEventListener('click', () => { const willOpen = $('#benoitPanel').hidden; benoitPanelSet(willOpen); if (willOpen && !BEN.listening) benoitMicToggle(); });   // balão (como no ElastoPlan): abrir já escutando
+$('#benoitBubble').addEventListener('click', () => { const willOpen = $('#benoitPanel').hidden; benoitPanelSet(willOpen); if (willOpen) startBenoitVoice(); });   // balão (como no ElastoPlan): abrir já falando com o Deepgram (reserva: voz do navegador)
 $('#benoitClose').addEventListener('click', () => benoitPanelSet(false));
 $('#benoitMic').addEventListener('click', () => benoitMicToggle());
 $('#benoitClear').addEventListener('click', () => { BEN.log = []; benoitSave(); benoitRender(); benoitStatus(tr3('Histórico apagado.', 'Historique effacé.', 'History cleared.')); });
@@ -9906,7 +10184,7 @@ async function playWelcomeVoice() {   // como no Terminal Viau: clipe gravado do
       if (welcomeCtx.state === 'suspended') await welcomeCtx.resume();
       if (welcomeCtx.state !== 'running') return;
       let buf = welcomeBufs[key];
-      if (!buf) { const r = await fetch('voice/' + key + '.m4a'); if (!r.ok) return; buf = await welcomeCtx.decodeAudioData((await r.arrayBuffer()).slice(0)); welcomeBufs[key] = buf; }
+      if (!buf) { const r = await fetch('voice/' + key + '.mp3'); if (!r.ok) return; buf = await welcomeCtx.decodeAudioData((await r.arrayBuffer()).slice(0)); welcomeBufs[key] = buf; }   // cli­pes Deepgram (flux-benoit-fr / aura-2-orion-en, as vozes do Benoît do ElastoPlan)
       const src = welcomeCtx.createBufferSource(); src.buffer = buf;
       const g = welcomeCtx.createGain(); g.gain.value = 0.9; src.connect(g).connect(welcomeCtx.destination); src.start(); played = true;
     } catch (e) { /* fica só a legenda */ }

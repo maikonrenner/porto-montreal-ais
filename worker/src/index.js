@@ -399,6 +399,34 @@ async function getJSON(url, headers = {}) {
   return r.json();
 }
 
+/* Voz ao vivo do Benoît (Deepgram Voice Agent, como no ElastoPlan): o navegador abre o WebSocket aqui
+   (origem do site) e o Worker abre o do Deepgram com a chave (secret DEEPGRAM_API_KEY). A conversa
+   pensa/fala no Deepgram; as ferramentas (dados do diorama) rodam no navegador. Teto de 6 min (custo). */
+const AGENT_URL = 'https://agent.deepgram.com/v1/agent/converse';
+const AGENT_MAX_MS = 6 * 60 * 1000;
+async function agentVoice(req, env, originOk) {
+  const origin = req.headers.get('Origin') || '';
+  const local = origin.startsWith('http://localhost') || origin.startsWith('http://127.0.0.1');
+  if (origin && !originOk && !local) return new Response('origine refusée', { status: 403 });
+  if (!env.DEEPGRAM_API_KEY) return new Response('DEEPGRAM_API_KEY absente', { status: 503 });
+  const up = await fetch(AGENT_URL, { headers: { Upgrade: 'websocket', Authorization: `Token ${env.DEEPGRAM_API_KEY}` } });
+  const upstream = up.webSocket;
+  if (!upstream) return new Response(`Deepgram ${up.status}`, { status: 502 });
+  const pair = new WebSocketPair();
+  const client = pair[0], server = pair[1];
+  upstream.accept();
+  server.accept();
+  const close = (code = 1000, reason = '') => { try { server.close(code, reason); } catch (e) {} try { upstream.close(code, reason); } catch (e) {} };
+  const timer = setTimeout(() => close(1000, 'durée maximale'), AGENT_MAX_MS);
+  server.addEventListener('message', (e) => { try { upstream.send(e.data); } catch (err) { close(1011); } });
+  upstream.addEventListener('message', (e) => { try { server.send(e.data); } catch (err) { close(1011); } });
+  server.addEventListener('close', () => { clearTimeout(timer); close(); });
+  upstream.addEventListener('close', () => { clearTimeout(timer); close(); });
+  server.addEventListener('error', () => close(1011));
+  upstream.addEventListener('error', () => close(1011));
+  return new Response(null, { status: 101, webSocket: client });
+}
+
 export default {
   async fetch(req, env) {
     const url = new URL(req.url);
@@ -407,6 +435,8 @@ export default {
     const ok = allowed.includes(origin);
     const cors = ok ? { 'Access-Control-Allow-Origin': origin, 'Access-Control-Expose-Headers': 'X-Captured-At', Vary: 'Origin' } : {};
     if (req.method === 'OPTIONS') return new Response(null, { status: ok ? 204 : 403, headers: { ...cors, 'Access-Control-Allow-Methods': 'GET, POST', 'Access-Control-Allow-Headers': 'Authorization, Content-Type', 'Access-Control-Max-Age': '86400' } });
+    // voz ao vivo do Benoît (Deepgram): WebSocket permanece aberto, fora do CORS comum
+    if (url.pathname === '/api/agent' && (req.headers.get('Upgrade') || '').toLowerCase() === 'websocket') return agentVoice(req, env, ok);
     // visitas: a maquete avisa quando alguém abre e quando sai; o painel lê com a chave de administrador
     if (url.pathname === '/api/hit' && req.method === 'POST') {
       if (!ok) return new Response(null, { status: 403 });
@@ -435,6 +465,25 @@ export default {
     if (url.pathname === '/api/messages') {
       if (!env.ADMIN_KEY || req.headers.get('Authorization') !== 'Bearer ' + env.ADMIN_KEY) return json({ error: 'chave inválida' }, 401, cors);
       const r = await env.STATS.get(env.STATS.idFromName('visitas')).fetch(new Request('https://stats/msgs', { method: req.method, body: req.method === 'POST' ? await req.text() : undefined }));
+      return new Response(r.body, { status: r.status, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...cors } });
+    }
+    // perguntas ao Benoît (voz): entram sem chave, com limite por conexão; a leitura é só no painel (chave de administrador)
+    if (url.pathname === '/api/benoit' && req.method === 'POST' && !(env.ADMIN_KEY && req.headers.get('Authorization') === 'Bearer ' + env.ADMIN_KEY)) {   // com a chave do painel, cai na leitura/ações logo abaixo
+      if (!ok) return new Response(null, { status: 403 });
+      const ip = req.headers.get('CF-Connecting-IP') || 'x', now = Date.now(), rk = 'benoit:' + ip;
+      const hits = (RATE.get(rk) || []).filter((t) => now - t < 600e3);
+      if (hits.length >= 30) return json({ error: 'muitas perguntas' }, 429, cors);
+      hits.push(now); RATE.set(rk, hits); if (RATE.size > 5000) RATE.clear();
+      const body = await req.text();
+      if (body.length > 4000) return json({ error: 'pergunta longa demais' }, 413, cors);
+      let b; try { b = JSON.parse(body); } catch (e) { return json({ error: 'formato' }, 400, cors); }
+      const cf = req.cf || {};
+      const r = await env.STATS.get(env.STATS.idFromName('visitas')).fetch(new Request('https://stats/benoit-q', { method: 'POST', body: JSON.stringify({ q: b.q, canal: b.canal, sujet: b.sujet, refuse: b.refuse, rep: b.rep, lang: b.lang, geo: { country: cf.country || null, region: cf.region || null, city: cf.city || null, net: cf.asOrganization || null } }) }));
+      return new Response(r.body, { status: r.status, headers: { 'Content-Type': 'application/json; charset=utf-8', ...cors } });
+    }
+    if (url.pathname === '/api/benoit') {
+      if (!env.ADMIN_KEY || req.headers.get('Authorization') !== 'Bearer ' + env.ADMIN_KEY) return json({ error: 'chave inválida' }, 401, cors);
+      const r = await env.STATS.get(env.STATS.idFromName('visitas')).fetch(new Request('https://stats/benoit', { method: req.method, body: req.method === 'POST' ? await req.text() : undefined }));
       return new Response(r.body, { status: r.status, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...cors } });
     }
     if (url.pathname === '/api/stats') {
@@ -1117,6 +1166,8 @@ export class Stats extends DurableObject {
     // mensagens deixadas no balão do app
     this.sql.exec(`CREATE TABLE IF NOT EXISTS msgs (id INTEGER PRIMARY KEY AUTOINCREMENT, ts INTEGER NOT NULL, name TEXT, contact TEXT, msg TEXT NOT NULL,
       lang TEXT, vid TEXT, country TEXT, region TEXT, city TEXT, net TEXT, read INTEGER DEFAULT 0)`);
+    // perguntas feitas ao Benoît no diorama (voz): monitoramento na página /painel/
+    this.sql.exec(`CREATE TABLE IF NOT EXISTS benoit (id INTEGER PRIMARY KEY AUTOINCREMENT, ts INTEGER NOT NULL, canal TEXT, q TEXT NOT NULL, sujet TEXT, refuse INTEGER DEFAULT 0, rep TEXT, lang TEXT, country TEXT, region TEXT, city TEXT, net TEXT)`);
   }
   async fetch(req) {
     const url = new URL(req.url);
@@ -1158,6 +1209,27 @@ export class Stats extends DurableObject {
       }
       const rows = this.sql.exec('SELECT * FROM msgs ORDER BY ts DESC LIMIT 300').toArray();
       return json({ rows, unread: rows.filter((r) => !r.read).length });
+    }
+    if (url.pathname === '/benoit-q') {
+      let b; try { b = await req.json(); } catch (e) { return json({ error: 'formato' }, 400); }
+      const q = typeof b.q === 'string' ? b.q.trim() : '';
+      if (q.length < 1 || q.length > 500) return json({ error: 'pergunta vazia ou longa demais' }, 400);
+      this.sql.exec('INSERT INTO benoit (ts, canal, q, sujet, refuse, rep, lang, country, region, city, net) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        Date.now(), clip(b.canal, 10) || 'voix', q, clip(b.sujet, 80), b.refuse ? 1 : 0, clip(b.rep, 400), clip(b.lang, 12),
+        (b.geo && b.geo.country) || null, (b.geo && b.geo.region) || null, (b.geo && b.geo.city) || null, clip(b.geo && b.geo.net, 80));
+      if (Math.random() < 0.02) this.sql.exec('DELETE FROM benoit WHERE ts < ?', Date.now() - 400 * 864e5);
+      return json({ ok: true });
+    }
+    if (url.pathname === '/benoit') {
+      if (req.method === 'POST') {
+        let b; try { b = await req.json(); } catch (e) { return json({ error: 'formato' }, 400); }
+        const id = Math.floor(+b.id);
+        if (b.action === 'delete') this.sql.exec('DELETE FROM benoit WHERE id = ?', id);
+        else return json({ error: 'ação' }, 400);
+      }
+      const rows = this.sql.exec('SELECT * FROM benoit ORDER BY ts DESC LIMIT 300').toArray();
+      const tot = this.sql.exec("SELECT COUNT(*) AS n, SUM(canal = 'voix') AS v, SUM(refuse) AS r, MAX(ts) AS last FROM benoit").toArray()[0] || {};
+      return json({ rows, stats: { total: tot.n || 0, voix: tot.v || 0, refuse: tot.r || 0, last: tot.last || null } });
     }
     if (url.pathname === '/rows') {
       const days = Math.max(1, Math.min(400, +url.searchParams.get('days') || 30));

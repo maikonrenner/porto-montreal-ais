@@ -35,7 +35,7 @@ const ymd = process.argv[2] || new Intl.DateTimeFormat('en-CA', { timeZone: 'Ame
 
   // diorama completo (v2) na raiz, no mesmo invólucro que o servidor local usa
   const frag = fs.readFileSync(path.join(root, 'public', 'diorama-v2.html'), 'utf8');
-  const title = 'Montréal ao vivo · diorama 3D', desc = 'Maquete 3D de Montréal com o Porto e o Terminal Viau, navios e aviões em tempo real, o transporte do dia, clima e sol.';
+  const title = 'Montréal en direct · diorama 3D', desc = 'Maquette 3D de Montréal avec le Port et le Terminal Viau, navires et avions en temps réel, le transport du jour, la météo et le soleil.';
   fs.writeFileSync(path.join(out, 'index.html'), '<!doctype html><html lang="fr-CA"><head><meta charset="utf-8">' +
     '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">' +
     '<title>' + title + '</title><meta name="description" content="' + desc + '">' +

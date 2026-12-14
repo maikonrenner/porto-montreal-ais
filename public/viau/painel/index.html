@@ -133,6 +133,8 @@
 
   <section class="msgs" id="msgBox"><h2>Mensagens <small id="msgCount"></small></h2><div id="msgList"></div></section>
 
+  <section class="msgs" id="benoitBox"><h2>Benoît — perguntas por voz <small id="benoitCount"></small></h2><div id="benoitList"></div></section>
+
   <div class="figures">
     <div class="fig"><b id="fVisits">–</b><span>visitas</span></div>
     <div class="fig"><b id="fPeople">–</b><span>pessoas diferentes</span></div>
@@ -197,7 +199,7 @@
       if (!r.ok) throw new Error('HTTP ' + r.status);
       data = await r.json();
       $('login').hidden = true; $('dash').hidden = false;
-      render(); loadMsgs();
+      render(); loadMsgs(); loadBenoit();
       $('status').textContent = 'Atualizado às ' + new Intl.DateTimeFormat('pt-BR', { hour: '2-digit', minute: '2-digit' }).format(Date.now()) + '. Atualiza sozinho a cada minuto.';
       clearInterval(timer); timer = setInterval(load, 60000);
     } catch (e) {
@@ -248,6 +250,32 @@
       loadMsgs({ id: +b.dataset.id, action: b.dataset.a });
     };
     document.title = (d.unread ? `(${d.unread}) ` : '') + 'Acessos · Montréal Live';
+  }
+
+  // perguntas feitas ao Benoît por voz no diorama (independem do período escolhido)
+  async function loadBenoit(action) {
+    const key = ls.get('ml-panel-key'); if (!key) return;
+    try {
+      const r = await fetch(`${API}/api/benoit`, action ? { method: 'POST', headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' }, body: JSON.stringify(action) } : { headers: { Authorization: 'Bearer ' + key }, cache: 'no-store' });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      renderBenoit(await r.json());
+    } catch (e) { $('benoitCount').textContent = '(não foi possível carregar agora)'; }
+  }
+  function renderBenoit(d) {
+    const rows = d.rows || [], st = d.stats || {};
+    $('benoitCount').innerHTML = st.total ? `${fmtN.format(st.total)} pergunta${st.total === 1 ? '' : 's'} · ${fmtN.format(st.voix || 0)} por voz · <b>${fmtN.format(st.refuse || 0)} fora de assunto</b>` : '';
+    $('benoitList').innerHTML = rows.length ? rows.map((m) => `<article class="msg">
+        <div class="head"><b>${esc(m.sujet || 'Dados do diorama')}</b>
+          <span>${fmtWhen(m.ts)} · ${esc([m.city, country(m.country)].filter(Boolean).join(', '))}${m.net ? ' · ' + esc(m.net) : ''}</span>
+          ${m.refuse ? '<span style="color:var(--accent);font-weight:600">fora de assunto (recusado)</span>' : ''}</div>
+        <div class="text">“${esc(m.q)}”</div>
+        ${m.rep ? `<div class="text" style="color:var(--muted)">Benoît: ${esc(m.rep)}</div>` : ''}
+        <div class="acts"><button data-id="${m.id}">Apagar</button></div>
+      </article>`).join('') : '<p class="empty">Nenhuma pergunta ao Benoît ainda. Quando alguém falar com ele no diorama, aparece aqui.</p>';
+    for (const b of $('benoitList').querySelectorAll('button')) b.onclick = () => {
+      if (!confirm('Apagar esta pergunta do monitoramento? Não dá para desfazer.')) return;
+      loadBenoit({ id: +b.dataset.id, action: 'delete' });
+    };
   }
 
   function render() {
