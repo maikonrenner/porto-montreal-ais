@@ -9664,7 +9664,7 @@ function presentSet(on) {
   if (on) {
     closePops(); if (sel.type) $('#cardClose').click();
     if (schSource()) { setSchedule(true); wxSim(); S.playSec = 120; S.play = true; }
-  } else if (S.play) { S.play = false; wxLive(); }
+  } else { if (S.play) { S.play = false; wxLive(); } setSchedule(false); }   // entrar no diorama (explorar): fecha o Transporte em movimento — chega limpo, sem o painel aberto
   if (on) hideWelcome();
   syncUI(); presentRender();
   if (!on) exploreFlyToDiorama();   // apresentação → explorar: voo da câmera até o diorama + boas-vindas
