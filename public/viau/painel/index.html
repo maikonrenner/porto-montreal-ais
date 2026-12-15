@@ -134,6 +134,10 @@
   .place-row:hover td { background: rgba(255, 255, 255, 0.045); }
   .place-row.sel td { background: var(--accent-soft); }
   .place-row.sel { --p: 100%; }
+  .cell-place { cursor: pointer; }
+  .cell-place:hover { color: var(--accent); }
+  .cell-place.sel { color: var(--accent); font-weight: 600; }
+  .map-filter { color: var(--accent); font-size: 12px; }
   .table-scroll { overflow-x: auto; }
   @media (max-width: 900px) { section { padding: 14px 16px; } }
   @media (max-width: 520px) { .wrap { padding: 18px 12px 48px; } h1 { font-size: 30px; } .fig { padding: 12px 14px; } .fig b { font-size: 24px; } .voice-first { max-width: 170px; } .controls { width: 100%; } .seg { max-width: 100%; overflow-x: auto; } .modal-box { padding: 14px 16px; } header { gap: 10px; } }
@@ -194,16 +198,16 @@
   <div class="grid">
     <section><h2>Onde estão <small id="mapNote"></small></h2><div id="map"></div></section>
     <section><h2>Visitas por dia</h2><div class="chart" id="chart"></div><div class="axis"><span id="axFrom"></span><span id="axTo"></span></div>
-      <h2 style="margin-top:22px">Cidades</h2><table id="tCities"></table></section>
+      <h2 style="margin-top:22px">Cidades <small>clique numa cidade para filtrar</small></h2><table id="tCities"></table></section>
     <section class="wide">
       <div class="tables">
-        <div><h2>Países</h2><table id="tCountries"></table></div>
+        <div><h2>Países <small>clique num país para filtrar</small></h2><table id="tCountries"></table></div>
         <div><h2>De onde vieram</h2><table id="tSources"></table></div>
         <div><h2>Aparelho e navegador</h2><table id="tDevices"></table></div>
         <div><h2>Rede</h2><table id="tNets"></table></div>
       </div>
     </section>
-    <section class="wide"><h2>Últimas visitas <small>horário de Montréal</small></h2><div class="recent"><table id="tRecent"></table></div></section>
+    <section class="wide"><h2>Últimas visitas <small>horário de Montréal · clique na cidade para filtrar</small></h2><div class="recent"><table id="tRecent"></table></div></section>
   </div>
 </div>
 
@@ -445,8 +449,9 @@
 
     const recent = rows.slice(0, 200);
     $('tRecent').innerHTML = recent.length
-      ? '<tr><th>Quando</th><th>Cidade</th><th>Origem</th><th>Rede</th><th>Aparelho</th><th>Visita</th><th class="n">Tempo</th></tr>' + recent.map((r) => `<tr><td>${fmtWhen(r.ts)}</td><td>${esc(r.city || '?')}, ${esc(country(r.country))}${mine(r) ? '<span class="me-tag">você</span>' : ''}</td><td>${esc(origin(r))}</td><td>${esc(r.net || '–')}</td><td>${esc(r.kind || '?')} · ${esc(r.br || '?')}</td><td>${!r.vid ? '–' : nth.get(r) === 1 ? 'primeira' : `voltou (${nth.get(r)}ª)`}</td><td class="n">${fmtDur(r.dur)}</td></tr>`).join('')
+      ? '<tr><th>Quando</th><th>Cidade</th><th>Origem</th><th>Rede</th><th>Aparelho</th><th>Visita</th><th class="n">Tempo</th></tr>' + recent.map((r) => `<tr><td>${fmtWhen(r.ts)}</td><td class="cell-place${placeSelCity(r) ? ' sel' : ''}" data-kind="city" data-city="${esc(r.city || '')}" data-region="${esc(r.region || '')}" data-country="${esc(r.country || '')}" title="Clique para filtrar por esta cidade">${esc(r.city || '?')}, ${esc(country(r.country))}${mine(r) ? '<span class="me-tag">você</span>' : ''}</td><td>${esc(origin(r))}</td><td>${esc(r.net || '–')}</td><td>${esc(r.kind || '?')} · ${esc(r.br || '?')}</td><td>${!r.vid ? '–' : nth.get(r) === 1 ? 'primeira' : `voltou (${nth.get(r)}ª)`}</td><td class="n">${fmtDur(r.dur)}</td></tr>`).join('')
       : '<tr><td class="empty">Nenhuma visita no período. Quando alguém abrir o link, aparece aqui.</td></tr>';
+    $('tRecent').querySelectorAll('td.cell-place').forEach((td) => td.onclick = () => togglePlace({ kind: 'city', city: td.dataset.city || '', region: td.dataset.region || '', country: td.dataset.country || '' }));
 
     // mapa: um círculo por cidade, do tamanho das visitas
     if (window.L) {
@@ -461,8 +466,12 @@
       const maxN = pts[0]?.n || 1;
       for (const c of pts) {
         const cSel = placeSelCity(c.r) || placeSelCountry(c.r);
-        L.circleMarker([c.r.lat, c.r.lon], { radius: cSel ? 9 + 20 * Math.sqrt(c.n / maxN) : 5 + 16 * Math.sqrt(c.n / maxN), color: cSel ? '#ffffff' : '#ff6a1a', weight: cSel ? 3 : 1.5, fillColor: '#ff6a1a', fillOpacity: cSel ? 0.55 : (placeFilter ? 0.15 : 0.35) })
-          .bindPopup(`<b>${esc(c.r.city || 'Cidade desconhecida')}</b><br>${esc(country(c.r.country))}<br>${c.n} visita${c.n === 1 ? '' : 's'}`).addTo(layer);
+        const marker = L.circleMarker([c.r.lat, c.r.lon], { radius: cSel ? 9 + 20 * Math.sqrt(c.n / maxN) : 5 + 16 * Math.sqrt(c.n / maxN), color: cSel ? '#ffffff' : '#ff6a1a', weight: cSel ? 3 : 1.5, fillColor: '#ff6a1a', fillOpacity: cSel ? 0.55 : (placeFilter ? 0.15 : 0.35) })
+          .bindPopup(`<b>${esc(c.r.city || 'Cidade desconhecida')}</b><br>${esc(country(c.r.country))}<br>${c.n} visita${c.n === 1 ? '' : 's'}<br><a href="#" class="map-filter">Filtrar visitas e perguntas deste lugar</a>`).addTo(layer);
+        marker.on('popupopen', (e) => {
+          const link = e.popup.getElement()?.querySelector('.map-filter');
+          if (link) link.onclick = (ev) => { ev.preventDefault(); togglePlace({ kind: 'city', city: c.r.city || '', region: c.r.region || '', country: c.r.country || '' }); map.closePopup(); };
+        });
       }
       $('mapNote').textContent = pts.length ? 'posição aproximada da cidade' : '';
       if (pts.length) map.fitBounds(L.latLngBounds(pts.map((c) => [c.r.lat, c.r.lon])).pad(0.4), { maxZoom: 9 });
