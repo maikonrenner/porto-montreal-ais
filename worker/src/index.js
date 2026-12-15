@@ -502,10 +502,10 @@ export default {
     }
     if (url.pathname === '/api/stats') {
       if (!env.ADMIN_KEY || req.headers.get('Authorization') !== 'Bearer ' + env.ADMIN_KEY) return json({ error: 'chave inválida' }, 401, cors);
-      if (req.method === 'DELETE') {   // limpar uma visita (testes): ?sid=...
-        const sid = new URL(req.url).searchParams.get('sid') || '';
-        if (!sid) return json({ error: 'sid faltando' }, 400, cors);
-        await env.STATS.get(env.STATS.idFromName('visitas')).fetch(new Request('https://stats/purge?sid=' + encodeURIComponent(sid)));
+      if (req.method === 'DELETE') {   // limpar uma visita (testes): ?sid=... ou ?vid=...
+        const q = new URL(req.url).searchParams, sid = q.get('sid') || '', vid = q.get('vid') || '';
+        if (!sid && !vid) return json({ error: 'sid ou vid faltando' }, 400, cors);
+        await env.STATS.get(env.STATS.idFromName('visitas')).fetch(new Request('https://stats/purge?sid=' + encodeURIComponent(sid) + '&vid=' + encodeURIComponent(vid)));
         return new Response(null, { status: 204, headers: cors });
       }
       const r = await env.STATS.get(env.STATS.idFromName('visitas')).fetch(new Request('https://stats/rows' + url.search));
@@ -1276,9 +1276,10 @@ export class Stats extends DurableObject {
         WHERE ts >= ? ORDER BY ts DESC LIMIT 5000`, cut).toArray();
       return json({ days, now: Date.now(), rows, events });
     }
-    if (url.pathname === '/purge') {   // apaga as visitas de um navegador (sid), usado só para limpar testes
-      const sid = url.searchParams.get('sid') || '';
+    if (url.pathname === '/purge') {   // apaga as visitas de um navegador (sid) ou de um número de teste (vid), usado só para limpar testes
+      const sid = url.searchParams.get('sid') || '', vid = url.searchParams.get('vid') || '';
       if (sid) { this.sql.exec('DELETE FROM hits WHERE sid = ?', sid); this.sql.exec('DELETE FROM cv WHERE sid = ?', sid); }
+      if (vid) { this.sql.exec('DELETE FROM hits WHERE vid = ?', vid); this.sql.exec('DELETE FROM cv WHERE vid = ?', vid); }
       return new Response(null, { status: 204 });
     }
     return new Response(null, { status: 404 });
