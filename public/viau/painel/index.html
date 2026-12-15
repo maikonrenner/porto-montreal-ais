@@ -16,120 +16,104 @@
 -->
 <style>
   :root {
-    --ground: #060b12; --panel: #0c1520; --line: #1b2836; --ink: #eef2f5; --muted: #93a3b3; --faint: #5f7184;
-    --accent: #ff6a1a; --accent-soft: rgba(255, 106, 26, 0.16); --ok: #4cc38a;
+    --ground: #060b12; --panel: #0c1520; --panel-2: #0e1926; --line: #1b2836; --ink: #eef2f5; --muted: #93a3b3; --faint: #5f7184;
+    --accent: #ff6a1a; --accent-soft: rgba(255, 106, 26, 0.16); --ok: #4cc38a; --warn: #ff8f6b;
     --sans: "IBM Plex Sans", system-ui, sans-serif; --mono: "IBM Plex Mono", ui-monospace, monospace; --display: "Big Shoulders Display", sans-serif;
+    --pad: clamp(14px, 2.2vw, 36px); --radius: 16px;
   }
   * { box-sizing: border-box; }
-  html { color-scheme: dark; }
-  body { margin: 0; background: var(--ground); color: var(--ink); font: 400 15px/1.5 var(--sans); -webkit-font-smoothing: antialiased; }
+  html { color-scheme: dark; min-height: 100%; }
+  body { margin: 0; min-height: 100vh; color: var(--ink); font: 400 15px/1.5 var(--sans); -webkit-font-smoothing: antialiased;
+    background: radial-gradient(1200px 640px at 88% -12%, rgba(255, 106, 26, 0.075), transparent 62%),
+      radial-gradient(900px 520px at -8% 108%, rgba(76, 195, 138, 0.05), transparent 60%), var(--ground); }
   ::selection { background: var(--accent); color: #fff; }
   :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   button, input { font: inherit; color: inherit; }
-  .wrap { max-width: 1180px; margin: 0 auto; padding: 28px 20px 64px; }
-  header { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px 24px; margin-bottom: 26px; }
-  h1 { font: 900 46px/0.9 var(--display); margin: 0; letter-spacing: 0.005em; }
-  h1 span { display: block; font: 500 14px/1.4 var(--sans); color: var(--muted); letter-spacing: 0; margin-top: 8px; }
-  .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
-  .seg { display: inline-flex; background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 3px; }
-  .seg button { border: 0; background: none; padding: 6px 13px; border-radius: 999px; cursor: pointer; color: var(--muted); font-weight: 500; font-size: 14px; }
+  [hidden] { display: none !important; }
+  .wrap { width: 100%; max-width: none; padding: 0 var(--pad) 72px; }
+
+  /* barra do topo */
+  .topbar { position: sticky; top: 0; z-index: 30; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px;
+    margin: 0 calc(var(--pad) * -1); padding: 14px var(--pad) 13px; background: rgba(6, 11, 18, 0.88); backdrop-filter: blur(16px); border-bottom: 1px solid var(--line); }
+  .brand { min-width: 0; }
+  h1 { font: 900 clamp(28px, 3vw, 38px)/0.92 var(--display); margin: 0; letter-spacing: 0.005em; white-space: nowrap; }
+  h1 span { display: block; font: 500 10.5px/1.5 var(--mono); color: var(--faint); letter-spacing: 0.1em; text-transform: uppercase; margin-top: 5px; }
+  .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; max-width: 100%; }
+  .seg { display: inline-flex; background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 3px; max-width: 100%; }
+  .seg button { border: 0; background: none; padding: 6px 13px; border-radius: 999px; cursor: pointer; color: var(--muted); font-weight: 500; font-size: 13.5px; white-space: nowrap; }
   .seg button[aria-pressed="true"] { background: var(--ink); color: var(--ground); }
   .seg button:hover:not([aria-pressed="true"]) { color: var(--ink); }
-  label.check { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); font-size: 14px; cursor: pointer; }
+  label.check { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); font-size: 13.5px; cursor: pointer; white-space: nowrap; }
   label.check input { accent-color: var(--accent); width: 16px; height: 16px; }
-  .ghost { border: 1px solid var(--line); background: none; border-radius: 999px; padding: 6px 13px; cursor: pointer; color: var(--muted); font-size: 14px; }
+  .ghost { border: 1px solid var(--line); background: none; border-radius: 999px; padding: 6px 13px; cursor: pointer; color: var(--muted); font-size: 13.5px; white-space: nowrap; }
   .ghost:hover { color: var(--ink); border-color: var(--faint); }
-  .status { font-size: 13px; color: var(--faint); min-height: 20px; margin: -14px 0 18px; }
-  .figures { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; margin-bottom: 22px; }
-  .fig { background: var(--panel); padding: 18px 20px 16px; }
-  .fig b { display: block; font: 600 34px/1.05 var(--mono); font-variant-numeric: tabular-nums; }
-  .fig span { color: var(--muted); font-size: 14px; }
-  .grid { display: grid; grid-template-columns: 1.35fr 1fr; gap: 22px; }
-  section { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; min-width: 0; }
-  section.wide { grid-column: 1 / -1; }
-  h2 { font: 600 16px/1.3 var(--sans); margin: 0 0 14px; }
-  h2 small { font-weight: 400; color: var(--faint); margin-left: 6px; }
-  #map { height: 380px; border-radius: 10px; background: #0a121b; }
+  .status { display: flex; align-items: center; gap: 7px; font-size: 12.5px; color: var(--faint); min-height: 18px; margin: 12px 0; }
+  .status::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 0 3px rgba(76, 195, 138, 0.14); flex: none; }
+  .main-tabs { margin: 0 0 16px; }
+  .main-tabs button { padding: 8px 18px; font-size: 14px; }
+  .view { min-width: 0; }
+  .view-title { font: 600 16px/1.35 var(--sans); margin: 0 0 14px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+  .view-title small { font: 400 12.5px var(--sans); color: var(--faint); }
+
+  /* filtros */
+  .site-filter { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 0 0 14px; }
+  .site-label { font: 600 10.5px/1.2 var(--mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--faint); }
+  .site-hint { color: var(--faint); font-size: 12.5px; }
+  .place-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; background: var(--accent-soft); border: 1px solid rgba(255, 106, 26, 0.35); border-radius: 12px; padding: 9px 13px; margin: 0 0 14px; font-size: 13.5px; }
+  .place-bar b { color: var(--accent); }
+
+  /* indicadores */
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(166px, 1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; margin: 0 0 16px; }
+  .kpi { background: linear-gradient(180deg, rgba(255, 255, 255, 0.028), transparent 72%), var(--panel); padding: 15px 18px 13px; min-width: 0; }
+  .kpi b { display: block; font: 600 clamp(22px, 2vw, 32px)/1.04 var(--mono); font-variant-numeric: tabular-nums; letter-spacing: -0.025em; white-space: nowrap; }
+  .kpi b.long { font-size: clamp(18px, 1.7vw, 27px); }
+  .kpi span { display: block; color: var(--muted); font-size: 13px; margin-top: 5px; }
+  .kpi em { display: block; color: var(--faint); font-size: 11.5px; font-style: normal; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  /* grade do dashboard */
+  .dash-grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 16px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px 20px; min-width: 0; }
+  .card h2 { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font: 600 14.5px/1.3 var(--sans); margin: 0 0 13px; }
+  .card h2 small { font-weight: 400; color: var(--faint); font-size: 12px; }
+  .span-12 { grid-column: span 12; } .span-7 { grid-column: span 7; } .span-6 { grid-column: span 6; }
+  .span-5 { grid-column: span 5; } .span-4 { grid-column: span 4; } .span-3 { grid-column: span 3; }
+
+  /* mapa */
+  #map { height: clamp(300px, 38vh, 470px); border-radius: 11px; background: #0a121b; }
   .leaflet-container { font: 13px/1.4 var(--sans); }
-  /* mapa claro do OpenStreetMap escurecido para o painel */
   .tiles-dark { filter: invert(1) hue-rotate(185deg) brightness(0.82) contrast(0.9) saturate(0.35); }
   .leaflet-popup-content-wrapper, .leaflet-popup-tip { background: var(--panel); color: var(--ink); box-shadow: 0 6px 24px rgba(0, 0, 0, 0.5); }
   .leaflet-control-attribution { background: rgba(6, 11, 18, 0.75) !important; color: var(--faint) !important; }
   .leaflet-control-attribution a { color: var(--muted) !important; }
-  .chart { display: flex; align-items: flex-end; gap: 3px; height: 160px; padding-top: 8px; }
-  .bar { flex: 1; min-width: 3px; display: flex; flex-direction: column; justify-content: flex-end; height: 100%; position: relative; }
-  .bar i { display: block; background: var(--accent); border-radius: 3px 3px 0 0; min-height: 2px; opacity: 0.9; }
+
+  /* gráficos */
+  .chart { display: flex; align-items: flex-end; gap: 3px; height: clamp(140px, 18vh, 200px); padding-top: 6px; }
+  .bar { flex: 1 1 0; min-width: 2px; display: flex; flex-direction: column; justify-content: flex-end; height: 100%; }
+  .bar i { display: block; background: linear-gradient(180deg, #ff8a4d, var(--accent)); border-radius: 3px 3px 0 0; min-height: 2px; opacity: 0.92; }
   .bar i.zero { background: var(--line); }
   .bar:hover i { opacity: 1; filter: brightness(1.15); }
-  .axis { display: flex; justify-content: space-between; color: var(--faint); font: 500 12px var(--mono); margin-top: 8px; }
-  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .axis { display: flex; justify-content: space-between; color: var(--faint); font: 500 11.5px var(--mono); margin-top: 7px; }
+  .hourchart { display: grid; grid-template-columns: repeat(24, 1fr); align-items: end; gap: 2px; height: 104px; margin-top: 4px; }
+  .hour-axis { display: flex; justify-content: space-between; color: var(--faint); font: 500 11px var(--mono); margin-top: 6px; }
+
+  /* leitura rápida */
+  .insights { display: grid; }
+  .insight { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1px 12px; align-items: baseline; padding: 9px 0; border-top: 1px solid var(--line); }
+  .insight:first-child { border-top: 0; padding-top: 0; }
+  .insight:last-child { padding-bottom: 0; }
+  .insight span { color: var(--muted); font-size: 13px; min-width: 0; }
+  .insight b { font: 600 14px/1.3 var(--sans); text-align: right; overflow-wrap: anywhere; }
+  .insight em { grid-column: 1 / -1; font: 400 11.5px var(--mono); color: var(--faint); font-style: normal; }
+
+  /* tabelas */
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
   td, th { padding: 7px 0; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
-  th { color: var(--faint); font-weight: 500; font-size: 13px; }
+  th { color: var(--faint); font-weight: 500; font-size: 12px; letter-spacing: 0.02em; }
   tr:last-child td { border-bottom: 0; }
   td.n, th.n { text-align: right; font-family: var(--mono); font-variant-numeric: tabular-nums; padding-left: 12px; white-space: nowrap; }
-  td .sub { color: var(--faint); font-size: 13px; }
+  td .sub { color: var(--faint); font-size: 12.5px; }
   .share { position: relative; }
-  .share::after { content: ""; position: absolute; left: 0; bottom: -1px; height: 2px; width: var(--p, 0%); background: var(--accent); opacity: 0.55; }
-  .empty { color: var(--faint); font-size: 14px; padding: 6px 0; }
-  .tables { display: grid; grid-template-columns: repeat(2, 1fr); gap: 22px 32px; }
-  .recent { max-height: 420px; overflow: auto; }
-  .recent td { white-space: nowrap; padding-right: 14px; }
-  .recent td:last-child { padding-right: 0; }
-  .me-tag { font-size: 12px; color: var(--accent); background: var(--accent-soft); border-radius: 999px; padding: 1px 8px; margin-left: 6px; }
-  /* entrada com a chave */
-  .login { max-width: 420px; margin: 14vh auto 0; padding: 0 20px; }
-  .login p { color: var(--muted); margin: 14px 0 22px; }
-  .login form { display: flex; gap: 10px; }
-  .login input { flex: 1; min-width: 0; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 11px 14px; font-family: var(--mono); }
-  .login input:focus { border-color: var(--accent); outline: none; }
-  .primary { background: var(--accent); color: #fff; border: 0; border-radius: 10px; padding: 11px 18px; font-weight: 600; cursor: pointer; }
-  .primary:hover { filter: brightness(1.08); }
-  .error { color: #ff8f6b; font-size: 14px; min-height: 22px; margin-top: 12px; }
-  .recent::-webkit-scrollbar { width: 8px; } .recent::-webkit-scrollbar-thumb { background: var(--line); border-radius: 8px; }
-  @media (max-width: 900px) { .grid, .tables { grid-template-columns: 1fr; } .figures { grid-template-columns: repeat(2, 1fr); } }
-  @media (max-width: 520px) { h1 { font-size: 38px; } .fig b { font-size: 28px; } #map { height: 300px; } }
-  /* mensagens do balão do app */
-  .msgs { margin-bottom: 22px; }
-  .msgs h2 small b { color: var(--accent); font-weight: 600; }
-  .msg { padding: 14px 0; border-top: 1px solid var(--line); display: grid; gap: 6px; }
-  .msg:first-child { border-top: 0; padding-top: 4px; }
-  .msg .head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; font-size: 13px; color: var(--muted); }
-  .msg .head b { color: var(--ink); font-size: 15px; font-weight: 600; }
-  .msg .head a { color: var(--accent); text-decoration: none; } .msg .head a:hover { text-decoration: underline; }
-  .msg .text { font-size: 15px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; max-width: 75ch; }
-  .msg .acts { display: flex; gap: 8px; margin-top: 2px; }
-  .msg .acts button { border: 1px solid var(--line); background: none; color: var(--muted); border-radius: 999px; padding: 4px 11px; font-size: 13px; cursor: pointer; }
-  .msg .acts button:hover { color: var(--ink); border-color: var(--faint); }
-  .msg.unread { position: relative; padding-left: 16px; }
-  .msg.unread::before { content: ""; position: absolute; left: 0; top: 21px; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
-  .msg.unread .text { color: var(--ink); } .msg:not(.unread) .text { color: #c7d1da; }
-  [hidden] { display: none !important; }
-  /* Benoît: KPIs, abas e conversa (mesmo desenho do histórico de voz do AeroPlan) */
-  .benoit-figures { margin-bottom: 14px; }
-  .benoit-tabs { margin-bottom: 14px; }
-  .voice-nowrap { white-space: nowrap; }
-  .voice-first { max-width: 360px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .bbar { display: block; height: 8px; background: var(--line); border-radius: 99px; overflow: hidden; min-width: 70px; }
-  .bbar em { display: block; height: 100%; background: var(--accent); }
-  .benoit-ref { color: #ff8f6b; font-weight: 600; }
-  .benoit-act { display: flex; gap: 12px; align-items: baseline; }
-  .text-button { border: 0; background: none; padding: 0; color: var(--accent); cursor: pointer; font-size: 14px; }
-  .text-button:hover { text-decoration: underline; }
-  .text-button.danger { color: var(--muted); }
-  .modal-backdrop { position: fixed; inset: 0; z-index: 60; background: rgba(3, 6, 10, 0.72); display: grid; place-items: center; padding: 16px; }
-  .modal-box { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; width: 100%; max-width: 640px; max-height: 82vh; overflow: auto; padding: 18px 20px; }
-  .modal-box .modal-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
-  .modal-box .eyebrow { font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--faint); }
-  .modal-box h2 { margin: 2px 0 4px; font-size: 20px; }
-  .modal-box .modal-head p { margin: 0; color: var(--muted); font-size: 13px; }
-  .vline { display: grid; gap: 3px; padding: 10px 0; border-top: 1px solid var(--line); font-size: 14px; line-height: 1.5; }
-  .vline:first-child { border-top: 0; }
-  .vline b { font-size: 12.5px; color: var(--muted); }
-  .vline.user b { color: var(--accent); }
-  .vline span { white-space: pre-wrap; overflow-wrap: anywhere; }
-  /* filtro por lugar + responsivo */
-  .place-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; background: var(--accent-soft); border: 1px solid var(--line); border-radius: 10px; padding: 9px 12px; margin: -4px 0 16px; font-size: 14px; }
-  .place-bar b { color: var(--accent); }
+  .share::after { content: ""; position: absolute; left: 0; bottom: -1px; height: 2px; width: var(--p, 0%); background: var(--accent); opacity: 0.5; }
   .place-row { cursor: pointer; }
   .place-row:hover td { background: rgba(255, 255, 255, 0.045); }
   .place-row.sel td { background: var(--accent-soft); }
@@ -137,36 +121,133 @@
   .cell-place { cursor: pointer; }
   .cell-place:hover { color: var(--accent); }
   .cell-place.sel { color: var(--accent); font-weight: 600; }
+  .empty { color: var(--faint); font-size: 13.5px; padding: 6px 0; }
+  .table-scroll { overflow: auto; max-width: 100%; }
+  .recent { max-height: min(440px, 52vh); overflow: auto; }
+  .recent table { min-width: 780px; }
+  .recent thead th { position: sticky; top: 0; background: var(--panel); z-index: 2; }
+  .recent td { white-space: nowrap; padding-right: 14px; }
+  .recent td:last-child { padding-right: 0; }
+  .me-tag { font-size: 11.5px; color: var(--accent); background: var(--accent-soft); border-radius: 999px; padding: 1px 8px; margin-left: 6px; }
   .map-filter { color: var(--accent); font-size: 12px; }
-  .table-scroll { overflow-x: auto; }
-  /* duas seções: acessos ao diorama × análise do Benoît */
-  .main-tabs { margin: -4px 0 22px; }
-  .view { min-width: 0; }
-  .benoit-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin: 0 0 14px; }
-  .benoit-tools input[type="search"] { flex: 1 1 260px; min-width: 180px; background: var(--ground); border: 1px solid var(--line); border-radius: 9px; padding: 9px 12px; font: inherit; color: var(--ink); }
+
+  /* mensagens */
+  .msgs { margin-bottom: 16px; }
+  .msgs h2 small b { color: var(--accent); font-weight: 600; }
+  .msg { padding: 13px 0; border-top: 1px solid var(--line); display: grid; gap: 5px; }
+  .msg:first-child { border-top: 0; padding-top: 2px; }
+  .msg .head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 3px 12px; font-size: 12.5px; color: var(--muted); }
+  .msg .head b { color: var(--ink); font-size: 14.5px; font-weight: 600; }
+  .msg .head a { color: var(--accent); text-decoration: none; } .msg .head a:hover { text-decoration: underline; }
+  .msg .text { font-size: 14.5px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; max-width: 95ch; }
+  .msg .acts { display: flex; gap: 8px; margin-top: 2px; }
+  .msg .acts button { border: 1px solid var(--line); background: none; color: var(--muted); border-radius: 999px; padding: 4px 11px; font-size: 12.5px; cursor: pointer; }
+  .msg .acts button:hover { color: var(--ink); border-color: var(--faint); }
+  .msg.unread { position: relative; padding-left: 16px; }
+  .msg.unread::before { content: ""; position: absolute; left: 0; top: 20px; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+  .msg:not(.unread) .text { color: #c7d1da; }
+
+  /* Benoît */
+  .benoit-body { min-width: 0; }
+  .benoit-figures { margin-bottom: 16px; }
+  .benoit-toolbar { margin-bottom: 16px; display: grid; gap: 12px; }
+  .benoit-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
+  .benoit-tools input[type="search"] { flex: 1 1 300px; min-width: 180px; background: var(--ground); border: 1px solid var(--line); border-radius: 10px; padding: 10px 13px; color: var(--ink); }
   .benoit-tools input[type="search"]::placeholder { color: var(--faint); }
-  .cloud { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; padding: 16px 4px 6px; line-height: 1.3; }
+  .benoit-tabs { margin: 0; width: max-content; max-width: 100%; }
+  .voice-nowrap { white-space: nowrap; }
+  .voice-first { max-width: 420px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .bbar { display: block; height: 8px; background: var(--line); border-radius: 99px; overflow: hidden; min-width: 60px; }
+  .bbar em { display: block; height: 100%; background: linear-gradient(90deg, #ff8a4d, var(--accent)); }
+  .benoit-ref { color: var(--warn); font-weight: 600; }
+  .benoit-act { display: flex; gap: 12px; align-items: baseline; }
+  .text-button { border: 0; background: none; padding: 0; color: var(--accent); cursor: pointer; font-size: 13.5px; }
+  .text-button:hover { text-decoration: underline; }
+  .text-button.danger { color: var(--muted); }
+  .tag { font-size: 10px; letter-spacing: 0.06em; text-transform: uppercase; border: 1px solid var(--line); border-radius: 999px; padding: 2px 8px; color: var(--muted); white-space: nowrap; }
+  .tag.ref { color: var(--warn); border-color: rgba(255, 143, 107, 0.5); }
+  .cloud { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 16px; padding: 18px 4px 8px; line-height: 1.3; min-height: 190px; }
   .cloud button { border: 0; background: none; color: var(--ink); cursor: pointer; padding: 2px 3px; border-radius: 6px; font-weight: 500; }
   .cloud button:hover { color: var(--accent); }
   .cloud button.sel { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
-  .cloud-note { color: var(--faint); font-size: 12.5px; margin: 0 0 4px; }
-  .audit { display: grid; gap: 7px; padding: 16px 0; border-top: 1px solid var(--line); }
-  .audit:first-of-type { border-top: 0; padding-top: 4px; }
-  .audit-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; font-size: 12.5px; color: var(--muted); }
+  .cloud-note { color: var(--faint); font-size: 12.5px; margin: 0 0 10px; }
+  .audit-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 470px), 1fr)); gap: 14px; align-items: start; }
+  .audit { display: grid; gap: 8px; padding: 15px 17px; border: 1px solid var(--line); border-radius: 13px;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.022), transparent 60%), rgba(8, 14, 21, 0.55); }
+  .audit-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; font-size: 12px; color: var(--muted); }
   .audit-head b { color: var(--ink); font-size: 13.5px; }
-  .tag { font-size: 10.5px; letter-spacing: 0.05em; text-transform: uppercase; border: 1px solid var(--line); border-radius: 999px; padding: 2px 8px; color: var(--muted); white-space: nowrap; }
-  .tag.ref { color: #ff8f6b; border-color: rgba(255, 143, 107, 0.5); }
-  .audit-q { font-size: 15px; line-height: 1.5; overflow-wrap: anywhere; }
-  .audit-a { display: grid; grid-template-columns: auto 1fr; gap: 8px; font-size: 14px; line-height: 1.55; color: var(--muted); border-left: 2px solid var(--accent); padding-left: 10px; }
+  .audit-q { font-size: 14.5px; line-height: 1.5; overflow-wrap: anywhere; }
+  .audit-a { display: grid; grid-template-columns: auto 1fr; gap: 8px; font-size: 13.5px; line-height: 1.55; color: var(--muted); border-left: 2px solid var(--accent); padding-left: 10px; }
   .audit-a b { color: var(--accent); font-weight: 600; white-space: nowrap; }
   .audit-a span { white-space: pre-wrap; overflow-wrap: anywhere; }
   .audit .acts { display: flex; flex-wrap: wrap; gap: 14px; }
-  /* site: diorama × Terminal Viau, somados nas mesmas contagens */
-  .site-filter { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 0 0 18px; }
-  .site-label { font: 600 11px/1.2 var(--mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--faint); }
-  .site-hint { color: var(--faint); font-size: 12.5px; }
-  @media (max-width: 900px) { section { padding: 14px 16px; } }
-  @media (max-width: 520px) { .wrap { padding: 18px 12px 48px; } h1 { font-size: 30px; } .fig { padding: 12px 14px; } .fig b { font-size: 24px; } .voice-first { max-width: 170px; } .controls { width: 100%; } .seg { max-width: 100%; overflow-x: auto; } .modal-box { padding: 14px 16px; } header { gap: 10px; } .main-tabs { width: 100%; } .main-tabs button { flex: 1; } .audit-a { grid-template-columns: 1fr; gap: 2px; } }
+  .resume-grid { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+  .resume-side { display: grid; gap: 16px; align-content: start; }
+  .minichart { display: flex; align-items: flex-end; gap: 2px; height: 92px; }
+  .minichart .bar i { border-radius: 2px 2px 0 0; }
+
+  /* modal */
+  .modal-backdrop { position: fixed; inset: 0; z-index: 60; background: rgba(3, 6, 10, 0.72); display: grid; place-items: center; padding: 16px; }
+  .modal-box { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; width: 100%; max-width: 760px; max-height: 86vh; overflow: auto; padding: 20px 22px; }
+  .modal-box .modal-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+  .modal-box .eyebrow { font-size: 10.5px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--faint); }
+  .modal-box h2 { margin: 2px 0 4px; font-size: 20px; }
+  .modal-box .modal-head p { margin: 0; color: var(--muted); font-size: 13px; }
+  .vline { display: grid; gap: 3px; padding: 12px 0; border-top: 1px solid var(--line); font-size: 14.5px; line-height: 1.55; }
+  .vline:first-of-type { border-top: 0; }
+  .vline b { font-size: 12.5px; color: var(--muted); }
+  .vline.user b { color: var(--accent); }
+  .vline span { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+  /* entrada com a chave */
+  .login { min-height: 100vh; display: flex; flex-direction: column; justify-content: center; max-width: 460px; margin: 0 auto; padding: 40px 20px; }
+  .login p { color: var(--muted); margin: 14px 0 22px; }
+  .login form { display: flex; gap: 10px; }
+  .login input { flex: 1; min-width: 0; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 11px 14px; font-family: var(--mono); }
+  .login input:focus { border-color: var(--accent); outline: none; }
+  .primary { background: var(--accent); color: #fff; border: 0; border-radius: 10px; padding: 11px 18px; font-weight: 600; cursor: pointer; }
+  .primary:hover { filter: brightness(1.08); }
+  .error { color: var(--warn); font-size: 14px; min-height: 22px; margin-top: 12px; }
+
+  @media (max-width: 1100px) {
+    .dash-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+    .span-7, .span-5, .span-6 { grid-column: span 6; }
+    .span-4, .span-3 { grid-column: span 3; }
+    .resume-grid { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 760px) {
+    body { font-size: 14.5px; }
+    .topbar { position: static; align-items: flex-start; }
+    .controls { width: 100%; }
+    .status { margin: 10px 0; }
+    .main-tabs { width: 100%; overflow-x: auto; }
+    .main-tabs button { flex: 1; padding: 8px 12px; }
+    .site-hint { display: none; }
+    .dash-grid { grid-template-columns: 1fr; }
+    .dash-grid > * { grid-column: 1 / -1 !important; }
+    .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .kpi { padding: 13px 14px 12px; }
+    .kpi b { font-size: 25px; }
+    .kpi b.long { font-size: 20px; }
+    #map { height: 300px; }
+    .audit-list { grid-template-columns: 1fr; }
+    .recent { max-height: 60vh; }
+    .recent table { min-width: 700px; }
+    .benoit-tabs { width: 100%; overflow-x: auto; }
+    .benoit-tabs button { flex: 1; }
+    .modal-backdrop { padding: 0; align-items: end; }
+    .modal-box { border-radius: 16px 16px 0 0; max-height: 92vh; padding: 16px 16px 24px; }
+    .audit-a { grid-template-columns: 1fr; gap: 2px; }
+    h1 { font-size: 30px; }
+    h1 span { font-size: 9.5px; letter-spacing: 0.06em; white-space: normal; }
+    .card { padding: 15px 16px; }
+  }
+  @media (max-width: 420px) {
+    .kpi b { font-size: 23px; }
+    .kpi span { font-size: 12.5px; }
+    .kpi em { font-size: 11px; }
+    .seg button { padding: 6px 10px; font-size: 13px; }
+  }
 </style>
 </head>
 <body>
@@ -181,8 +262,11 @@
 </main>
 
 <div class="wrap" id="dash" hidden>
-  <header>
-    <h1>Painel<span>Montréal Live · montreal-live.web.app</span></h1>
+  <header class="topbar">
+    <div class="brand">
+      <h1>Painel</h1>
+      <span>Montréal Live · montreal-live.web.app</span>
+    </div>
     <div class="controls">
       <div class="seg" role="group" aria-label="Período" id="period">
         <button data-d="1">Hoje</button><button data-d="7">7 dias</button><button data-d="30">30 dias</button><button data-d="90">90 dias</button>
@@ -208,55 +292,68 @@
         <button type="button" data-s="diorama" aria-pressed="false">Diorama</button>
         <button type="button" data-s="viau" aria-pressed="false">Terminal Viau</button>
       </div>
-      <span class="site-hint">As contagens abaixo somam o diorama e a maquete do Terminal Viau (/viau/).</span>
-    </div>
-    <section class="msgs" id="msgBox"><h2>Mensagens <small id="msgCount"></small></h2><div id="msgList"></div></section>
-
-    <div class="figures">
-      <div class="fig"><b id="fVisits">–</b><span>visitas</span></div>
-      <div class="fig"><b id="fPeople">–</b><span>pessoas diferentes</span></div>
-      <div class="fig"><b id="fViau">–</b><span>abriram o Terminal Viau</span></div>
-      <div class="fig"><b id="fTime">–</b><span>tempo médio na página</span></div>
-      <div class="fig"><b id="fLinked">–</b><span>vindas do LinkedIn</span></div>
+      <span class="site-hint">As contagens somam o diorama e a maquete do Terminal Viau (/viau/).</span>
     </div>
 
-    <div class="grid">
-      <section><h2>Onde estão <small id="mapNote"></small></h2><div id="map"></div></section>
-      <section><h2>Visitas por dia</h2><div class="chart" id="chart"></div><div class="axis"><span id="axFrom"></span><span id="axTo"></span></div>
-        <h2 style="margin-top:22px">Cidades <small>clique numa cidade para filtrar</small></h2><table id="tCities"></table></section>
-      <section class="wide">
-        <div class="tables">
-          <div><h2>Países <small>clique num país para filtrar</small></h2><table id="tCountries"></table></div>
-          <div><h2>De onde vieram</h2><table id="tSources"></table></div>
-          <div><h2>Aparelho e navegador</h2><table id="tDevices"></table></div>
-          <div><h2>Rede</h2><table id="tNets"></table></div>
-        </div>
+    <section class="card msgs" id="msgBox" hidden><h2>Mensagens <small id="msgCount"></small></h2><div id="msgList"></div></section>
+
+    <section class="kpis" aria-label="Indicadores de acesso">
+      <div class="kpi"><b id="fVisits">–</b><span>visitas</span><em id="fVisitsSub"></em></div>
+      <div class="kpi"><b id="fPeople">–</b><span>pessoas diferentes</span><em id="fPeopleSub"></em></div>
+      <div class="kpi"><b id="fViau">–</b><span>pessoas no Terminal Viau</span><em id="fViauSub"></em></div>
+      <div class="kpi"><b id="fReturn">–</b><span>voltaram</span><em id="fReturnSub"></em></div>
+      <div class="kpi"><b id="fTime" class="long">–</b><span>tempo médio na página</span><em id="fTimeSub"></em></div>
+      <div class="kpi"><b id="fLinked">–</b><span>vindas do LinkedIn</span><em id="fLinkedSub"></em></div>
+    </section>
+
+    <div class="dash-grid">
+      <section class="card span-7"><h2>Onde estão <small id="mapNote"></small></h2><div id="map"></div></section>
+
+      <section class="card span-5">
+        <h2>Visitas por dia <small id="chartNote"></small></h2>
+        <div class="chart" id="chart"></div>
+        <div class="axis"><span id="axFrom"></span><span id="axTo"></span></div>
+        <h2 style="margin-top:18px">Por hora <small>horário de Montréal</small></h2>
+        <div class="hourchart" id="chartHour"></div>
+        <div class="hour-axis"><span>0h</span><span>6h</span><span>12h</span><span>18h</span><span>23h</span></div>
       </section>
-      <section class="wide"><h2>Últimas visitas <small>horário de Montréal · clique na cidade para filtrar</small></h2><div class="recent"><table id="tRecent"></table></div></section>
+
+      <section class="card span-4"><h2>Leitura rápida</h2><div class="insights" id="insights"></div></section>
+      <section class="card span-4"><h2>Cidades <small>clique para filtrar</small></h2><table id="tCities"></table></section>
+      <section class="card span-4"><h2>Países <small>clique para filtrar</small></h2><table id="tCountries"></table></section>
+      <section class="card span-4"><h2>De onde vieram</h2><table id="tSources"></table></section>
+      <section class="card span-4"><h2>Aparelho e navegador</h2><table id="tDevices"></table></section>
+      <section class="card span-4"><h2>Rede</h2><table id="tNets"></table></section>
+
+      <section class="card span-12"><h2>Últimas visitas <small>horário de Montréal · clique na cidade para filtrar</small></h2><div class="recent"><table id="tRecent"></table></div></section>
     </div>
   </div>
 
   <section class="view" id="viewBenoit" hidden>
-    <h2>Benoît — perguntas por voz <small id="benoitCount"></small></h2>
-    <div class="figures benoit-figures">
-      <div class="fig"><b id="bkTotal">–</b><span>perguntas</span></div>
-      <div class="fig"><b id="bkVoice">–</b><span>por voz</span></div>
-      <div class="fig"><b id="bkRef">–</b><span>fora de assunto (recusadas)</span></div>
-      <div class="fig"><b id="bkLast">–</b><span>última pergunta</span></div>
+    <h2 class="view-title">Benoît — perguntas por voz <small id="benoitCount"></small></h2>
+    <section class="kpis benoit-figures" aria-label="Indicadores do Benoît">
+      <div class="kpi"><b id="bkTotal">–</b><span>perguntas</span><em id="bkTotalSub"></em></div>
+      <div class="kpi"><b id="bkVoice">–</b><span>por voz</span><em id="bkVoiceSub"></em></div>
+      <div class="kpi"><b id="bkPeople">–</b><span>pessoas</span><em id="bkPeopleSub">cidades · redes</em></div>
+      <div class="kpi"><b id="bkRef">–</b><span>fora de assunto</span><em id="bkRefSub"></em></div>
+      <div class="kpi"><b id="bkLast" class="long">–</b><span>última pergunta</span><em id="bkLastSub">data e hora</em></div>
+    </section>
+    <div class="card benoit-toolbar">
+      <div class="benoit-tools">
+        <input id="benoitQ" type="search" placeholder="Buscar no que foi perguntado e no que ele respondeu" aria-label="Buscar nas perguntas e respostas">
+        <label class="check"><input type="checkbox" id="benoitOnlyRef"> Só fora de assunto</label>
+        <button class="ghost" type="button" id="benoitCsv">Baixar CSV (auditoria)</button>
+      </div>
+      <div class="seg benoit-tabs" role="tablist" aria-label="Benoît" id="benoitTabs">
+        <button type="button" role="tab" data-t="resumo" aria-pressed="false">Resumo</button>
+        <button type="button" role="tab" data-t="conv" aria-pressed="true">Conversas</button>
+        <button type="button" role="tab" data-t="pessoas" aria-pressed="false">Pessoas</button>
+        <button type="button" role="tab" data-t="palavras" aria-pressed="false">Palavras</button>
+      </div>
     </div>
-    <div class="benoit-tools">
-      <input id="benoitQ" type="search" placeholder="Buscar no que foi perguntado e no que ele respondeu" aria-label="Buscar nas perguntas e respostas">
-      <label class="check"><input type="checkbox" id="benoitOnlyRef"> Só fora de assunto</label>
-      <button class="ghost" type="button" id="benoitCsv">Baixar CSV (auditoria)</button>
-    </div>
-    <div class="seg benoit-tabs" role="tablist" aria-label="Benoît" id="benoitTabs">
-      <button type="button" role="tab" data-t="resumo" aria-pressed="false">Resumo</button>
-      <button type="button" role="tab" data-t="conv" aria-pressed="true">Conversas</button>
-      <button type="button" role="tab" data-t="pessoas" aria-pressed="false">Pessoas</button>
-      <button type="button" role="tab" data-t="palavras" aria-pressed="false">Palavras</button>
-    </div>
-    <div id="benoitBody"></div>
+    <div id="benoitBody" class="benoit-body"></div>
   </section>
+
   <div class="modal-backdrop" id="benoitModal" hidden><div class="modal-box" role="dialog" aria-modal="true" aria-label="Conversa com o Benoît" id="benoitModalBox"></div></div>
 </div>
 
@@ -275,6 +372,8 @@
   const fmtN = new Intl.NumberFormat('pt-BR');
   const TZ = 'America/Toronto';
   const dayKey = (ts) => new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' }).format(ts);
+  const hourFmt = new Intl.DateTimeFormat('en-GB', { timeZone: TZ, hour: '2-digit', hour12: false });
+  const hourOf = (ts) => +hourFmt.format(ts) % 24;
   const fmtWhen = (ts) => new Intl.DateTimeFormat('pt-BR', { timeZone: TZ, day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }).format(ts);
   const fmtDur = (s) => (!s ? '–' : s < 60 ? `${Math.round(s)} s` : s < 3600 ? `${Math.floor(s / 60)} min ${String(Math.round(s % 60)).padStart(2, '0')} s` : `${Math.floor(s / 3600)} h ${Math.round((s % 3600) / 60)} min`);
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -412,7 +511,8 @@
   async function loadBenoit(action) {
     const key = ls.get('ml-panel-key'); if (!key) return;
     try {
-      const r = await fetch(`${API}/api/benoit`, action ? { method: 'POST', headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' }, body: JSON.stringify(action) } : { headers: { Authorization: 'Bearer ' + key }, cache: 'no-store' });
+      const url = action ? `${API}/api/benoit` : `${API}/api/benoit?days=${days}`;   // mesmo período do resto do painel
+      const r = await fetch(url, action ? { method: 'POST', headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' }, body: JSON.stringify(action) } : { headers: { Authorization: 'Bearer ' + key }, cache: 'no-store' });
       if (!r.ok) throw new Error('HTTP ' + r.status);
       renderBenoit(await r.json());
     } catch (e) { $('benoitCount').textContent = '(não foi possível carregar agora)'; }
@@ -437,49 +537,80 @@
     benoitRows = d.rows || []; benoitStats = d.stats || {};
     let st = benoitStats;
     if (placeFilter) { const fr = benoitRows.filter(placeMatch); st = { total: fr.length, voix: fr.filter((r) => r.canal === 'voix').length, refuse: fr.filter((r) => r.refuse).length, last: fr.length ? Math.max(...fr.map((r) => r.ts)) : null }; }
+    const rowsP = benoitRows.filter(placeMatch);
+    const people = count(rowsP, (r) => [r.city || '?', r.region || '', r.country || '', r.net || ''].join('|')).length;
+    const rate = st.total ? Math.round((100 * (st.refuse || 0)) / st.total) : 0;
+    const voiceRate = st.total ? Math.round((100 * (st.voix || 0)) / st.total) : 0;
+    const periodTxt = days === 1 ? 'hoje' : `${days} dias`;
     $('benoitCount').innerHTML = st.total ? `${fmtN.format(st.total)} pergunta${st.total === 1 ? '' : 's'} · ${fmtN.format(st.voix || 0)} por voz · <b>${fmtN.format(st.refuse || 0)} fora de assunto</b>${placeFilter ? ` · filtrado por <b>${esc(placeLabel())}</b>` : ''}` : '';
     $('bkTotal').textContent = fmtN.format(st.total || 0);
+    $('bkTotalSub').textContent = `no período · ${periodTxt}`;
     $('bkVoice').textContent = fmtN.format(st.voix || 0);
+    $('bkVoiceSub').textContent = st.total ? `${voiceRate}% das perguntas` : 'sem perguntas';
+    $('bkPeople').textContent = fmtN.format(people);
+    $('bkPeopleSub').textContent = placeFilter ? 'neste lugar' : 'cidades · redes';
     $('bkRef').textContent = fmtN.format(st.refuse || 0);
+    $('bkRefSub').textContent = st.total ? `${rate}% das perguntas` : '';
     $('bkLast').textContent = st.last ? fmtWhen(st.last) : '–';
+    $('bkLastSub').textContent = 'data e hora';
     renderBenoitBody();
   }
   function renderBenoitBody() {
     const rows = benoitRows.filter(placeMatch), body = $('benoitBody');
-    if (!rows.length) { body.innerHTML = placeFilter ? `<p class="empty">Nenhuma pergunta ao Benoît de ${esc(placeLabel())} no período carregado. Limpe o filtro para ver todas.</p>` : '<p class="empty">Nenhuma pergunta ao Benoît ainda. Quando alguém falar com ele no diorama, aparece aqui.</p>'; return; }
+    if (!rows.length) {
+      body.innerHTML = `<section class="card"><p class="empty">${placeFilter ? `Nenhuma pergunta ao Benoît de ${esc(placeLabel())} no período. Limpe o filtro para ver todas.` : 'Nenhuma pergunta ao Benoît neste período. Quando alguém falar com ele no diorama, aparece aqui.'}</p></section>`;
+      return;
+    }
     if (benoitTab === 'resumo') {
       const subs = count(rows, (r) => r.sujet || 'Dados do diorama');
       const maxS = Math.max(1, ...subs.map((s) => s.n));
       const refusedOf = (k) => rows.filter((r) => (r.sujet || 'Dados do diorama') === k && r.refuse).length;
       const fails = rows.filter((r) => r.refuse);
+      const span = Math.min(days, 90), dm = new Map(count(rows, (r) => dayKey(r.ts)).map((e) => [e.k, e.n])), dl = [];
+      for (let i = span - 1; i >= 0; i--) { const k = dayKey(data.now - i * 864e5); dl.push([k, dm.get(k) || 0]); }
+      const dtop = Math.max(1, ...dl.map((d) => d[1]));
+      const short = (k) => k.split('-').reverse().slice(0, 2).join('/');
       body.innerHTML = `
-        <h2 style="margin-top:4px">Assuntos</h2>
-        <div class="table-scroll"><table><thead><tr><th>Assunto</th><th style="width:38%"></th><th class="n">Perguntas</th><th class="n">Recusadas</th></tr></thead>
-        <tbody>${subs.map((s) => `<tr><td>${esc(s.k)}</td><td><span class="bbar"><em style="width:${(s.n / maxS) * 100}%"></em></span></td><td class="n">${s.n}</td><td class="n${refusedOf(s.k) ? ' benoit-ref' : ''}">${refusedOf(s.k) || '—'}</td></tr>`).join('')}</tbody></table></div>
-        <h2 style="margin-top:22px">Fora de assunto <small>perguntas recusadas</small></h2>
-        ${fails.length ? `<div class="table-scroll"><table><thead><tr><th>Quando</th><th>Quem</th><th>Assunto</th><th>Pergunta</th><th></th></tr></thead><tbody>
-          ${fails.slice(0, 8).map((m) => `<tr><td class="voice-nowrap">${fmtWhen(m.ts)}</td><td class="voice-nowrap">${esc(bWho(m))}</td><td>${esc(m.sujet || '—')}</td><td class="voice-first" title="${esc(m.q)}">${esc(m.q)}</td><td><button type="button" class="text-button benoit-open" data-id="${m.id}">Ver conversa</button></td></tr>`).join('')}</tbody></table></div>`
-          : '<p class="empty">Nenhuma recusa no período carregado.</p>'}`;
+        <div class="resume-grid">
+          <section class="card">
+            <h2>Assuntos <small>${rows.length} pergunta${rows.length === 1 ? '' : 's'} · ${fails.length} recusada${fails.length === 1 ? '' : 's'}</small></h2>
+            <div class="table-scroll"><table><thead><tr><th>Assunto</th><th style="width:30%"></th><th class="n">Perguntas</th><th class="n">Recusadas</th></tr></thead>
+            <tbody>${subs.map((s) => `<tr><td>${esc(s.k)}</td><td><span class="bbar"><em style="width:${(s.n / maxS) * 100}%"></em></span></td><td class="n">${s.n}</td><td class="n${refusedOf(s.k) ? ' benoit-ref' : ''}">${refusedOf(s.k) || '—'}</td></tr>`).join('')}</tbody></table></div>
+          </section>
+          <div class="resume-side">
+            <section class="card">
+              <h2>Perguntas por dia <small>${span === 1 ? 'hoje' : `${span} dias`}</small></h2>
+              <div class="minichart">${dl.map(([k, n]) => `<div class="bar" title="${short(k)}: ${n} pergunta${n === 1 ? '' : 's'}"><i class="${n ? '' : 'zero'}" style="height:${n ? Math.max(4, (n / dtop) * 100) : 2}%"></i></div>`).join('')}</div>
+              <div class="axis"><span>${short(dl[0][0])}</span><span>${span === 1 ? 'hoje' : short(dl[dl.length - 1][0])}</span></div>
+            </section>
+            <section class="card">
+              <h2>Fora de assunto <small>${fails.length} recusada${fails.length === 1 ? '' : 's'}</small></h2>
+              ${fails.length ? `<div class="table-scroll"><table><thead><tr><th>Pergunta</th><th></th></tr></thead><tbody>${fails.slice(0, 6).map((m) => `<tr><td class="voice-first" title="${esc(m.q)}">${esc(m.q)}<div class="sub">${esc(bWho(m))} · ${fmtWhen(m.ts)}</div></td><td><button type="button" class="text-button benoit-open" data-id="${m.id}">Ver</button></td></tr>`).join('')}</tbody></table></div>` : '<p class="empty">Nenhuma recusa no período.</p>'}
+            </section>
+          </div>
+        </div>`;
     } else if (benoitTab === 'pessoas') {
       const people = count(rows, (r) => [r.city || '?', r.region || '', r.country || '', r.net || ''].join('|'));
+      const maxP = people[0]?.n || 1;
       const lastOf = (it) => Math.max(...rows.filter((r) => [r.city || '?', r.region || '', r.country || '', r.net || ''].join('|') === it.k).map((r) => r.ts));
       body.innerHTML = `
-        <h2 style="margin-top:4px">Quem perguntou</h2>
-        <p class="sub" style="color:var(--muted);margin:0 0 10px">As visitas são anônimas: quem aparece é a cidade e a rede de quem perguntou.</p>
-        <p class="sub" style="color:var(--muted);margin:0 0 10px">Clique numa cidade para filtrar as visitas e as perguntas dela.</p>
-        <div class="table-scroll"><table><thead><tr><th>Cidade · rede</th><th class="n">Perguntas</th><th class="n">Última</th></tr></thead>
-        <tbody>${people.map((it) => `<tr class="place-row${placeSelCity(it.r) ? ' sel' : ''}" data-kind="city" data-city="${esc(it.r.city || '')}" data-region="${esc(it.r.region || '')}" data-country="${esc(it.r.country || '')}" title="Clique para filtrar por esta cidade"><td>${esc(it.r.city || 'Cidade desconhecida')}<div class="sub">${esc([it.r.region, country(it.r.country)].filter(Boolean).join(', '))}${it.r.net ? ' · ' + esc(it.r.net) : ''}</div></td><td class="n">${it.n}</td><td class="n">${fmtWhen(lastOf(it))}</td></tr>`).join('')}</tbody></table></div>`;
+        <section class="card">
+          <h2>Quem perguntou <small>${people.length} cidade${people.length === 1 ? '' : 's'} · rede</small></h2>
+          <p class="cloud-note">As visitas são anônimas: quem aparece é a cidade e a rede de quem perguntou. Clique numa cidade para filtrar as visitas e as perguntas dela.</p>
+          <div class="table-scroll"><table><thead><tr><th>Cidade · rede</th><th style="width:22%"></th><th class="n">Perguntas</th><th class="n">Última</th></tr></thead>
+          <tbody>${people.map((it) => `<tr class="place-row${placeSelCity(it.r) ? ' sel' : ''}" data-kind="city" data-city="${esc(it.r.city || '')}" data-region="${esc(it.r.region || '')}" data-country="${esc(it.r.country || '')}" title="Clique para filtrar por esta cidade"><td>${esc(it.r.city || 'Cidade desconhecida')}<div class="sub">${esc([it.r.region, country(it.r.country)].filter(Boolean).join(', '))}${it.r.net ? ' · ' + esc(it.r.net) : ''}</div></td><td><span class="bbar"><em style="width:${(it.n / maxP) * 100}%"></em></span></td><td class="n">${it.n}</td><td class="n">${fmtWhen(lastOf(it))}</td></tr>`).join('')}</tbody></table></div>
+        </section>`;
     } else if (benoitTab === 'conv') {
       // auditoria: o que foi perguntado e o que o Benoît respondeu, um par por cartão (com busca e filtros)
       const q = benoitSearch();
       const list = rows.filter((r) => (!benoitOnlyRef || r.refuse)
         && (!benoitWord || benNormTxt(r.q).includes(benNormTxt(benoitWord)))
         && (!q || (r.q + ' ' + (r.rep || '') + ' ' + (r.sujet || '') + ' ' + (r.city || '')).toLowerCase().includes(q)));
-      const shown = benoitAll ? list : list.slice(0, 12);
+      const shown = benoitAll ? list : list.slice(0, 24);
       body.innerHTML = `
         <p class="cloud-note">${list.length} pergunta${list.length === 1 ? '' : 's'} no recorte${benoitWord ? ` com a palavra <b>${esc(benoitWord)}</b>` : ''}${q ? ` com “${esc($('benoitQ').value.trim())}”` : ''}${benoitOnlyRef ? ' · só recusadas' : ''}. Cada cartão mostra a pergunta e a resposta gravada.</p>
-        ${benoitWord ? `<button type="button" class="text-button" id="benoitWordClear" style="margin-bottom:10px">Limpar a palavra “${esc(benoitWord)}”</button>` : ''}
-        ${shown.length ? shown.map((m) => `<article class="audit">
+        ${benoitWord ? `<button type="button" class="text-button" id="benoitWordClear" style="margin-bottom:12px">Limpar a palavra “${esc(benoitWord)}”</button>` : ''}
+        ${shown.length ? `<div class="audit-list">${shown.map((m) => `<article class="audit">
           <div class="audit-head"><b>${esc(m.city || 'Cidade desconhecida')}</b>
             <span>${esc([m.region, country(m.country)].filter(Boolean).join(', '))}${m.net ? ' · ' + esc(m.net) : ''}</span>
             <span>${fmtWhen(m.ts)}</span>
@@ -488,19 +619,21 @@
           <div class="audit-q">“${esc(m.q)}”</div>
           <div class="audit-a"><b>Benoît</b><span>${esc(m.rep || '—')}</span></div>
           <div class="acts"><button type="button" class="text-button benoit-open" data-id="${m.id}">Ver conversa</button><button type="button" class="text-button danger benoit-del" data-id="${m.id}">Apagar</button></div>
-        </article>`).join('') : '<p class="empty">Nenhuma pergunta neste recorte. Limpe a busca ou os filtros.</p>'}
-        ${list.length > 12 ? `<button type="button" class="text-button" id="benoitAllBtn" style="margin-top:8px">${benoitAll ? 'Mostrar só as mais recentes' : `Ver todas (${list.length})`}</button>` : ''}`;
+        </article>`).join('')}</div>` : '<p class="empty">Nenhuma pergunta neste recorte. Limpe a busca ou os filtros.</p>'}
+        ${list.length > 24 ? `<button type="button" class="text-button" id="benoitAllBtn" style="margin-top:14px">${benoitAll ? 'Mostrar só as mais recentes' : `Ver todas (${list.length})`}</button>` : ''}`;
       const ab = $('benoitAllBtn'); if (ab) ab.onclick = () => { benoitAll = !benoitAll; renderBenoitBody(); };
       const wc = $('benoitWordClear'); if (wc) wc.onclick = () => { benoitWord = ''; renderBenoitBody(); };
     } else {
       // nuvem de palavras: o que as pessoas mais perguntaram
-      const words = benWords(rows).slice(0, 70), maxN = words[0]?.n || 1, minN = words[words.length - 1]?.n || 1;
-      const size = (n) => (maxN === minN ? 22 : 14 + (Math.sqrt(n) - Math.sqrt(minN)) / (Math.sqrt(maxN) - Math.sqrt(minN)) * 30);
+      const words = benWords(rows).slice(0, 80), maxN = words[0]?.n || 1, minN = words[words.length - 1]?.n || 1;
+      const size = (n) => (maxN === minN ? 22 : 14 + (Math.sqrt(n) - Math.sqrt(minN)) / (Math.sqrt(maxN) - Math.sqrt(minN)) * 34);
       body.innerHTML = `
-        <h2 style="margin-top:4px">Nuvem de palavras <small>tamanho = quantas vezes apareceu</small></h2>
-        <p class="cloud-note">Só o que foi perguntado ao Benoît${placeFilter ? ` por ${esc(placeLabel())}` : ''}. Clique numa palavra para ver as conversas que a usam.</p>
-        <div class="cloud">${words.map((w) => `<button type="button" data-w="${esc(w.w)}" class="${benoitWord === w.w ? 'sel' : ''}" style="font-size:${size(w.n).toFixed(1)}px" title="${w.n} pergunta${w.n === 1 ? '' : 's'}">${esc(w.w)}</button>`).join('')}</div>
-        ${words.length ? '' : '<p class="empty">Nenhuma pergunta no recorte para montar a nuvem.</p>'}`;
+        <section class="card">
+          <h2>Nuvem de palavras <small>tamanho = quantas vezes apareceu</small></h2>
+          <p class="cloud-note">Só o que foi perguntado ao Benoît${placeFilter ? ` por ${esc(placeLabel())}` : ''} neste período. Clique numa palavra para ver as conversas que a usam.</p>
+          <div class="cloud">${words.map((w) => `<button type="button" data-w="${esc(w.w)}" class="${benoitWord === w.w ? 'sel' : ''}" style="font-size:${size(w.n).toFixed(1)}px" title="${w.n} pergunta${w.n === 1 ? '' : 's'}">${esc(w.w)}</button>`).join('')}</div>
+          ${words.length ? '' : '<p class="empty">Nenhuma pergunta no recorte para montar a nuvem.</p>'}
+        </section>`;
       body.querySelectorAll('.cloud button').forEach((b) => b.onclick = () => {
         benoitWord = benoitWord === b.dataset.w ? '' : b.dataset.w;
         benoitTab = 'conv';
@@ -512,6 +645,7 @@
     body.querySelectorAll('.benoit-del').forEach((b) => b.onclick = () => { if (confirm('Apagar esta pergunta do monitoramento? Não dá para desfazer.')) loadBenoit({ id: +b.dataset.id, action: 'delete' }); });
     body.querySelectorAll('tr.place-row').forEach((tr) => tr.onclick = () => togglePlace({ kind: tr.dataset.kind, city: tr.dataset.city || '', region: tr.dataset.region || '', country: tr.dataset.country || '' }));
   }
+
   function openBenoit(id) {
     const m = benoitRows.find((r) => r.id === id); if (!m) return;
     $('benoitModalBox').innerHTML = `
@@ -561,11 +695,25 @@
     for (const r of [...rows].reverse()) { if (!r.vid) continue; const k = (order.get(r.vid) || 0) + 1; order.set(r.vid, k); nth.set(r, k); }
     const people = seen.size + rows.filter((r) => !r.vid).length;
     const durs = rows.map((r) => r.dur).filter((d) => d > 0);
+    const viauRows = allRows.filter((r) => placeMatch(r) && siteOf(r) === 'viau');
+    const viauPeople = new Set(viauRows.filter((r) => r.vid).map((r) => r.vid)).size + viauRows.filter((r) => !r.vid).length;
+    const dioramaPeople = new Set(rows.filter((r) => r.vid).map((r) => r.vid)).size + rows.filter((r) => !r.vid).length;
+    const backPeople = [...seen.values()].filter((n) => n > 1).length;
+    const avgDur = durs.length ? durs.reduce((a, b) => a + b, 0) / durs.length : 0;
+    const retRate = people ? Math.round((100 * backPeople) / people) : 0;
     $('fVisits').textContent = fmtN.format(rows.length);
+    $('fVisitsSub').textContent = siteFilter === 'todos' ? `${fmtN.format(rows.filter((r) => siteOf(r) === 'diorama').length)} no diorama · ${fmtN.format(viauRows.length)} no Viau` : (siteFilter === 'viau' ? 'só o Terminal Viau' : 'só o diorama');
     $('fPeople').textContent = fmtN.format(people);
-    $('fViau').textContent = fmtN.format(allRows.filter((r) => placeMatch(r) && siteOf(r) === 'viau').length);
-    $('fTime').textContent = durs.length ? fmtDur(durs.reduce((a, b) => a + b, 0) / durs.length) : '–';
-    $('fLinked').textContent = fmtN.format(rows.filter(isLinkedIn).length);
+    $('fPeopleSub').textContent = people ? `${(rows.length / people).toFixed(1)} visita${(rows.length / people) >= 1.95 ? 's' : ''} por pessoa` : '';
+    $('fViau').textContent = fmtN.format(viauPeople);
+    $('fViauSub').textContent = dioramaPeople ? `${fmtN.format(viauRows.length)} visita${viauRows.length === 1 ? '' : 's'} · ${fmtN.format(dioramaPeople)} no diorama` : (viauPeople ? 'só no Terminal Viau' : 'nenhuma no período');
+    $('fReturn').textContent = fmtN.format(backPeople);
+    $('fReturnSub').textContent = people ? `${retRate}% de quem veio` : '';
+    $('fTime').textContent = avgDur ? fmtDur(avgDur) : '–';
+    $('fTimeSub').textContent = durs.length ? `${durs.length} visita${durs.length === 1 ? '' : 's'} com tempo medido` : 'sem tempo medido';
+    const linkedN = rows.filter(isLinkedIn).length;
+    $('fLinked').textContent = fmtN.format(linkedN);
+    $('fLinkedSub').textContent = rows.length ? `${Math.round((100 * linkedN) / rows.length)}% das visitas` : '';
 
     // por dia (horário de Montréal), com os dias sem visita
     const byDay = count(rows, (r) => dayKey(r.ts)), dm = new Map(byDay.map((e) => [e.k, e.n]));
@@ -575,6 +723,29 @@
     $('chart').innerHTML = list.map(([k, n]) => `<div class="bar" title="${k.split('-').reverse().slice(0, 2).join('/')}: ${n} visita${n === 1 ? '' : 's'}"><i class="${n ? '' : 'zero'}" style="height:${n ? Math.max(3, (n / top) * 100) : 1.5}%"></i></div>`).join('');
     const short = (k) => k.split('-').reverse().slice(0, 2).join('/');
     $('axFrom').textContent = short(list[0][0]); $('axTo').textContent = days === 1 ? 'hoje' : short(list[list.length - 1][0]);
+
+    // visitas por hora do dia (horário de Montréal)
+    const hourCount = new Array(24).fill(0);
+    for (const r of rows) hourCount[hourOf(r.ts)]++;
+    const hourTop = Math.max(1, ...hourCount);
+    $('chartHour').innerHTML = hourCount.map((n, h) => `<div class="bar" title="${h}h: ${n} visita${n === 1 ? '' : 's'}"><i class="${n ? '' : 'zero'}" style="height:${n ? Math.max(4, (n / hourTop) * 100) : 2}%"></i></div>`).join('');
+
+    // leitura rápida: o que os números querem dizer
+    const peakDay = [...byDay].sort((a, b) => b.n - a.n)[0] || null;
+    const peakHour = hourCount.indexOf(hourTop);
+    const topCity = count(rows, (r) => [r.city || '?', country(r.country)].join(', ')).sort((a, b) => b.n - a.n)[0] || null;
+    const topSrc = count(rows, origin).sort((a, b) => b.n - a.n)[0] || null;
+    const mob = rows.filter((r) => /mobile|tablet|celular|phone/i.test((r.kind || '') + ' ' + (r.os || ''))).length;
+    const sun = [0, 6, 0, 0, 0, 0, 0, 6, 0].length && null; // placeholder removido abaixo
+    const parts = [
+      ['Dia de pico', peakDay ? `${short(peakDay.k)} · ${peakDay.n} visita${peakDay.n === 1 ? '' : 's'}` : '–', peakDay ? 'dia com mais acessos' : ''],
+      ['Hora de pico', rows.length ? `${peakHour}h · ${hourTop} visita${hourTop === 1 ? '' : 's'}` : '–', rows.length ? 'horário de Montréal' : ''],
+      ['Cidade que mais veio', topCity ? `${topCity.k}` : '–', topCity ? `${topCity.n} visita${topCity.n === 1 ? '' : 's'} (${Math.round((100 * topCity.n) / rows.length)}%)` : ''],
+      ['De onde veio', topSrc ? `${topSrc.k}` : '–', topSrc ? `${topSrc.n} visita${topSrc.n === 1 ? '' : 's'} · ${Math.round((100 * topSrc.n) / rows.length)}% do total` : ''],
+      ['Celular', rows.length ? `${Math.round((100 * mob) / rows.length)}%` : '–', rows.length ? `${mob} de ${rows.length} visitas no celular` : ''],
+      ['Retorno', people ? `${retRate}%` : '–', people ? `${backPeople} de ${people} pessoas voltaram` : '']
+    ];
+    $('insights').innerHTML = parts.map(([k, v, em]) => `<div class="insight"><span>${esc(k)}</span><b>${esc(v)}</b>${em ? `<em>${esc(em)}</em>` : ''}</div>`).join('');
 
     const cities = count(baseRows, (r) => [r.city || '?', r.region || '', r.country || ''].join('|'));
     placeTable('tCities', ['Cidade', 'Visitas'], cities, 'city');

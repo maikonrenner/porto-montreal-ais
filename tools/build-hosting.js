@@ -25,6 +25,9 @@ const ymd = process.argv[2] || new Intl.DateTimeFormat('en-CA', { timeZone: 'Ame
   // painel de acessos também no endereço de antes (/painel/); ele lê o Worker com a chave ADMIN_KEY, sem nada guardado na pasta
   fs.cpSync(path.join(root, 'public', 'viau', 'painel'), path.join(out, 'painel'), { recursive: true });
 
+  // page « à propos » de l'auteur (profil, CV en PDF et schéma de fonctionnement de l'app)
+  fs.cpSync(path.join(root, 'public', 'about'), path.join(out, 'about'), { recursive: true });
+
   // voz do boas-vindas do diorama (voice/fr|en/*.m4a, tocada ao entrar no explorar)
   try { fs.cpSync(path.join(root, 'public', 'voice'), path.join(out, 'voice'), { recursive: true }); } catch (e) { console.log('[hosting] sem a pasta voice (' + e.message + ')'); }
 

@@ -253,6 +253,9 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center}
 .sch-c{grid-template-columns:10px 1fr auto auto}
 .sch-c strong{font:800 12.5px var(--f-data);color:#7fe0c4;font-variant-numeric:tabular-nums}
 .sch-c.sel b{color:#7fe0c4}
+.hero-author{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;padding:9px 10px;border-top:1px solid rgba(255,255,255,.14);color:#b9cad3;text-decoration:none;font:700 10.5px/1.2 var(--f-data);letter-spacing:.1em;text-transform:uppercase;transition:color .15s ease}
+.hero-author:hover,.hero-author:focus-visible{color:#7fe0c4}
+.hero-author span:last-child{font-size:13px;letter-spacing:0}
 .hero-legend-hint{margin-top:7px;font:500 11px/1.3 var(--f-data);color:#b9cad3}
 .hero-reset{margin-top:8px;padding:4px 9px;font-size:11px}
 .sch-c{border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer;padding:0}
@@ -530,6 +533,7 @@ input[type=range]{accent-color:var(--accent)}
         <span class="hero-detail-meta" id="heroDetailMeta"></span>
       </div>
       <p class="hero-legend-hint" id="heroLegendHint">Toque numa rede para filtrar; “Todos” volta ao completo</p>
+      <a class="hero-author" href="about/" title="Profil, CV (FR/EN) et schéma de l’application"><span>Maikon Renner · profil &amp; CV</span><span aria-hidden="true">↗</span></a>
     </div>
     <div class="hero-bar">
       <input id="heroHour" type="range" min="0" max="24" step="0.01" aria-label="Hora do dia">
@@ -575,7 +579,7 @@ input[type=range]{accent-color:var(--accent)}
       <p class="status" aria-live="polite">
         <span id="clock">15:00</span><span id="wxLabel">Céu limpo</span><span id="temp">16 °C</span><span class="wind-part">vento <span id="windTop">14</span> km/h <svg class="wind-arrow" id="windArrow" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5v13M3.5 10 8 14.5 12.5 10"/></svg><span id="windDirTxt"></span></span>
       </p>
-      <span class="chips"><button type="button" class="chip atc-chip" id="atcChip" hidden title="Parar o rádio">📻</button><button type="button" class="chip" id="mtlMusicBtn" aria-pressed="false" title="music bem baixinho">🎵 music</button><button type="button" id="mtlPlayBtn" aria-pressed="false" title="Tocar music bem baixinho">▶️ music</button><a id="viauGoBtn" href="viau/" title="Abrir a maquete completa do Terminal Viau">⛴️ Terminal Viau</a><button type="button" class="chip alr-chip" id="alrBtn" aria-pressed="false" hidden>⚠ Obras</button><span class="chip" id="impChip" hidden></span><span class="chip" id="srcChip">Clima estimado</span><span class="chip" id="trafChip">Trânsito simulado</span></span>
+      <span class="chips"><button type="button" class="chip atc-chip" id="atcChip" hidden title="Parar o rádio">📻</button><button type="button" class="chip" id="mtlMusicBtn" aria-pressed="false" title="music bem baixinho">🎵 music</button><button type="button" id="mtlPlayBtn" aria-pressed="false" title="Tocar music bem baixinho">▶️ music</button><a id="viauGoBtn" href="viau/" title="Abrir a maquete completa do Terminal Viau">⛴️ Terminal Viau</a><a class="chip" href="about/" title="À propos de l’auteur · CV et schéma de l’application" style="text-decoration:none">À propos ↗</a><button type="button" class="chip alr-chip" id="alrBtn" aria-pressed="false" hidden>⚠ Obras</button><span class="chip" id="impChip" hidden></span><span class="chip" id="srcChip">Clima estimado</span><span class="chip" id="trafChip">Trânsito simulado</span></span>
     </header>
 
     <div class="side">
