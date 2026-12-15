@@ -9865,8 +9865,128 @@ registerProcessor("pcm-capture", PcmCapture);`;
 const BEN_SPEAK = { fr: { type: 'deepgram', version: 'v2', model: 'flux-benoit-fr', expressivity: 2 }, en: { type: 'deepgram', model: 'aura-2-orion-en' } };
 const BEN_FUNCTIONS = [
   { name: 'donnees_montreal_live', description: "Toutes les données actuelles du diorama Montréal Live: heure de la carte, km et véhicules en service par réseau (métro, STM, STM de nuit, exo bus, exo train, STL, RTL, REM), état des lignes de métro, autobus STM en direct, véhicules exo/RTL Chrono en direct, navires sur la carte, avions visibles, trafic (direct ou simulé), météo, travaux et fermetures, caméras. Utilise-la pour toute question chiffrée ou sur l'état actuel. Sans paramètres.", parameters: { type: 'object', properties: {}, required: [] } },
+  // Manipuler la page (comme Benoît le fait dans ElastoPlan): la caméra, les calques, les réseaux, les listes, le climat.
+  { name: 'aller_a', description: "Déplace la caméra du diorama vers un lieu de Montréal et passe en vue diorama 3D si on est sur la carte d'ouverture. Utilise-le quand la personne dit « montre-moi », « emmène-moi », « va à », « regarde » un lieu.", parameters: { type: 'object', properties: { lieu: { type: 'string', enum: ['vue_generale', 'mont_royal', 'oratoire', 'vieux_port', 'iles', 'pont', 'olympique', 'port', 'termont', 'aeroport'], description: "vue_generale = la maquette entière; mont_royal = Mont Royal; oratoire = l'Oratoire Saint-Joseph; vieux_port = le Vieux-Port; iles = les îles (La Ronde, parc Jean-Drapeau); pont = le pont Jacques-Cartier; olympique = le parc olympique; port = le port de Montréal (cais); termont = les terminaux Viau et Maisonneuve; aeroport = l'aéroport YUL." } }, required: ['lieu'] } },
+  { name: 'montrer_couche', description: "Allume ou éteint un calque du diorama (comme les cases du panneau Camadas). Utilise-le quand la personne demande de montrer ou cacher quelque chose sur la carte.", parameters: { type: 'object', properties: { couche: { type: 'string', enum: ['trafic', 'travaux', 'cameras', 'sous_sol', 'chrono', 'mouvement', 'alertes', 'etiquettes', 'son', 'rotation'], description: "trafic = couleurs du trafic sur les rues; travaux = oeuvres et fermetures; cameras = caméras de circulation; sous_sol = tunnels et stations de métro; chrono = véhicules exo/RTL en direct; mouvement = transport prévu du jour en mouvement; alertes = alertes d'oeuvres en rouge; etiquettes = noms des lieux; son = son ambiant; rotation = la caméra tourne toute seule." }, actif: { type: 'boolean', description: 'true pour allumer, false pour éteindre.' } }, required: ['couche', 'actif'] } },
+  { name: 'filtrer_reseau', description: "Filtre la carte et la légende sur un seul réseau de transport (ou remet tous les réseaux). Utilise-le quand la personne demande de voir seulement le métro, les bus STM, exo, le REM, etc.", parameters: { type: 'object', properties: { reseau: { type: 'string', enum: ['tous', 'metro', 'stm', 'stm_nuit', 'exo_bus', 'exo_train', 'stl', 'rtl', 'rem'] } }, required: ['reseau'] } },
+  { name: 'ouvrir_panneau', description: "Ouvre un panneau de la barre du bas: climat et heure, ir para, camadas ou modo deus.", parameters: { type: 'object', properties: { panneau: { type: 'string', enum: ['climat', 'ou_aller', 'couches', 'mode_deus'] } }, required: ['panneau'] } },
+  { name: 'voir_liste', description: "Ouvre la liste du panneau Tráfego sur un onglet: navires, avions, bus, exo/RTL, métro, La Ronde ou caméras.", parameters: { type: 'object', properties: { liste: { type: 'string', enum: ['navires', 'avions', 'bus', 'chrono', 'metro', 'ronde', 'cameras'] } }, required: ['liste'] } },
+  { name: 'suivre', description: "Trouve un navire, un avion, un bus, un véhicule exo/RTL ou une caméra par son nom (ou son numéro de ligne) et le suit avec la caméra, en ouvrant sa fiche. Utilise-le quand la personne demande où est un véhicule précis.", parameters: { type: 'object', properties: { quoi: { type: 'string', enum: ['navire', 'avion', 'bus', 'chrono', 'camera'] }, nom: { type: 'string', description: 'Nom du navire ou de la caméra, immatriculation ou callsign de l’avion, numéro de ligne du bus ou du véhicule exo/RTL.' } }, required: ['quoi', 'nom'] } },
+  { name: 'mettre_meteo', description: "Change la météo affichée sur le diorama (simulation) ou revient au temps réel.", parameters: { type: 'object', properties: { temps: { type: 'string', enum: ['reel', 'degage', 'nuageux', 'pluie', 'orage', 'neige', 'brouillard'] } }, required: ['temps'] } },
+  { name: 'mode_affichage', description: "Passe de la carte d'ouverture (présentation) à la vue diorama 3D, ou l'inverse.", parameters: { type: 'object', properties: { mode: { type: 'string', enum: ['presentation', 'diorama'] } }, required: ['mode'] } },
+  { name: 'diorama', description: "Montre ou cache la maquette 3D (seulement sur la carte d'ouverture).", parameters: { type: 'object', properties: { visible: { type: 'boolean' } }, required: ['visible'] } },
   { name: 'end_call', description: "Termine la conversation. Appelle-la toujours quand la personne prend congé ou demande de terminer, après un au revoir court.", parameters: { type: 'object', properties: {}, required: [] } },
 ];
+const BEN_PAGE_TOOLS = new Set(['aller_a', 'montrer_couche', 'filtrer_reseau', 'ouvrir_panneau', 'voir_liste', 'suivre', 'mettre_meteo', 'mode_affichage', 'diorama']);
+const BEN_PAGE = {
+  nav: { vue_generale: 'home', mont_royal: 'mountain', oratoire: 'oratory', vieux_port: 'oldport', iles: 'islands', pont: 'bridge', olympique: 'olympic', port: 'port', termont: 'termont', aeroport: 'air' },
+  layer: { trafic: 'trafficChk', travaux: 'rwChk', cameras: 'camChk', sous_sol: 'xrayChk', chrono: 'rtvChk', mouvement: 'schChk', alertes: 'alrChk', etiquettes: 'labelsChk', son: 'soundChk', rotation: 'rotateChk' },
+  net: { metro: 'metro', stm: 'stm', stm_nuit: 'stmnight', exo_bus: 'exobus', exo_train: 'exotrain', stl: 'stl', rtl: 'rtl', rem: 'rem' },
+  pop: { climat: 'popClima', ou_aller: 'popGo', couches: 'popLayers', mode_deus: 'popGod' },
+  tab: { navires: 'sea', avions: 'air', bus: 'bus', chrono: 'rtv', metro: 'metro', ronde: 'ronde', cameras: 'cam' },
+  wx: { degage: 'clear', nuageux: 'cloudy', pluie: 'rain', orage: 'storm', neige: 'snow', brouillard: 'fog' },
+};
+const benNorm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
+function benoitDioramaView() {   // vue 3D sans le clip de bienvenue (Benoît parle déjà)
+  if (!PRES.on) return false;
+  presentSet(false, true);
+  return true;
+}
+function benoitPageAction(name, a) {   // les outils de page du Benoît: la page bouge vraiment, comme dans ElastoPlan
+  a = a || {};
+  const yes = (txt) => ({ ok: true, fait: txt });
+  try {
+    if (name === 'aller_a') {
+      const k = BEN_PAGE.nav[a.lieu];
+      if (!k) return { ok: false, erreur: 'lieu inconnu' };
+      benoitDioramaView();
+      clearSel(); closePops(); NAV[k]();
+      return yes('caméra vers ' + a.lieu);
+    }
+    if (name === 'montrer_couche') {
+      const id = BEN_PAGE.layer[a.couche];
+      if (!id) return { ok: false, erreur: 'couche inconnue' };
+      const el = $('#' + id); if (!el) return { ok: false, erreur: 'calque indisponible' };
+      const want = a.actif !== false;
+      if (el.checked !== want) el.click();
+      return yes((want ? 'calque allumé: ' : 'calque éteint: ') + a.couche);
+    }
+    if (name === 'filtrer_reseau') {
+      if (a.reseau === 'tous') { schShowAll(); return yes('tous les réseaux affichés'); }
+      const cls = BEN_PAGE.net[a.reseau];
+      if (!cls) return { ok: false, erreur: 'réseau inconnu' };
+      schShowAll(); schToggle(cls);
+      const sch = $('#schChk'); if (sch && !sch.checked) sch.click();   // pour que le filtre se voie sur la carte
+      return yes('carte filtrée sur ' + a.reseau);
+    }
+    if (name === 'ouvrir_panneau') {
+      const id = BEN_PAGE.pop[a.panneau];
+      const btn = id && document.querySelector('.bar-btn[data-pop="' + id + '"]');
+      if (!btn) return { ok: false, erreur: 'panneau inconnu' };
+      closePops(); btn.click();
+      return yes('panneau ouvert: ' + a.panneau);
+    }
+    if (name === 'voir_liste') {
+      const tab = BEN_PAGE.tab[a.liste];
+      const btn = tab && document.querySelector('#trafficTabs [data-tab="' + tab + '"]');
+      if (!btn) return { ok: false, erreur: 'liste inconnue' };
+      btn.click();
+      const fl = $('#fleet'); if (fl) fl.open = true;
+      return yes('liste ouverte: ' + a.liste);
+    }
+    if (name === 'suivre') {
+      const nom = benNorm(a.nom);
+      if (!nom) return { ok: false, erreur: 'nom manquant' };
+      benoitDioramaView();
+      if (a.quoi === 'navire') {
+        const b = (boats || []).find((x) => !x.outside && x.name && benNorm(x.name).includes(nom));
+        if (!b) return { ok: false, erreur: 'navire introuvable' };
+        selectBoat(b, true); return yes('navire suivi: ' + b.name);
+      }
+      if (a.quoi === 'avion') {
+        const p = (planes || []).find((x) => x.g && x.g.visible && (benNorm(x.name).includes(nom) || benNorm(x.hex).includes(nom)));
+        if (!p) return { ok: false, erreur: 'avion introuvable' };
+        selectPlane(p, true); return yes('avion suivi: ' + (p.name || p.hex));
+      }
+      if (a.quoi === 'bus') {
+        const key = nom.replace(/\s+/g, '');
+        const b = (BUSES.list || []).find((x) => !x.gone && String(x.route).replace(/\s+/g, '').includes(key));
+        if (!b) return { ok: false, erreur: 'bus introuvable' };
+        selectBus(b, true); return yes('bus suivi: ligne ' + b.route);
+      }
+      if (a.quoi === 'chrono') {
+        const v = (RTV.list || []).find((x) => benNorm(x.route).includes(nom) || benNorm(x.id).includes(nom));
+        if (!v) return { ok: false, erreur: 'véhicule introuvable' };
+        selectRtv(v, true); return yes('véhicule suivi: ' + (v.route || v.id));
+      }
+      if (a.quoi === 'camera') {
+        const c = (CAMS.list || []).find((x) => benNorm(x.name).includes(nom));
+        if (!c) return { ok: false, erreur: 'caméra introuvable' };
+        selectCam(c, true); return yes('caméra suivie: ' + c.name);
+      }
+      return { ok: false, erreur: 'type inconnu' };
+    }
+    if (name === 'mettre_meteo') {
+      if (a.temps === 'reel') { $('#nowBtn').click(); return yes('météo réelle'); }
+      const w = BEN_PAGE.wx[a.temps];
+      const btn = w && document.querySelector('#wxGroup [data-wx="' + w + '"]');
+      if (!btn) return { ok: false, erreur: 'météo inconnue' };
+      btn.click(); return yes('météo simulée: ' + a.temps);
+    }
+    if (name === 'mode_affichage') {
+      if (a.mode === 'presentation') { if (!PRES.on) presentSet(true); return yes('mode présentation'); }
+      if (a.mode === 'diorama') { if (PRES.on) presentSet(false, true); else NAV.home(); return yes('vue diorama'); }
+      return { ok: false, erreur: 'mode inconnu' };
+    }
+    if (name === 'diorama') {
+      if (!PRES.on) return { ok: false, erreur: 'la maquette ne se cache que sur la carte d’ouverture' };
+      const want = a.visible !== false;
+      if (dioOn !== want) setDioramaVisible(want);
+      return yes(want ? 'maquette affichée' : 'maquette cachée');
+    }
+  } catch (e) { return { ok: false, erreur: String((e && e.message) || e) }; }
+  return { ok: false, erreur: 'outil inconnu : ' + name };
+}
 function benoitSnapshot() {
   benoitRefreshSch();
   const idx = (c) => SCH.classes ? SCH.classes.indexOf(c) : -1;
@@ -9909,6 +10029,10 @@ function benoitPrompt(lang) {
     "- Parlé, pas écrit: phrases courtes et naturelles, pensées pour être ENTENDUES. Au maximum 3 phrases par réponse. Aucune mise en forme, aucun chiffre en liste.",
     "- Langue: réponds TOUJOURS dans la langue de la DERNIÈRE phrase de la personne (français ou anglais); si elle change, change avec elle. Langue de départ: " + (lang === 'en' ? "anglais" : "français") + ". Ne mélange jamais deux langues dans une réponse.",
     "- Les nombres comme on les dit (mille, vingt mille cinq cent quatre-vingt-douze kilomètres...). Avant de consulter, glisse une petite phrase (« Je regarde ça… », en variant).",
+    "# Manipuler la page — tu peux le faire toi-même",
+    "Comme le Benoît du portail ElastoPlan, tu ne fais pas que répondre: tu manipules la page pendant que tu parles. Les outils: aller_a (déplacer la caméra vers un lieu de Montréal), montrer_couche (allumer/éteindre trafic, travaux, caméras, sous-sol, véhicules exo/RTL, transport en mouvement, alertes, étiquettes, son, rotation), filtrer_reseau (montrer seulement le métro, les bus STM, exo, le REM, etc.), ouvrir_panneau (climat, ir para, camadas, modo deus), voir_liste (navires, avions, bus, exo/RTL, métro, La Ronde, caméras), suivre (trouver et suivre un navire, un avion, un bus, un véhicule exo/RTL ou une caméra par son nom), mettre_meteo (simuler la pluie, la neige, etc.), mode_affichage (présentation ou diorama 3D) et diorama (montrer/cacher la maquette).",
+    "- Appelle l'outil DÈS que la personne demande de voir, montrer, ouvrir, aller, cacher, filtrer ou suivre quelque chose — sans demander la permission. Puis confirme en une phrase courte et concrète (« C'est fait, je vous emmène au Vieux-Port. »). Si l'outil répond erreur (lieu introuvable, véhicule absent), ne l'invente pas: dis simplement que ce n'est pas sur la carte en ce moment.",
+    "- Ces outils font partie des données de la page: manipuler la carte reste dans ton périmètre. Tu ne modifies jamais autre chose et tu ne donnes pas de code.",
     "# English mode",
     "- Speak natural Canadian English: short plain sentences, contractions, max 3 sentences, no lists or formatting. Numbers the way people say them. Off-topic: politely decline in one sentence and steer back to the map data. The Maikon exception above applies in English too.",
     "# Fin",
@@ -10005,6 +10129,10 @@ function startDeepgramBenoit() {
         content = JSON.stringify({ ok: true });
       } else if (f.name === 'donnees_montreal_live') {
         try { content = JSON.stringify(benoitSnapshot()); } catch (e) { content = JSON.stringify({ erreur: String(e && e.message || e) }); }
+      } else if (BEN_PAGE_TOOLS.has(f.name)) {
+        let args = {};
+        try { args = f.arguments ? JSON.parse(f.arguments) : {}; } catch (e) {}
+        try { content = JSON.stringify(benoitPageAction(f.name, args)); } catch (e) { content = JSON.stringify({ ok: false, erreur: String(e && e.message || e) }); }
       } else content = JSON.stringify({ erreur: 'outil inconnu : ' + f.name });
       if (cancelled.has(f.id) || !ws || ws.readyState !== WebSocket.OPEN) return;
       ws.send(JSON.stringify({ type: 'FunctionCallResponse', id: f.id, name: f.name, content }));
@@ -10186,16 +10314,16 @@ function hideWelcome() {
   clearTimeout(welcomeTimer); clearTimeout(welcomeHideTimer);
   el.classList.remove('show'); el.hidden = true;
 }
-function exploreFlyToDiorama() {   // entrar no explorar: a câmera voa do mapa completo até a maquete, com o boas-vindas
+function exploreFlyToDiorama(quiet) {   // entrar no explorar: a câmera voa do mapa completo até a maquete, com o boas-vindas
   if (!dioOn) setDioramaVisible(true);   // no explorar não há botão de ocultar: a maquete volta sempre
-  showWelcome();
+  if (!quiet) showWelcome();   // Benoît já está falando: sem o clipe de boas-vindas
   const fromT = controls.target.clone(), fromC = camera.position.clone();
   let D = 420;
   try { resize(); D = fitView(); } catch (e) { /* mantém o padrão */ }
   camera.position.copy(fromC); controls.target.copy(fromT); controls.update();   // o fitView mexe na câmera para testar: devolve ao ponto de partida do voo
   flyTo(HOME_TARGET.clone(), D || 420, HOME_OFFSET.clone().normalize(), 2400);
 }
-function presentSet(on) {
+function presentSet(on, quiet) {
   PRES.on = on; $('#app').classList.toggle('present', on); $('#hero').hidden = !on;
   controls.autoRotate = MAPA_MODE ? false : (on || $('#rotateChk').checked);   // no mapa: câmera parada (rotação travava e brigava com o arrasto)
   if (on) { PRES.rot0 = controls.autoRotateSpeed; controls.autoRotateSpeed = MAPA_MODE ? 0 : 0.3; } else controls.autoRotateSpeed = PRES.rot0;
@@ -10205,7 +10333,7 @@ function presentSet(on) {
   } else { if (S.play) { S.play = false; wxLive(); } setSchedule(false); }   // entrar no diorama (explorar): fecha o Transporte em movimento — chega limpo, sem o painel aberto
   if (on) hideWelcome();
   syncUI(); presentRender();
-  if (!on) exploreFlyToDiorama();   // apresentação → explorar: voo da câmera até o diorama + boas-vindas
+  if (!on) exploreFlyToDiorama(quiet);   // apresentação → explorar: voo da câmera até o diorama + boas-vindas
 }
 function presentRender() {
   if (!PRES.on) return;
@@ -11373,7 +11501,7 @@ function trimTinyShadows() {
   });
 }
 trimTinyShadows(); setInterval(trimTinyShadows, 30000);
-window.diorama = { scene, camera, controls, renderer, flyTo, V3, get viau() { return VIAU_LIVE; } };   // para testes e para quem quiser mexer pelo console
+window.diorama = { scene, camera, controls, renderer, flyTo, V3, benoitPageAction, benoitSnapshot, get viau() { return VIAU_LIVE; } };   // para testes e para quem quiser mexer pelo console
 $('#loading').hidden = true;
 presentStart();
 requestAnimationFrame(frame);
