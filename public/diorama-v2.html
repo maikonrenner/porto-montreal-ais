@@ -718,7 +718,7 @@ input[type=range]{accent-color:var(--accent)}
       <div class="pop" id="popGo" role="dialog" aria-label="Ir para" hidden>
         <p class="pop-title">Ir para</p>
         <div class="nav" id="navGroup" role="group" aria-label="Ir para">
-                <button type="button" data-nav="home">Visão geral</button><button type="button" data-nav="mountain">Mont Royal</button><button type="button" data-nav="oratory">Oratório</button><button type="button" data-nav="oldport">Vieux-Port</button><button type="button" data-nav="islands">Ilhas</button><button type="button" data-nav="bridge">Ponte</button><button type="button" data-nav="olympic">Parque Olímpico</button><button type="button" data-nav="port">Porto</button><button type="button" data-nav="viau">Terminal Viau</button><button type="button" data-nav="termont">Termont</button><button type="button" data-nav="air">Aeroporto YUL</button>
+                <button type="button" data-nav="home">Visão geral</button><button type="button" data-nav="mountain">Mont Royal</button><button type="button" data-nav="oratory">Oratório</button><button type="button" data-nav="oldport">Vieux-Port</button><button type="button" data-nav="islands">Ilhas</button><button type="button" data-nav="bridge">Ponte</button><button type="button" data-nav="olympic">Parque Olímpico</button><button type="button" data-nav="port">Porto</button><button type="button" data-nav="viau">Terminal Viau</button><button type="button" data-nav="termont">Termont</button><button type="button" data-nav="air">Aeroporto YUL</button><button type="button" data-nav="cemetery">Cemitérios</button>
       </div>
       </div>
 
@@ -4456,6 +4456,58 @@ function buildCemeteries() {
   // Notre-Dame-des-Neiges, o maior do Canadá, só com os caminhos reais (sem dados fica como antes: só o gramado)
   const ndn = data.find(c => /neiges/i.test(c.name));
   if (ndn && ndn.paths && ndn.paths.length) buildCemetery(ndn, false, 22000);
+  const monM = std('#cfc8b8', { roughness: 0.7 });
+  data.filter((c) => c !== mr && c !== ndn).forEach((c) => (c.marks || []).filter((m) => m.name && m.p).forEach((m) => {
+    const [x, z] = m.p, y = heightAt(x, z), g = new THREE.Group(); g.position.set(x, y, z); scene.add(g);
+    mesh(box(0.06, 0.03, 0.06), monM, 0, 0.015, 0, g); mesh(box(0.03, 0.12, 0.016), monM, 0, 0.09, 0, g);
+    const tomb = tombInfo(m.name, c.name, 'Tombe', 'Grave');
+    register(g, { tier: 3, name: m.name, pinLabel: m.name, kind: tomb.kindFr, text: tomb.fr, tomb, anchor: V3(x, y + 0.35, z) });
+  }));
+}
+// Túmulos famosos dos cemitérios de Montréal: quem foi a pessoa, em francês e em inglês (o nome vem do OpenStreetMap)
+const TOMBS = {
+  "thomas d'arcy mcgee": ['1825–1868', "Journaliste et poète né en Irlande, l’un des Pères de la Confédération. Assassiné à Ottawa en 1868 : le premier assassinat politique du Canada.", 'Irish-born journalist and poet, one of the Fathers of Confederation. Assassinated in Ottawa in 1868, the first political assassination in Canada.'],
+  'george-etienne cartier': ['1814–1873', "Co-premier ministre du Canada-Uni et Père de la Confédération : il a fait entrer le Québec dans le Canada de 1867 et a défendu le chemin de fer transcontinental.", 'Co-premier of the Province of Canada and a Father of Confederation: he brought Quebec into the Canada of 1867 and championed the transcontinental railway.'],
+  'calixa lavallee': ['1842–1891', "Compositeur de la musique d’« Ô Canada » (1880). Mort à Boston, il a été ramené à Montréal en 1933.", 'Composer of the music of “O Canada” (1880). He died in Boston and was brought back to Montréal in 1933.'],
+  'john molson': ['1763–1836', "Fondateur de la brasserie Molson (1786), la plus ancienne d’Amérique du Nord encore en activité. Il a aussi lancé le premier bateau à vapeur du Saint-Laurent, l’Accommodation (1809).", 'Founder of the Molson brewery (1786), the oldest still operating in North America. He also launched the first steamboat on the St. Lawrence, the Accommodation (1809).'],
+  'thomas molson': ['1791–1863', "Fils de John Molson. Il a développé la brasserie et les distilleries de la famille.", 'Son of John Molson. He expanded the family brewery and distilleries.'],
+  'william notman': ['1826–1891', "Photographe. Son studio de Montréal est devenu le plus célèbre du Canada ; ses archives, au Musée McCord, montrent le pays du XIXe siècle.", 'Photographer. His Montréal studio became the most famous in Canada; his archive, at the McCord Museum, shows the country in the 19th century.'],
+  'william george beers': ['1843–1900', "Dentiste montréalais qui a écrit les règles modernes de la crosse.", 'Montréal dentist who wrote the modern rules of lacrosse.'],
+  'charles mckiernan (alias joe beef)': ['1835–1889', "« Joe Beef », tavernier légendaire du Vieux-Port, connu pour nourrir et loger les ouvriers du port et les pauvres.", '“Joe Beef”, the legendary Old Port tavern keeper, known for feeding and housing dockworkers and the poor.'],
+  'elsie reford': ['1872–1967', "Créatrice des Jardins de Métis (Jardins de Reford), en Gaspésie.", 'Creator of the Reford Gardens (Jardins de Métis) in the Gaspé.'],
+  'john joseph caldwell abbott': ['1821–1893', "Troisième premier ministre du Canada (1891–1892), le premier né au pays ; il avait été maire de Montréal.", 'Third Prime Minister of Canada (1891–1892), the first born in the country; he had been mayor of Montréal.'],
+  'charles melville hays': ['1856–1912', "Président du chemin de fer Grand Tronc, mort dans le naufrage du Titanic.", 'President of the Grand Trunk Railway, who died in the sinking of the Titanic.'],
+  'marcelle ferron': ['1924–2001', "Peintre automatiste et signataire du Refus global ; on lui doit les grandes verrières de la station de métro Champ-de-Mars.", 'Automatist painter and signatory of the Refus global; she made the large stained-glass walls of Champ-de-Mars metro station.'],
+  'richard bladworth angus': ['1831–1922', "Banquier, président de la Banque de Montréal et l’un des fondateurs du Canadien Pacifique.", 'Banker, president of the Bank of Montreal and one of the founders of the Canadian Pacific Railway.'],
+  'herbert holt': ['1856–1941', "Homme d’affaires, président de la Banque Royale et de la Montreal Light, Heat and Power : l’un des hommes les plus riches du Canada de son époque.", 'Businessman, president of the Royal Bank and of Montreal Light, Heat and Power: one of the richest men in Canada in his time.'],
+  'william workman': ['1807–1878', "Homme d’affaires et maire de Montréal de 1868 à 1871.", 'Businessman and mayor of Montréal from 1868 to 1871.'],
+  'henry birks': ['1840–1928', "Fondateur de la bijouterie Birks (1879), à Montréal.", 'Founder of the Birks jewellery company (1879) in Montréal.'],
+  'jacob schick': ['1877–1937', "Inventeur du rasoir électrique.", 'Inventor of the electric razor.'],
+  'alexander tilloch galt': ['1817–1893', "Père de la Confédération et premier ministre des Finances du Canada.", 'Father of Confederation and Canada’s first Minister of Finance.'],
+  'david thompson & wife charlotte small': ['1770–1857', "David Thompson, explorateur et cartographe qui a dressé la carte de l’Ouest canadien, et Charlotte Small, son épouse métisse, qui l’a accompagné dans ses voyages.", 'David Thompson, the explorer and mapmaker who charted western Canada, and Charlotte Small, his Métis wife, who travelled with him.'],
+  'charles avery dunning': ['1885–1958', "Premier ministre de la Saskatchewan, puis ministre des Finances du Canada et chancelier de l’Université McGill.", 'Premier of Saskatchewan, then Canada’s Minister of Finance and chancellor of McGill University.'],
+  'john redpath': ['1796–1869', "Entrepreneur : il a participé à la construction du canal de Lachine et fondé la raffinerie de sucre Redpath (1854).", 'Entrepreneur: he helped build the Lachine Canal and founded the Redpath sugar refinery (1854).'],
+  'william dawson': ['1820–1899', "Géologue, principal de l’Université McGill pendant près de 40 ans.", 'Geologist, principal of McGill University for almost 40 years.'],
+  'anna harriet leonowens': ['1831–1915', "Gouvernante à la cour du Siam ; ses mémoires ont inspiré « Le Roi et moi ».", 'Governess at the court of Siam; her memoirs inspired “The King and I”.'],
+  'edgar andrew collard': ['1911–2000', "Journaliste et historien de Montréal, auteur des chroniques « Montreal Yesterdays ».", 'Journalist and historian of Montréal, author of the “Montreal Yesterdays” columns.'],
+  'george ritchie hodgson': ['1893–1983', "Nageur, double médaillé d’or aux Jeux olympiques de Stockholm (1912).", 'Swimmer, double gold medallist at the 1912 Stockholm Olympics.'],
+  'edward maxwell': ['1867–1923', "Architecte : avec son frère William, il a dessiné de nombreux édifices du Golden Square Mile et du centre-ville.", 'Architect: with his brother William, he designed many buildings of the Golden Square Mile and downtown.'],
+  'edith eaton': ['1865–1914', "Écrivaine connue sous le nom de Sui Sin Far, l’une des premières autrices nord-américaines d’origine chinoise.", 'Writer known as Sui Sin Far, one of the first North American authors of Chinese descent.'],
+  'hugh graham': ['1848–1938', "Lord Atholstan, fondateur du journal Montreal Star.", 'Lord Atholstan, founder of the Montreal Star newspaper.'],
+  'james ross': ['1848–1913', "Ingénieur et entrepreneur ferroviaire du Canadien Pacifique, grand collectionneur d’art.", 'Engineer and railway contractor for the Canadian Pacific, and a major art collector.'],
+  'mathew hamilton gault': ['1822–1887', "Fondateur de la compagnie d’assurance Sun Life (1865).", 'Founder of the Sun Life insurance company (1865).'],
+  'charles fleetford sise': ['1834–1918', "Premier président de Bell Canada.", 'First president of Bell Canada.'],
+  'francis reginald scott': ['1899–1985', "F. R. Scott, poète et professeur de droit à McGill, cofondateur du CCF (l’ancêtre du NPD).", 'F. R. Scott, poet and McGill law professor, co-founder of the CCF (the forerunner of the NDP).'],
+  'richard wilson smith': ['1852–1911', "Maire de Montréal de 1896 à 1898.", 'Mayor of Montréal from 1896 to 1898.'],
+  'alexander walker ogilvie': ['1829–1902', "Minotier (Ogilvie Flour Mills) et sénateur.", 'Flour miller (Ogilvie Flour Mills) and senator.'],
+  'mordecai richler': ['1931–2001', "Écrivain né dans le Mile End, auteur de « L’Apprentissage de Duddy Kravitz » et du « Monde de Barney ».", 'Writer born in the Mile End, author of “The Apprenticeship of Duddy Kravitz” and “Barney’s Version”.'],
+  "champ d'honneur": ['', "Carré militaire où reposent des anciens combattants.", 'Military plot where veterans are buried.'],
+  'leonard cohen': ['1934–2016', "Poète, romancier et auteur-compositeur né à Westmount (« Suzanne », « Hallelujah »).", 'Poet, novelist and singer-songwriter born in Westmount (“Suzanne”, “Hallelujah”).'],
+};
+const tombKey = (n) => String(n || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/^(sir|colonel)\s+/, '').trim();
+function tombInfo(name, short, kindFr, kindEn) {   // o texto do cartão: a história, quando se conhece; senão, onde fica
+  const t = TOMBS[tombKey(name)];
+  return { kindFr: kindFr + ' · ' + short, kindEn: kindEn + ' · ' + short, years: t ? t[0] : '', fr: t ? t[1] : name + ', au ' + short + '.', en: t ? t[2] : name + ', at ' + short + '.', famous: !!t };
 }
 function buildCemetery(mr, isMR, MAXG) {
   const ring = mr.ring, short = isMR ? 'Cimetière Mont-Royal' : 'Cimetière Notre-Dame-des-Neiges';
@@ -4559,9 +4611,10 @@ function buildCemetery(mr, isMR, MAXG) {
       mesh(box(0.028, tall ? 0.2 : 0.12, 0.028), monM, 0, (tall ? 0.2 : 0.12) / 2 + 0.03, 0, g);
       mesh(new THREE.ConeGeometry(0.022, 0.03, 4), tall ? bronze : monM, 0, (tall ? 0.2 : 0.12) + 0.045, 0, g).rotation.y = Math.PI / 4;
     }
-    if (m.name && named < 30) {
+    if (m.name && named < 80) {
       named++;
-      register(g, { tier: 3, name: m.name, pinLabel: m.name, kind: (cross ? 'Cruz' : tall ? 'Memorial' : 'Túmulo histórico') + ' · ' + short, text: m.name + ', no ' + short + ' (posição do OpenStreetMap).', anchor: V3(x, y + 0.35, z) });
+      const tomb = tombInfo(m.name, short, cross ? 'Croix' : tall ? 'Mémorial' : 'Tombe', cross ? 'Cross' : tall ? 'Memorial' : 'Grave');
+      register(g, { tier: 3, name: m.name, pinLabel: m.name, kind: tomb.kindFr, text: tomb.fr, tomb, anchor: V3(x, y + 0.35, z) });
     }
   });
   CEM.marks = (CEM.marks || 0) + marks.length;
@@ -9070,7 +9123,7 @@ var I18N_DICT = {
   'Hora': ['Heure', 'Time'], 'Vento': ['Vent', 'Wind'],
   'Primavera': ['Printemps', 'Spring'], 'Verão': ['Été', 'Summer'], 'Outono': ['Automne', 'Fall'], 'Inverno': ['Hiver', 'Winter'], 'Automática': ['Automatique', 'Automatic'],
   'Voltar ao tempo real': ['Revenir au temps réel', 'Back to real time'], 'Acelerar o dia': ['Accélérer la journée', 'Speed up the day'],
-  'Visão geral': ['Vue d’ensemble', 'Overview'], 'Oratório': ['Oratoire', 'Oratory'], 'Ilhas': ['Îles', 'Islands'], 'Ponte': ['Pont', 'Bridge'], 'Parque Olímpico': ['Parc olympique', 'Olympic Park'], 'Porto': ['Port', 'Port'], 'Aeroporto YUL': ['Aéroport YUL', 'YUL Airport'],
+  'Visão geral': ['Vue d’ensemble', 'Overview'], 'Cemitérios': ['Cimetières', 'Cemeteries'], 'Oratório': ['Oratoire', 'Oratory'], 'Ilhas': ['Îles', 'Islands'], 'Ponte': ['Pont', 'Bridge'], 'Parque Olímpico': ['Parc olympique', 'Olympic Park'], 'Porto': ['Port', 'Port'], 'Aeroporto YUL': ['Aéroport YUL', 'YUL Airport'],
   'Filtrar aviões': ['Filtrer les avions', 'Filter aircraft'], 'Parados': ['Stationnés', 'Parked'],
   'Na final': ['En finale', 'On final'], 'Pousou': ['Atterri', 'Landed'], 'Taxiando': ['Circule au sol', 'Taxiing'], 'Decolando': ['Décollage', 'Taking off'], 'Ver alertas no mapa': ['Voir les alertes sur la carte', 'Show alerts on the map'], 'Alertas de obras e interdições': ['Alertes de travaux et d’entraves', 'Roadwork and closure alerts'], 'Ville de Montréal e Québec 511 (dados abertos, CC BY 4.0) · TomTom · tempo real': ['Ville de Montréal et Québec 511 (données ouvertes, CC BY 4.0) · TomTom · temps réel', 'Ville de Montréal and Québec 511 (open data, CC BY 4.0) · TomTom · real time'], 'Deixa prédios e árvores translúcidos e mostra cada obra e interdição em vermelho piscando, com a lista': ['Rend les bâtiments et les arbres translucides et montre chaque chantier et entrave en rouge clignotant, avec la liste', 'Makes buildings and trees see-through and shows every roadwork and closure blinking red, with the list'],
   'Impacto no trânsito': ['Impact sur la circulation', 'Impact on traffic'], 'Simular verglas (gelo na pista)': ['Simuler du verglas (chaussée glacée)', 'Simulate freezing rain (icy roads)'], 'Simula verglas (chuva congelante): pista com gelo e trânsito bem mais lento': ['Simule du verglas (pluie verglaçante) : chaussée glacée et circulation beaucoup plus lente', 'Simulates freezing rain: icy roads and much slower traffic'],
@@ -10901,6 +10954,11 @@ const NAV = {
   termont: () => { const a = TERM_BY_ID.viau.frame, b = TERM_BY_ID.maisonneuve.frame; flyTo(V3((a.A.x + b.A.x) / 2, 0.6, (a.A.z + b.A.z) / 2), 60, V3(b.nx, 0.95, b.nz)); },
   olympic: () => { const p = ll(...G.LL.stade), f = ll(...OL.foot), d = bearingDir(72); flyTo(V3((p.x + f.x) / 2, 2.5, (p.z + f.z) / 2), 44, V3(d.x, 0.5, d.z)); },
   air: () => flyTo(V3(AP_TILE.cx + 2, AP_Y, AP_TILE.cz + 1), 96, V3(0.53, 0.95, -0.85)),
+  cemetery: () => {   // Cimetière Mont-Royal (os túmulos famosos), com Notre-Dame-des-Neiges ao lado
+    const r = CEM.ring; let x, z;
+    if (r && r.length) { x = r.reduce((a, p) => a + p[0], 0) / r.length; z = r.reduce((a, p) => a + p[1], 0) / r.length; } else { const p = ll(45.5115, -73.5995); x = p.x; z = p.z; }
+    flyTo(V3(x, heightAt(x, z), z), 26, V3(-0.35, 0.85, 0.9));
+  },
 };
 function flyToLandmark(lm) {
   if (lm.port) return NAV.port();
@@ -11058,6 +11116,11 @@ function renderCard() {
       $('#cardText').textContent = lm.airport.code === 'YUL'
         ? 'Maquete à parte, na posição real, 15 km a oeste do centro. Com vento de oeste, os pousos na 24R chegam pelo nordeste depois de cruzar a cidade, e as decolagens saem da 24L para sudoeste. Terminal, píeres e pistas de táxi são aproximados; as pistas seguem as cabeceiras reais.'
         : 'Aeroporto regional na margem sul, a leste da maquete. Aviões pequenos e helicópteros cruzam o rio sobre Longueuil.';
+    } else if (lm.tomb) {
+      const t = lm.tomb;
+      $('#cardKind').textContent = I18N_LANG === 'en' ? t.kindEn : t.kindFr;
+      if (t.years) setRow(cardRows, I18N_LANG === 'en' ? 'Dates' : 'Dates', t.years);
+      $('#cardText').textContent = I18N_LANG === 'en' ? t.en : t.fr;
     } else $('#cardText').textContent = lm.text;
   }
 }
