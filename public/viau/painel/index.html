@@ -151,6 +151,9 @@
   .benoit-body { min-width: 0; }
   .benoit-figures { margin-bottom: 16px; }
   .benoit-toolbar { margin-bottom: 16px; display: grid; gap: 12px; }
+  .about-toolbar { margin-bottom: 16px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 18px; }
+  .about-toolbar .cloud-note { margin: 0; max-width: 78ch; }
+  td.cv-hit { color: var(--accent); font-weight: 600; }
   .benoit-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
   .benoit-tools input[type="search"] { flex: 1 1 300px; min-width: 180px; background: var(--ground); border: 1px solid var(--line); border-radius: 10px; padding: 10px 13px; color: var(--ink); }
   .benoit-tools input[type="search"]::placeholder { color: var(--faint); }
@@ -281,6 +284,7 @@
 
   <nav class="seg main-tabs" role="tablist" aria-label="Seções do painel" id="mainTabs">
     <button type="button" role="tab" data-v="acessos" aria-pressed="true">Acessos ao diorama</button>
+    <button type="button" role="tab" data-v="about" aria-pressed="false">About &amp; CV</button>
     <button type="button" role="tab" data-v="benoit" aria-pressed="false">Benoît — análise</button>
   </nav>
 
@@ -328,6 +332,28 @@
       <section class="card span-12"><h2>Últimas visitas <small>horário de Montréal · clique na cidade para filtrar</small></h2><div class="recent"><table id="tRecent"></table></div></section>
     </div>
   </div>
+
+  <section class="view" id="viewAbout" hidden>
+    <h2 class="view-title">About e CV <small id="aboutCount"></small></h2>
+    <section class="kpis" aria-label="Indicadores do About e do CV">
+      <div class="kpi"><b id="abVisits">–</b><span>visitas ao About</span><em id="abVisitsSub"></em></div>
+      <div class="kpi"><b id="abPeople">–</b><span>pessoas no About</span><em id="abPeopleSub"></em></div>
+      <div class="kpi"><b id="abCv">–</b><span>CVs baixados</span><em id="abCvSub"></em></div>
+      <div class="kpi"><b id="abCvPeople">–</b><span>pessoas que baixaram</span><em id="abCvPeopleSub"></em></div>
+      <div class="kpi"><b id="abRate">–</b><span>conversão</span><em id="abRateSub"></em></div>
+      <div class="kpi"><b id="abLast" class="long">–</b><span>último download</span><em id="abLastSub">data e hora</em></div>
+    </section>
+    <div class="card about-toolbar">
+      <p class="cloud-note">Quem chega ao About e quem baixa o CV. As visitas são anônimas: cidade e rede aproximadas, sem nome nem IP. O CV em francês e em inglês são contados separadamente.</p>
+      <button class="ghost" type="button" id="aboutCsv">Baixar CSV dos downloads</button>
+    </div>
+    <div class="dash-grid">
+      <section class="card span-12"><h2>Visitas ao About e CVs por dia <small>horário de Montréal</small></h2><div class="table-scroll"><table id="tAboutDays"></table></div></section>
+      <section class="card span-7"><h2>Quem baixou o CV <small>mais recentes primeiro</small></h2><div class="table-scroll"><table id="tCvWho"></table></div></section>
+      <section class="card span-5"><h2>Versões do CV <small id="cvVerNote"></small></h2><table id="tCvVer"></table></section>
+      <section class="card span-12"><h2>Quem visitou o About <small>clique na cidade para filtrar</small></h2><div class="table-scroll"><table id="tAboutVisits"></table></div></section>
+    </div>
+  </section>
 
   <section class="view" id="viewBenoit" hidden>
     <h2 class="view-title">Benoît — perguntas por voz <small id="benoitCount"></small></h2>
@@ -400,7 +426,7 @@
   $('placeClear').onclick = () => { placeFilter = null; updatePlaceBar(); if (data) render(); renderBenoitBody(); };
 
   // site: o diorama e a maquete do Terminal Viau contam juntos (o Worker grava o campo site em cada visita)
-  const siteOf = (r) => r.site === 'viau' ? 'viau' : r.site === 'diorama' ? 'diorama' : (r.src ? 'diorama' : 'viau');   // visitas antigas: o diorama sempre gravou src=diorama; sem src, veio da maquete do Viau
+  const siteOf = (r) => r.site === 'viau' ? 'viau' : r.site === 'diorama' ? 'diorama' : r.site === 'about' ? 'about' : (r.src ? 'diorama' : 'viau');   // visitas antigas: o diorama sempre gravou src=diorama; sem src, veio da maquete do Viau
   let siteFilter = ['todos', 'diorama', 'viau'].includes(ls.get('ml-panel-site')) ? ls.get('ml-panel-site') : 'todos';
   function setSiteFilter(v, quiet) {
     siteFilter = v; ls.set('ml-panel-site', v);
@@ -410,12 +436,11 @@
   for (const b of $('siteSeg').querySelectorAll('button')) b.onclick = () => setSiteFilter(b.dataset.s);
   setSiteFilter(siteFilter, true);
 
-  // duas seções do painel: acessos ao diorama × análise do Benoît (a escolha fica salva neste navegador)
-  let mainView = ls.get('ml-panel-view') === 'benoit' ? 'benoit' : 'acessos';
+  // três seções do painel: acessos ao diorama × About e CV × análise do Benoît (a escolha fica salva neste navegador)
+  let mainView = ['benoit', 'about'].includes(ls.get('ml-panel-view')) ? ls.get('ml-panel-view') : 'acessos';
   function setMainView(v) {
     mainView = v; ls.set('ml-panel-view', v);
-    $('viewAcessos').hidden = v !== 'acessos';
-    $('viewBenoit').hidden = v !== 'benoit';
+    for (const [id, key] of [['viewAcessos', 'acessos'], ['viewAbout', 'about'], ['viewBenoit', 'benoit']]) $(id).hidden = v !== key;
     for (const b of $('mainTabs').querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.v === v));
     if (v === 'acessos' && map) setTimeout(() => { try { map.invalidateSize(); } catch (e) {} }, 80);   // o mapa nasce escondido: recalcula ao mostrar
   }
@@ -440,6 +465,7 @@
       if (r.status === 401) { ls.set('ml-panel-key', null); return showLogin(fromLogin ? 'Chave incorreta. Confira o valor de ADMIN_KEY no .env do projeto.' : 'A chave salva não vale mais. Digite de novo.'); }
       if (!r.ok) throw new Error('HTTP ' + r.status);
       data = await r.json();
+      data.events = Array.isArray(data.events) ? data.events : [];
       $('login').hidden = true; $('dash').hidden = false;
       render(); loadMsgs(); loadBenoit();
       $('status').textContent = 'Atualizado às ' + new Intl.DateTimeFormat('pt-BR', { hour: '2-digit', minute: '2-digit' }).format(Date.now()) + '. Atualiza sozinho a cada minuto.';
@@ -685,9 +711,86 @@
     a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
   };
 
+  // About e CV: visitas à página /about/ (gravadas em hits com site=about) e downloads do CV (tabela cv do Worker)
+  const uniqPeople = (rows) => {
+    const s = new Set();
+    for (const r of rows) s.add(r.vid || ('x' + (r.sid || '') + r.ts));
+    return s.size;
+  };
+  const evOrigin = (e) => e.src ? e.src : e.ref ? e.ref : 'direto / sem origem';
+  function renderAbout() {
+    if (!data) return;
+    const inc = $('incMe').checked;
+    const aboutRows = (data.rows || []).filter((r) => siteOf(r) === 'about' && (inc || !mine(r)) && placeMatch(r));
+    const evs = (data.events || []).filter((e) => (inc || !mine(e)) && placeMatch(e));
+    const visits = aboutRows.length, people = uniqPeople(aboutRows), cvPeople = uniqPeople(evs);
+    const fr = evs.filter((e) => e.ev === 'cv-fr').length, en = evs.length - fr;
+    const rate = people ? Math.round((100 * cvPeople) / people) : 0;
+    const last = evs.length ? Math.max(...evs.map((e) => e.ts)) : null;
+    const periodTxt = days === 1 ? 'hoje' : `${days} dias`;
+    $('aboutCount').innerHTML = visits || evs.length
+      ? `${fmtN.format(visits)} visita${visits === 1 ? '' : 's'} ao About · <b>${fmtN.format(evs.length)} download${evs.length === 1 ? '' : 's'} do CV</b>${placeFilter ? ` · filtrado por <b>${esc(placeLabel())}</b>` : ''}`
+      : '';
+    $('abVisits').textContent = fmtN.format(visits);
+    $('abVisitsSub').textContent = `no período · ${periodTxt}`;
+    $('abPeople').textContent = fmtN.format(people);
+    $('abPeopleSub').textContent = people ? `${(visits / people).toFixed(1)} visita${(visits / people) >= 1.95 ? 's' : ''} por pessoa` : 'sem visitas';
+    $('abCv').textContent = fmtN.format(evs.length);
+    $('abCvSub').textContent = evs.length ? `FR ${fmtN.format(fr)} · EN ${fmtN.format(en)}` : 'nenhum download';
+    $('abCvPeople').textContent = fmtN.format(cvPeople);
+    $('abCvPeopleSub').textContent = cvPeople ? `de ${fmtN.format(people)} pessoa${people === 1 ? '' : 's'} no About` : 'sem download';
+    $('abRate').textContent = people ? `${rate}%` : '–';
+    $('abRateSub').textContent = people ? 'baixaram ÷ visitaram o About' : '';
+    $('abLast').textContent = last ? fmtWhen(last) : '–';
+    $('abLastSub').textContent = 'data e hora';
+
+    // visitas e downloads por dia (horário de Montréal)
+    const span = Math.min(days, 90), visM = new Map(), frM = new Map(), enM = new Map(), pplM = new Map();
+    for (const r of aboutRows) {
+      const k = dayKey(r.ts);
+      visM.set(k, (visM.get(k) || 0) + 1);
+      if (!pplM.has(k)) pplM.set(k, new Set());
+      pplM.get(k).add(r.vid || ('x' + (r.sid || '') + r.ts));
+    }
+    for (const e of evs) { const k = dayKey(e.ts), m = e.ev === 'cv-en' ? enM : frM; m.set(k, (m.get(k) || 0) + 1); }
+    const dayRows = [];
+    for (let i = 0; i < span; i++) {
+      const k = dayKey(data.now - i * 864e5);
+      dayRows.push(`<tr><td>${k.split('-').reverse().slice(0, 2).join('/')}</td><td class="n">${fmtN.format((pplM.get(k) || new Set()).size)}</td><td class="n">${fmtN.format(visM.get(k) || 0)}</td><td class="n${frM.get(k) ? ' cv-hit' : ''}">${frM.get(k) || 0}</td><td class="n${enM.get(k) ? ' cv-hit' : ''}">${enM.get(k) || 0}</td></tr>`);
+    }
+    $('tAboutDays').innerHTML = '<tr><th>Dia</th><th class="n">Pessoas</th><th class="n">Visitas</th><th class="n">CV FR</th><th class="n">CV EN</th></tr>' + dayRows.join('');
+
+    // quem baixou o CV (mais recentes primeiro)
+    $('tCvWho').innerHTML = evs.length
+      ? '<tr><th>Quando</th><th>Cidade</th><th>Versão</th><th>Origem</th><th>Rede</th><th>Aparelho</th></tr>' + evs.slice(0, 300).map((e) => `<tr><td>${fmtWhen(e.ts)}</td><td class="cell-place${placeSelCity(e) ? ' sel' : ''}" data-kind="city" data-city="${esc(e.city || '')}" data-region="${esc(e.region || '')}" data-country="${esc(e.country || '')}" title="Clique para filtrar por esta cidade">${esc(e.city || '?')}, ${esc(country(e.country))}${mine(e) ? '<span class="me-tag">você</span>' : ''}</td><td>${e.ev === 'cv-en' ? 'EN' : 'FR'}</td><td>${esc(evOrigin(e))}</td><td>${esc(e.net || '–')}</td><td>${esc((e.kind || '?') + ' · ' + (e.br || '?'))}</td></tr>`).join('')
+      : `<tr><td class="empty">Nenhum download do CV no período. Quando alguém clicar no botão do CV no About, aparece aqui.${placeFilter ? ' Limpe o filtro de lugar para ver todos.' : ''}</td></tr>`;
+    $('tCvWho').querySelectorAll('td.cell-place').forEach((td) => td.onclick = () => togglePlace({ kind: 'city', city: td.dataset.city || '', region: td.dataset.region || '', country: td.dataset.country || '' }));
+
+    // versões do CV: francês × inglês
+    $('cvVerNote').textContent = evs.length ? `${evs.length} no período` : '';
+    $('tCvVer').innerHTML = '<tr><th>Versão</th><th class="n">Downloads</th></tr>' + [['FR', 'francês', fr], ['EN', 'inglês', en]].map(([k, l, n]) => `<tr><td>${k} <span class="sub">${l}</span></td><td class="n">${n}</td></tr>`).join('');
+
+    // quem visitou o About
+    $('tAboutVisits').innerHTML = aboutRows.length
+      ? '<tr><th>Quando</th><th>Cidade</th><th>Origem</th><th>Rede</th><th>Aparelho</th><th class="n">Tempo</th></tr>' + aboutRows.slice(0, 300).map((r) => `<tr><td>${fmtWhen(r.ts)}</td><td class="cell-place${placeSelCity(r) ? ' sel' : ''}" data-kind="city" data-city="${esc(r.city || '')}" data-region="${esc(r.region || '')}" data-country="${esc(r.country || '')}" title="Clique para filtrar por esta cidade">${esc(r.city || '?')}, ${esc(country(r.country))}${mine(r) ? '<span class="me-tag">você</span>' : ''}</td><td>${esc(origin(r))}</td><td>${esc(r.net || '–')}</td><td>${esc(r.kind || '?')} · ${esc(r.br || '?')}</td><td class="n">${fmtDur(r.dur)}</td></tr>`).join('')
+      : `<tr><td class="empty">Nenhuma visita ao About no período.${placeFilter ? ' Limpe o filtro de lugar para ver todas.' : ''}</td></tr>`;
+    $('tAboutVisits').querySelectorAll('td.cell-place').forEach((td) => td.onclick = () => togglePlace({ kind: 'city', city: td.dataset.city || '', region: td.dataset.region || '', country: td.dataset.country || '' }));
+  }
+  $('aboutCsv').onclick = () => {   // downloads do CV no recorte atual (planilha)
+    const inc = $('incMe').checked;
+    const evs = (data?.events || []).filter((e) => (inc || !mine(e)) && placeMatch(e));
+    const cell = (v) => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+    const head = ['quando', 'cidade', 'regiao', 'pais', 'rede', 'versao', 'idioma', 'origem', 'aparelho'];
+    const csv = [head.join(';')].concat(evs.map((e) => [new Date(e.ts).toISOString(), e.city, e.region, country(e.country), e.net, e.ev === 'cv-en' ? 'EN' : 'FR', e.lang, evOrigin(e), [e.kind, e.br].filter(Boolean).join(' ')].map(cell).join(';'))).join('\r\n');
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' }));
+    a.download = 'about-cv-' + new Date().toISOString().slice(0, 10) + '.csv';
+    a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  };
+
   function render() {
     if (!data) return;
-    const inc = $('incMe').checked, allRows = data.rows.filter((r) => inc || !mine(r)), baseRows = allRows.filter((r) => siteFilter === 'todos' || siteOf(r) === siteFilter), rows = baseRows.filter(placeMatch);
+    const inc = $('incMe').checked, allRows = data.rows.filter((r) => inc || !mine(r)), baseRows = allRows.filter((r) => siteOf(r) !== 'about' && (siteFilter === 'todos' || siteOf(r) === siteFilter)), rows = baseRows.filter(placeMatch);
     updatePlaceBar();
     // quantas vezes cada pessoa (número do navegador) abriu no período: primeira visita ou retorno
     const seen = new Map(); for (const r of rows) if (r.vid) seen.set(r.vid, (seen.get(r.vid) || 0) + 1);
@@ -759,6 +862,8 @@
       ? '<tr><th>Quando</th><th>Site</th><th>Cidade</th><th>Origem</th><th>Rede</th><th>Aparelho</th><th>Visita</th><th class="n">Tempo</th></tr>' + recent.map((r) => `<tr><td>${fmtWhen(r.ts)}</td><td>${siteOf(r) === 'viau' ? 'Viau' : 'Diorama'}</td><td class="cell-place${placeSelCity(r) ? ' sel' : ''}" data-kind="city" data-city="${esc(r.city || '')}" data-region="${esc(r.region || '')}" data-country="${esc(r.country || '')}" title="Clique para filtrar por esta cidade">${esc(r.city || '?')}, ${esc(country(r.country))}${mine(r) ? '<span class="me-tag">você</span>' : ''}</td><td>${esc(origin(r))}</td><td>${esc(r.net || '–')}</td><td>${esc(r.kind || '?')} · ${esc(r.br || '?')}</td><td>${!r.vid ? '–' : nth.get(r) === 1 ? 'primeira' : `voltou (${nth.get(r)}ª)`}</td><td class="n">${fmtDur(r.dur)}</td></tr>`).join('')
       : '<tr><td class="empty">Nenhuma visita no período. Quando alguém abrir o link, aparece aqui.</td></tr>';
     $('tRecent').querySelectorAll('td.cell-place').forEach((td) => td.onclick = () => togglePlace({ kind: 'city', city: td.dataset.city || '', region: td.dataset.region || '', country: td.dataset.country || '' }));
+
+    renderAbout();
 
     // mapa: um círculo por cidade, do tamanho das visitas
     if (window.L) {

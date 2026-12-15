@@ -447,6 +447,20 @@ export default {
       await env.STATS.get(env.STATS.idFromName('visitas')).fetch(new Request('https://stats/hit', { method: 'POST', body: JSON.stringify({ body, geo }) }));
       return new Response(null, { status: 204, headers: cors });
     }
+    // CV baixado na página /about/ (FR ou EN): evento separado das visitas, para o painel mostrar quem chegou ao CV
+    if (url.pathname === '/api/cv' && req.method === 'POST') {
+      if (!ok) return new Response(null, { status: 403 });
+      const ip = req.headers.get('CF-Connecting-IP') || 'x', now = Date.now(), rk = 'cv:' + ip;
+      const hits = (RATE.get(rk) || []).filter((t) => now - t < 600e3);
+      if (hits.length >= 40) return new Response(null, { status: 429, headers: cors });
+      hits.push(now); RATE.set(rk, hits); if (RATE.size > 5000) RATE.clear();
+      const body = await req.text();
+      if (body.length > 1000) return new Response(null, { status: 413, headers: cors });
+      const cf = req.cf || {};
+      const geo = { country: cf.country || null, region: cf.region || null, city: cf.city || null, net: cf.asOrganization || null, ua: (req.headers.get('User-Agent') || '').slice(0, 300) };
+      await env.STATS.get(env.STATS.idFromName('visitas')).fetch(new Request('https://stats/cv', { method: 'POST', body: JSON.stringify({ body, geo }) }));
+      return new Response(null, { status: 204, headers: cors });
+    }
     // mensagens dos visitantes (balão no app): entram sem chave, com limite por conexão; o painel lê e organiza com a chave
     if (url.pathname === '/api/message' && req.method === 'POST') {
       if (!ok) return new Response(null, { status: 403 });
@@ -1170,6 +1184,9 @@ export class Stats extends DurableObject {
     this.sql.exec('CREATE INDEX IF NOT EXISTS hits_sid ON hits(sid)');
     try { this.sql.exec('ALTER TABLE hits ADD COLUMN net TEXT'); } catch (e) { /* coluna já existe */ }
     try { this.sql.exec('ALTER TABLE hits ADD COLUMN site TEXT'); } catch (e) { /* coluna já existe: visitas antigas ficam sem o site */ }
+    // downloads do CV na página /about/ (quem baixou o CV em francês ou em inglês)
+    this.sql.exec(`CREATE TABLE IF NOT EXISTS cv (id INTEGER PRIMARY KEY AUTOINCREMENT, ts INTEGER NOT NULL, vid TEXT, sid TEXT, me INTEGER DEFAULT 0,
+      ev TEXT NOT NULL, lang TEXT, country TEXT, region TEXT, city TEXT, net TEXT, src TEXT, ref TEXT, kind TEXT, br TEXT)`);
     // mensagens deixadas no balão do app
     this.sql.exec(`CREATE TABLE IF NOT EXISTS msgs (id INTEGER PRIMARY KEY AUTOINCREMENT, ts INTEGER NOT NULL, name TEXT, contact TEXT, msg TEXT NOT NULL,
       lang TEXT, vid TEXT, country TEXT, region TEXT, city TEXT, net TEXT, read INTEGER DEFAULT 0)`);
@@ -1194,6 +1211,17 @@ export class Stats extends DurableObject {
         clip(b.src, 40), clip(b.ref, 80), dv.kind, dv.os, dv.br, clip(b.lang, 12), num(b.w) && Math.round(b.w), num(b.h) && Math.round(b.h),
         clip(b.site, 20) || (clip(b.src, 40) === 'diorama' ? 'diorama' : null));
       if (Math.random() < 0.02) this.sql.exec('DELETE FROM hits WHERE ts < ?', Date.now() - 400 * 864e5);
+      return new Response(null, { status: 204 });
+    }
+    if (url.pathname === '/cv') {
+      const { body, geo } = await req.json();
+      let b; try { b = JSON.parse(body); } catch (e) { return new Response(null, { status: 400 }); }
+      const ev = b.ev === 'cv-en' ? 'cv-en' : 'cv-fr';
+      const dv = device(geo.ua || '');
+      this.sql.exec(`INSERT INTO cv (ts, vid, sid, me, ev, lang, country, region, city, net, src, ref, kind, br)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, Date.now(), clip(b.vid, 40), clip(b.sid, 40), b.me ? 1 : 0, ev, clip(b.lang, 12),
+        geo.country, geo.region, geo.city, clip(geo.net, 80), clip(b.src, 40), clip(b.ref, 80), dv.kind, dv.br);
+      if (Math.random() < 0.02) this.sql.exec('DELETE FROM cv WHERE ts < ?', Date.now() - 400 * 864e5);
       return new Response(null, { status: 204 });
     }
     if (url.pathname === '/msg') {
@@ -1241,13 +1269,16 @@ export class Stats extends DurableObject {
     }
     if (url.pathname === '/rows') {
       const days = Math.max(1, Math.min(400, +url.searchParams.get('days') || 30));
+      const cut = Date.now() - days * 864e5;
       const rows = this.sql.exec(`SELECT ts, vid, me, country, region, city, lat, lon, net, src, ref, kind, os, br, lang, w, h, dur, site FROM hits
-        WHERE ts >= ? ORDER BY ts DESC LIMIT 20000`, Date.now() - days * 864e5).toArray();
-      return json({ days, now: Date.now(), rows });
+        WHERE ts >= ? ORDER BY ts DESC LIMIT 20000`, cut).toArray();
+      const events = this.sql.exec(`SELECT ts, vid, me, ev, lang, country, region, city, net, src, ref, kind, br FROM cv
+        WHERE ts >= ? ORDER BY ts DESC LIMIT 5000`, cut).toArray();
+      return json({ days, now: Date.now(), rows, events });
     }
     if (url.pathname === '/purge') {   // apaga as visitas de um navegador (sid), usado só para limpar testes
       const sid = url.searchParams.get('sid') || '';
-      if (sid) this.sql.exec('DELETE FROM hits WHERE sid = ?', sid);
+      if (sid) { this.sql.exec('DELETE FROM hits WHERE sid = ?', sid); this.sql.exec('DELETE FROM cv WHERE sid = ?', sid); }
       return new Response(null, { status: 204 });
     }
     return new Response(null, { status: 404 });

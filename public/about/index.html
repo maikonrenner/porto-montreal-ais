@@ -1669,5 +1669,36 @@
     $('#year').textContent = new Date().getFullYear();
   })();
 </script>
+<script>
+// Visitas ao About e downloads do CV (painel em /painel/). Anônimo: um número aleatório no navegador para contar
+// pessoas diferentes, a origem (site ou ?src= do link) e o tamanho da tela; país, cidade e rede o Worker tira da
+// própria Cloudflare. Sem cookies e sem IP. Não conta ?capture, navegador automatizado nem o navegador do dono.
+(function () {
+  const API = 'https://montreal-live-api.maikonrenner.workers.dev';
+  const q = new URLSearchParams(location.search);
+  if (q.has('capture') || navigator.webdriver) return;
+  const store = (k, make) => { try { let v = localStorage.getItem(k); if (!v && make) { v = make(); localStorage.setItem(k, v); } return v; } catch (e) { return make ? make() : null; } };
+  const rid = () => (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2) + Date.now());
+  const vid = store('ml-vid', rid), me = store('ml-me') === '1', sid = rid();
+  const t0 = performance.now(), src = q.get('src') || q.get('utm_source') || null;
+  let ref = null; try { const r = document.referrer && new URL(document.referrer); if (r && r.host !== location.host) ref = r.host.replace(/^www\./, ''); } catch (e) { /* sem origem */ }
+  const send = (path, o) => {
+    const body = JSON.stringify({ vid, sid, me, src, ref, ...o });
+    if (!(navigator.sendBeacon && navigator.sendBeacon(API + path, new Blob([body], { type: 'text/plain' }))))
+      fetch(API + path, { method: 'POST', body, keepalive: true, headers: { 'Content-Type': 'text/plain' } }).catch(() => {});
+  };
+  send('/api/hit', { t: 'open', site: 'about', lang: navigator.language, w: screen.width, h: screen.height });
+  const end = () => send('/api/hit', { t: 'end', dur: (performance.now() - t0) / 1000 });
+  addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') end(); });
+  setInterval(() => { if (document.visibilityState === 'visible') end(); }, 15000);
+  addEventListener('pagehide', end);
+  // botões que baixam o CV (herói e contato): registra a versão em francês ou em inglês
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest('a[download][href$=".pdf"]');
+    if (!a) return;
+    send('/api/cv', { ev: /_EN\.pdf$/i.test(a.getAttribute('href') || '') ? 'cv-en' : 'cv-fr', lang: document.documentElement.lang || navigator.language });
+  }, true);
+})();
+</script>
 </body>
 </html>
