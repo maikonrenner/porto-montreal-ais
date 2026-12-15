@@ -1184,6 +1184,7 @@ export class Stats extends DurableObject {
     this.sql.exec('CREATE INDEX IF NOT EXISTS hits_sid ON hits(sid)');
     try { this.sql.exec('ALTER TABLE hits ADD COLUMN net TEXT'); } catch (e) { /* coluna já existe */ }
     try { this.sql.exec('ALTER TABLE hits ADD COLUMN site TEXT'); } catch (e) { /* coluna já existe: visitas antigas ficam sem o site */ }
+    try { this.sql.exec('ALTER TABLE hits ADD COLUMN ua TEXT'); } catch (e) { /* coluna já existe: a identificação do navegador mostra o nome dos robôs no painel */ }
     // downloads do CV na página /about/ (quem baixou o CV em francês ou em inglês)
     this.sql.exec(`CREATE TABLE IF NOT EXISTS cv (id INTEGER PRIMARY KEY AUTOINCREMENT, ts INTEGER NOT NULL, vid TEXT, sid TEXT, me INTEGER DEFAULT 0,
       ev TEXT NOT NULL, lang TEXT, country TEXT, region TEXT, city TEXT, net TEXT, src TEXT, ref TEXT, kind TEXT, br TEXT)`);
@@ -1207,10 +1208,10 @@ export class Stats extends DurableObject {
         return new Response(null, { status: 204 });
       }
       const dv = device(geo.ua || '');
-      this.sql.exec(`INSERT INTO hits (ts, vid, sid, me, country, region, city, lat, lon, net, src, ref, kind, os, br, lang, w, h, site)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, Date.now(), clip(b.vid, 40), sid, b.me ? 1 : 0, geo.country, geo.region, geo.city, geo.lat, geo.lon, clip(geo.net, 80),
+      this.sql.exec(`INSERT INTO hits (ts, vid, sid, me, country, region, city, lat, lon, net, src, ref, kind, os, br, lang, w, h, site, ua)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, Date.now(), clip(b.vid, 40), sid, b.me ? 1 : 0, geo.country, geo.region, geo.city, geo.lat, geo.lon, clip(geo.net, 80),
         clip(b.src, 40), clip(b.ref, 80), dv.kind, dv.os, dv.br, clip(b.lang, 12), num(b.w) && Math.round(b.w), num(b.h) && Math.round(b.h),
-        clip(b.site, 20) || (clip(b.src, 40) === 'diorama' ? 'diorama' : null));
+        clip(b.site, 20) || (clip(b.src, 40) === 'diorama' ? 'diorama' : null), clip(geo.ua, 300));
       if (Math.random() < 0.02) this.sql.exec('DELETE FROM hits WHERE ts < ?', Date.now() - 400 * 864e5);
       return new Response(null, { status: 204 });
     }
@@ -1271,7 +1272,7 @@ export class Stats extends DurableObject {
     if (url.pathname === '/rows') {
       const days = Math.max(1, Math.min(400, +url.searchParams.get('days') || 30));
       const cut = Date.now() - days * 864e5;
-      const rows = this.sql.exec(`SELECT ts, vid, me, country, region, city, lat, lon, net, src, ref, kind, os, br, lang, w, h, dur, site FROM hits
+      const rows = this.sql.exec(`SELECT ts, vid, me, country, region, city, lat, lon, net, src, ref, kind, os, br, lang, w, h, dur, site, ua FROM hits
         WHERE ts >= ? ORDER BY ts DESC LIMIT 20000`, cut).toArray();
       const events = this.sql.exec(`SELECT ts, vid, me, ev, lang, country, region, city, net, src, ref, kind, br FROM cv
         WHERE ts >= ? ORDER BY ts DESC LIMIT 5000`, cut).toArray();

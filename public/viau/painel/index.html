@@ -352,6 +352,7 @@
 
       <section class="card span-12"><h2>Quem são os visitantes <small id="peopleNote">uma linha por pessoa (mesmo navegador) · mais recentes primeiro · clique na cidade para filtrar</small></h2><div class="recent"><table id="tPeople"></table></div></section>
       <section class="card span-7"><h2>Empresas e instituições <small>redes que não são operadoras de internet</small></h2><div class="table-scroll"><table id="tOrgs"></table></div></section>
+      <section class="card span-12"><h2>Robôs que visitaram <small id="botNote">acessos automáticos: fora das contagens de pessoas e visitas</small></h2><div class="recent"><table id="tBots"></table></div></section>
       <section class="card span-5"><h2>Tipo de conexão <small>pessoas</small></h2><table id="tNetKinds"></table><p class="note" id="netKindNote"></p></section>
 
       <section class="card span-12"><h2>Todas as aberturas de página <small>horário de Montréal · clique na cidade para filtrar</small></h2><div class="recent"><table id="tRecent"></table></div></section>
@@ -443,9 +444,9 @@
     return 'direto';
   }
   // tipo de rede: operadora de internet, empresa/instituição, VPN ou proxy corporativo, iCloud Private Relay ou servidor
-  const RELAY = /akamai|cloudflare/i;   // o iCloud Private Relay do Safari sai por Akamai e Cloudflare
+  const RELAY = /akamai|cloudflare|fastly/i;   // o iCloud Private Relay do Safari sai por Akamai, Cloudflare e Fastly
   const PROXY = /zscaler|netskope|palo alto|packethub|mozilla|nordvpn|expressvpn|proton|m247|datacamp|surfshark|forcepoint|cisco umbrella/i;
-  const DC = /\bovh|amazon|aws|google llc|google cloud|digitalocean|hetzner|linode|akamai connected|microsoft corp|azure|oracle|alibaba|tencent|contabo|scaleway|leaseweb|choopa|vultr|hostinger|ionos|fastly/i;
+  const DC = /\bovh|amazon|aws|google llc|google cloud|digitalocean|hetzner|linode|akamai connected|microsoft corp|azure|oracle|alibaba|tencent|contabo|scaleway|leaseweb|choopa|vultr|hostinger|ionos/i;
   const ISP = /bell|vid[eé]otron|telus|rogers|fido|koodo|virgin|shaw|cogeco|ebox|sympatico|distributel|teksavvy|fizz|eastlink|sasktel|freedom mobile|\bfree\b|orange|sfr|bouygues|telef[oô]nica|vivo|claro|\btim\b|\boi\b|ligga|algar|unifique|brisanet|inet do brasil|hipernet|implantar|v tal|copel|at&t|verizon|t-mobile|comcast|charter|spectrum|\bcox\b|british telecom|\bbt\b|\bsky\b|vodafone|telekom|inwi|maroc telecom|dsl|pool for retail|home clients|ipv6|mobility|wireless|cable|broadband|telecom|communications|internet|fibra|net virtua|comunica|telecomunica|provedor|\bvero\b|static ip|\becn\b|conecta|pop ann|\bmeo\b|cablodistribution|mobile cust|costumers|customers|sogetel|nascimento|strong technology|signal/i;
   function netKind(n) {
     if (!n) return 'desconhecida';
@@ -456,8 +457,15 @@
     return 'organizacao';
   }
   const KIND_LABEL = { operadora: 'operadora de internet (casa ou celular)', organizacao: 'empresa ou instituição', proxy: 'VPN ou proxy corporativo', relay: 'iCloud Private Relay (Safari)', servidor: 'servidor (data center)', desconhecida: 'rede não informada' };
-  // robô provável: rede de servidor (ou de relay) e nenhum segundo medido na página
-  const isBot = (r) => { const k = netKind(r.net); return (k === 'servidor' || k === 'relay') && !(r.dur > 2); };
+  // robô: navegador que se declara robô (user agent) ou acesso de rede de servidor (data center). iPhone no iCloud
+  // Private Relay (Akamai/Cloudflare) ou numa VPN é gente: o tempo só não chega porque o iPhone fecha a página antes.
+  const UA_BOT = /bot\b|bot\/|crawl|spider|slurp|headless|python|curl|wget|httpclient|axios|node-fetch|go-http|java\/|scrapy|phantom|puppeteer|playwright|lighthouse|pagespeed|preview|facebookexternalhit|embedly|vkshare|whatsapp|skypeuripreview|bitlybot/i;
+  const isBot = (r) => UA_BOT.test(r.ua || '') || netKind(r.net) === 'servidor';
+  function botName(ua) {   // o nome que o robô declara, quando declara
+    const u = ua || '', m = [[/GPTBot|OAI-SearchBot|ChatGPT-User/i, 'OpenAI (ChatGPT)'], [/ClaudeBot|Claude-User|anthropic/i, 'Anthropic (Claude)'], [/PerplexityBot/i, 'Perplexity'], [/Google-Extended|Googlebot|Google-InspectionTool|GoogleOther/i, 'Google'], [/bingbot|BingPreview/i, 'Microsoft Bing'], [/LinkedInBot/i, 'LinkedIn (pré-visualização do link)'], [/facebookexternalhit|meta-externalagent/i, 'Meta (pré-visualização do link)'], [/Twitterbot/i, 'X / Twitter'], [/Slackbot/i, 'Slack (pré-visualização)'], [/WhatsApp/i, 'WhatsApp (pré-visualização)'], [/SkypeUriPreview|Teams/i, 'Microsoft Teams (pré-visualização)'], [/Applebot/i, 'Apple'], [/YandexBot/i, 'Yandex'], [/Baiduspider/i, 'Baidu'], [/AhrefsBot|SemrushBot|MJ12bot|DotBot/i, 'ferramenta de SEO'], [/Bytespider/i, 'ByteDance (TikTok)'], [/CCBot/i, 'Common Crawl'], [/HeadlessChrome|puppeteer|playwright/i, 'navegador automático (Chrome sem tela)'], [/python|curl|wget|axios|node-fetch|go-http|java\//i, 'script']];
+    for (const [re, n] of m) if (re.test(u)) return n;
+    return '';
+  }
   const isTest = (r) => /teste|test/i.test(r.src || '');
   // visitas: aberturas de página da mesma pessoa com menos de 30 min de intervalo contam como uma visita
   function toSessions(rows) {
@@ -955,7 +963,7 @@
       ['Quem mais explorou', best && best.dur ? `${best.r.city || '?'} · ${fmtDur(best.dur)}` : '–', best && best.dur ? `${best.r.net || 'rede não informada'} · ${best.visits} visita${best.visits === 1 ? '' : 's'}` : ''],
       ['Celular', people ? `${Math.round((100 * mob) / people)}%` : '–', people ? `${mob} de ${people} pessoas` : ''],
     ];
-    if (hiddenBots) parts.push(['Robôs fora da conta', `${hiddenBots}`, 'aberturas de servidor sem tempo na página']);
+    if (hiddenBots) parts.push(['Robôs fora da conta', `${hiddenBots}`, 'acessos automáticos · veja “Robôs que visitaram”']);
     $('insights').innerHTML = parts.map(([k, v, em]) => `<div class="insight"><span>${esc(k)}</span><b>${esc(v)}</b>${em ? `<em>${esc(em)}</em>` : ''}</div>`).join('');
 
     const baseSess = toSessions(baseRows);
@@ -1005,6 +1013,30 @@
       ? '<tr><th>Rede</th><th>Cidade</th><th class="n">Pessoas</th><th class="n">Visitas</th><th class="n">Tempo total</th><th>Última vez</th></tr>' +
         orgList.map((o) => `<tr><td>${esc(o.net)}${o.kind === 'proxy' ? '<div class="sub">proxy corporativo ou VPN: a empresa por trás não aparece</div>' : ''}${o.li ? '<span class="tag li">LinkedIn</span>' : ''}</td><td>${esc([...o.cities].join(', '))}</td><td class="n">${o.people}</td><td class="n">${o.visits}</td><td class="n">${fmtDur(o.dur)}</td><td>${fmtWhen(o.last)}</td></tr>`).join('')
       : '<tr><td class="empty">Nenhuma empresa ou instituição no período.</td></tr>';
+    const botRows = data.rows.filter((r) => (inc || (!mine(r) && !isTest(r))) && isBot(r)).sort((a, b) => a.ts - b.ts);
+    const fam = (n) => String(n || '?').replace(/\b(SAS|GmbH|Sp\. z o\. o\.|LLC|Inc\.?|Ltd|Limited|B\.V\.)\b/gi, '').replace(/[.,]/g, '').trim().split(/\s+/)[0].toLowerCase();
+    const passes = [];
+    for (const r of botRows) {
+      const last = passes[passes.length - 1];
+      if (last && last.fam === fam(r.net) && r.ts - last.end < 3 * 3600e3) { last.rows.push(r); last.end = r.ts; }
+      else passes.push({ fam: fam(r.net), start: r.ts, end: r.ts, rows: [r] });
+    }
+    const PAGE = { diorama: 'diorama', viau: 'Terminal Viau', about: 'About / CV' };
+    const guess = (p) => {
+      const names = [...new Set(p.rows.map((r) => botName(r.ua)).filter(Boolean))], pages = [...new Set(p.rows.map(siteOf))], r = p.rows[0];
+      const headlessSize = [[1280, 720], [800, 600], [1366, 768], [1920, 1080]].some(([w, hh]) => r.w === w && r.h === hh) && r.os === 'Windows' && r.br === 'Chrome' && /^en/i.test(r.lang || '');
+      const what = pages.length > 1 ? `percorreu o site seguindo os links (${pages.length} páginas): rastreador de busca, de IA ou de SEO indexando o conteúdo`
+        : r.ref ? `abriu o link vindo de ${r.ref}: pré-visualização ou verificação de segurança do link`
+        : 'abriu uma página e saiu: verificação, monitoramento ou coleta';
+      return { who: names.join(', ') || (headlessSize ? 'navegador automático (tela padrão, sem identificação)' : 'sem identificação'), what };
+    };
+    const hmB = new Intl.DateTimeFormat('pt-BR', { timeZone: TZ, hour: '2-digit', minute: '2-digit' });
+    $('tBots').innerHTML = passes.length
+      ? '<tr><th>Quando</th><th>Quem parece ser</th><th>O que queria</th><th>Páginas, na ordem</th><th>Rede · onde</th><th>Tela · idioma</th></tr>' +
+        [...passes].reverse().map((p) => { const g = guess(p), r = p.rows[0], ua = p.rows.map((x) => x.ua).find(Boolean);
+          return `<tr><td>${fmtWhen(p.start)}${p.rows.length > 1 ? `–${hmB.format(p.end)}` : ''}</td><td><b>${esc(g.who)}</b>${ua ? `<div class="sub" title="${esc(ua)}">${esc(ua.slice(0, 70))}${ua.length > 70 ? '…' : ''}</div>` : ''}</td><td style="white-space:normal;min-width:240px">${esc(g.what)}</td><td style="white-space:normal;min-width:180px">${esc(p.rows.map((x) => `${hmB.format(x.ts)} ${PAGE[siteOf(x)] || siteOf(x)}`).join(' → '))}</td><td>${esc(r.net || '–')}<div class="sub">${esc([...new Set(p.rows.map((x) => `${x.city || '?'}, ${country(x.country)}`))].join(' · '))}</div></td><td>${r.w && r.h ? `${r.w}×${r.h}` : '–'} · ${esc(r.lang || '–')}</td></tr>`; }).join('')
+      : '<tr><td class="empty">Nenhum robô no período.</td></tr>';
+    $('botNote').textContent = passes.length ? `${passes.length} passage${passes.length === 1 ? 'm' : 'ns'} · ${botRows.length} acesso${botRows.length === 1 ? '' : 's'} automático${botRows.length === 1 ? '' : 's'} · fora das contagens de pessoas e visitas` : 'acessos automáticos: fora das contagens de pessoas e visitas';
     table('tNetKinds', ['Conexão', 'Pessoas'], count(ppl, (p) => KIND_LABEL[netKind(p.r.net)]), (it) => `<td>${esc(it.k)}</td><td class="n">${it.n}</td>`);
     $('netKindNote').textContent = 'A rede vem do endereço IP: empresas e instituições aparecem quando a pessoa usa a internet do trabalho. Em casa ou no celular aparece só a operadora.';
 
