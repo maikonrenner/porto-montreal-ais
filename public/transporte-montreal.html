@@ -265,7 +265,7 @@ const S = { state:'loading', error:null, shapes:[], pats:[], trips:[], classes:[
             showRoutes:true, showVehicles:true, showTrails:true, counts:[],
             routes:[], routeByKey:new Map(), patRoute:[], patRouteObj:[], routeFilter:null,
             allHours:new Array(24).fill(0), firstDep:0, lastDep:0, peakH:8, dragging:false,
-            endsAll:[], endsByClass:[], classTotals:[] };
+            endsAll:[], endsByClass:[], classTotals:[], kmAll:null, kmByClass:[], kmNow:0 };
 
 const stage = document.getElementById('stage');
 const routesCv = document.getElementById('routesCv');
@@ -403,7 +403,8 @@ function buildData(d){
     for (let i=0;i<n;i++) f[i] /= tot;
     return { lats, lons, f, n, minLat, maxLat, minLon, maxLon };
   });
-  S.pats = d.patterns.map(p => ({ sh:p[0], fr:p[1], t:p[2], dur:p[2][p[2].length-1], rt:(p[3] != null ? p[3] : -1) }));
+  S.pats = d.patterns.map(p => ({ sh:p[0], fr:p[1], t:p[2], dur:p[2][p[2].length-1], rt:(p[3] != null ? p[3] : -1),
+    km:(d.shapeLen[p[0]] / 1000) * (p[1][p[1].length-1] - p[1][0]) / 1000 }));
   S.trips = d.trips;
   S.maxDur = S.pats.reduce((m,p)=>Math.max(m,p.dur), 0);
   S.shapeClass = new Array(d.shapes.length).fill(-1);
@@ -441,6 +442,21 @@ function buildData(d){
   S.endsAll.sort((a,b)=>a-b);
   S.endsByClass.forEach(a=>a.sort((x,y)=>x-y));
   S.routes.forEach(ro=>ro.ends.sort((a,b)=>a-b));
+  // índices de km por fim de viagem (prefixo ordenado por fim): global, por classe e por linha
+  const kmIndex = (pairs) => { pairs.sort((a,b)=>a[0]-b[0]); const pref = new Float64Array(pairs.length + 1);
+    pairs.forEach((p,i)=>{ pref[i+1] = pref[i] + p[1]; }); return { ends:pairs.map(p=>p[0]), pref }; };
+  const allPairs = [], classPairs = S.classes.map(()=>[]);
+  for (const tr of d.trips){
+    const p = S.pats[tr[0]]; if (!p) continue;
+    const e = tr[1] + p.dur;
+    allPairs.push([e, p.km]);
+    if (classPairs[tr[2]]) classPairs[tr[2]].push([e, p.km]);
+    const ro = S.patRouteObj[tr[0]];
+    if (ro) (ro.kmPairs || (ro.kmPairs = [])).push([e, p.km]);
+  }
+  S.kmAll = kmIndex(allPairs);
+  S.kmByClass = classPairs.map(kmIndex);
+  S.routes.forEach(ro => { ro.kmIdx = kmIndex(ro.kmPairs || []); ro.dayKm = ro.kmIdx.pref[ro.kmIdx.pref.length - 1] || 0; });
   if (!isFinite(S.firstDep)) S.firstDep = 0;
   S.dayKm = 0;
   for (const tr of d.trips){
@@ -524,6 +540,13 @@ function completedTrips(T){   // viagens já concluídas (fim <= T) no escopo at
   let n = 0; S.enabled.forEach(ci => { n += upperBound(S.endsByClass[ci] || [], T); });
   return n;
 }
+function completedKm(T){   // km das viagens já concluídas (fim <= T) no escopo atual
+  const ro = selRoute();
+  if (ro && ro.kmIdx) return ro.kmIdx.pref[upperBound(ro.kmIdx.ends, T)];
+  if (S.enabled.size === S.classes.length) return S.kmAll ? S.kmAll.pref[upperBound(S.kmAll.ends, T)] : 0;
+  let n = 0; S.enabled.forEach(ci => { const ix = S.kmByClass[ci]; if (ix) n += ix.pref[upperBound(ix.ends, T)]; });
+  return n;
+}
 function scopedTotal(){
   const ro = selRoute();
   if (ro) return ro.trips;
@@ -536,9 +559,8 @@ function updateDayStats(){
   if (S.state !== 'ok') return;
   const ro = selRoute();
   const done = completedTrips(S.sim), total = scopedTotal();
-  const txt = nf(done) + ' viagens feitas até ' + fmtClock(S.sim) + ' · ' + nf(total) + ' no dia' +
-              (ro ? ' (linha ' + routeLabelFull(ro) + ')'
-                  : (S.enabled.size === S.classes.length ? ' · ' + nf(S.dayKm) + ' km no dia' : ''));
+  const txt = nf(done) + ' viagens feitas até ' + fmtClock(S.sim) + ' · ' + nf(Math.round(S.kmNow || 0)) + ' km percorridos · ' + nf(total) + ' no dia' +
+              (ro ? ' (linha ' + routeLabelFull(ro) + ' · ' + nf(Math.round(ro.dayKm || 0)) + ' km no dia)' : '');
   if (txt !== lastDayStats){ lastDayStats = txt; document.getElementById('dayStats').textContent = txt; }
 }
 
@@ -553,7 +575,7 @@ function drawVehicles(){
   const o = map.getPixelOrigin(), tl = map.containerPointToLayerPoint(L.point(0, 0));
   const ox = o.x + tl.x, oy = o.y + tl.y, z = map.getZoom();
   const counts = S.counts = new Array(S.classes.length).fill(0);
-  let inService = 0;
+  let inService = 0, kmPartial = 0;
   const T = S.trips, P = S.pats, now = S.sim;
   const p1 = [0,0];
   for (let pass=0; pass<2; pass++){
@@ -564,6 +586,7 @@ function drawVehicles(){
       const rel = t - tr[1]; if (rel > pat.dur) continue;
       if (S.routeFilter && S.patRoute[tr[0]] !== S.routeFilter) continue;
       inService++; if (S.enabled.has(tr[2])) counts[tr[2]]++;
+      if (S.enabled.has(tr[2])) { const fr0 = pat.fr[0], fr1 = pat.fr[pat.fr.length-1]; if (fr1 > fr0) kmPartial += pat.km * Math.max(0, Math.min(1, (patFrac(pat, rel) - fr0) / (fr1 - fr0))); }
       if (!S.showVehicles || !S.enabled.has(tr[2])) continue;
       const s = S.shapes[pat.sh]; if (!s) continue;
       const w = shapeWorld(pat.sh);
@@ -593,6 +616,7 @@ function drawVehicles(){
     lastInService = inService;
     document.getElementById('inService').textContent = nf(inService);
   }
+  S.kmNow = completedKm(S.sim) + kmPartial;
   updateDayStats();
 }
 
