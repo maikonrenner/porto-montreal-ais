@@ -64,6 +64,19 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f-body);fo
 .brand{grid-column:1;grid-row:1;justify-self:start;align-self:start;pointer-events:auto;padding:12px 16px 13px;display:grid;gap:4px;min-width:0;max-width:100%}
 .eyebrow{margin:0;font:500 10.5px/1.3 var(--f-data);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
 .brand-row{display:flex;align-items:center;justify-content:space-between;gap:12px;min-width:0}
+.brand-tools{display:flex;align-items:center;gap:6px;flex:none}
+.about-mini{display:inline-flex;align-items:center;padding:6px 9px;border-radius:8px;border:1px solid rgba(255,106,26,.4);background:var(--accent-soft);color:var(--accent);text-decoration:none;font:700 10px/1 var(--f-body);letter-spacing:.06em;text-transform:uppercase;white-space:nowrap;transition:background .15s ease,color .15s ease,border-color .15s ease}
+.about-mini:hover,.about-mini:focus-visible{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.hero-legend-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
+.hero-legend-top .lang-seg{background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.2)}
+.hero-about-link{color:#b9cad3;text-decoration:none;font:700 10px/1 var(--f-data);letter-spacing:.1em;text-transform:uppercase;white-space:nowrap;transition:color .15s ease}
+.hero-about-link:hover,.hero-about-link:focus-visible{color:#7fe0c4}
+.social-mini{display:inline-flex;align-items:center;justify-content:center;width:26px;height:24px;flex:none;border-radius:8px;border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--muted);text-decoration:none;transition:background .15s ease,color .15s ease,border-color .15s ease}
+.social-mini svg{width:13px;height:13px;display:block}
+.social-mini:hover,.social-mini:focus-visible{background:#0a66c2;border-color:#0a66c2;color:#fff}
+.hero-legend-links{display:flex;align-items:center;gap:7px}
+.hero-legend-links .social-mini{background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.2)}
+.about-compact{display:none}
 .lang-seg{flex:none;border-radius:8px}
 .lang-seg button{padding:5px 7px;font:700 10.5px/1 var(--f-body);letter-spacing:.06em}
 .brand h1{margin:0;font:800 clamp(26px,3.4vw,38px)/0.95 var(--f-display);letter-spacing:-.02em;text-wrap:balance}
@@ -253,9 +266,6 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center}
 .sch-c{grid-template-columns:10px 1fr auto auto}
 .sch-c strong{font:800 12.5px var(--f-data);color:#7fe0c4;font-variant-numeric:tabular-nums}
 .sch-c.sel b{color:#7fe0c4}
-.hero-author{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;padding:9px 10px;border-top:1px solid rgba(255,255,255,.14);color:#b9cad3;text-decoration:none;font:700 10.5px/1.2 var(--f-data);letter-spacing:.1em;text-transform:uppercase;transition:color .15s ease}
-.hero-author:hover,.hero-author:focus-visible{color:#7fe0c4}
-.hero-author span:last-child{font-size:13px;letter-spacing:0}
 .hero-legend-hint{margin-top:7px;font:500 11px/1.3 var(--f-data);color:#b9cad3}
 .hero-reset{margin-top:8px;padding:4px 9px;font-size:11px}
 .sch-c{border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer;padding:0}
@@ -432,6 +442,16 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center}
 .gl-lost p{margin:0;font-size:14px;line-height:1.45}
 .loading{position:absolute;inset:0;display:grid;place-items:center;font:500 12px/1 var(--f-data);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);pointer-events:none}
 
+@media (max-width:460px){
+  .brand-row{gap:8px}
+  .brand h1{font-size:23px}
+  .brand-tools{gap:5px}
+  .lang-seg button{padding:5px 6px}
+  .social-mini{width:24px;height:22px}
+  .about-full{display:none}
+  .about-compact{display:inline}
+  .about-mini{padding:5px 7px}
+}
 @media (max-width:760px){
   .hud{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto auto;gap:10px;padding-block:12px}
   .brand{padding:10px 12px}
@@ -523,6 +543,13 @@ input[type=range]{accent-color:var(--accent)}
       <p class="hero-sub" id="heroSub"></p>
     </div>
     <div class="hero-legend" id="heroLegend">
+      <div class="hero-legend-top">
+        <div class="seg lang-seg" role="radiogroup" aria-label="Langue" id="heroLangGroup"><button type="button" role="radio" data-lang="fr" lang="fr-CA" title="Français" aria-checked="true">FR</button><button type="button" role="radio" data-lang="en" lang="en-CA" title="English" aria-checked="false">EN</button></div>
+        <div class="hero-legend-links">
+          <a class="social-mini" href="https://www.linkedin.com/in/maikonrenner" target="_blank" rel="noopener" aria-label="LinkedIn · Maikon Renner" title="LinkedIn · Maikon Renner"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4.98 3.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5ZM3 9h4v12H3V9Zm7 0h3.8v1.7h.05c.53-.95 1.83-1.95 3.77-1.95 4.03 0 4.78 2.5 4.78 5.75V21h-4v-5.6c0-1.34-.03-3.06-1.9-3.06-1.9 0-2.2 1.45-2.2 2.96V21h-4V9Z"/></svg></a>
+          <a class="hero-about-link" href="about/" title="Profil, CV (FR/EN) et schéma de l’application">À propos ↗</a>
+        </div>
+      </div>
       <p class="hero-legend-title" id="heroLegendTitle">Legenda — transporte hoje</p>
       <div class="hero-legend-head" aria-hidden="true"><span></span><span id="heroLegendColNet">Rede</span><span id="heroLegendColCount">Em serviço</span><span id="heroLegendColKm">Km desde 00h</span></div>
       <button class="hero-chip hero-all sel" type="button" id="heroLegendAll" aria-pressed="true"><i style="background:conic-gradient(#ffd23f 0 12%,#38b6ff 12% 25%,#a78bfa 25% 37%,#34d399 37% 50%,#ff8158 50% 62%,#ff5fa2 62% 75%,#b6e34b 75% 87%,#7df0e0 87% 100%)"></i><b>Todos</b><em>0</em><strong class="hero-chip-km">0 km</strong></button>
@@ -533,7 +560,6 @@ input[type=range]{accent-color:var(--accent)}
         <span class="hero-detail-meta" id="heroDetailMeta"></span>
       </div>
       <p class="hero-legend-hint" id="heroLegendHint">Toque numa rede para filtrar; “Todos” volta ao completo</p>
-      <a class="hero-author" href="about/" title="Profil, CV (FR/EN) et schéma de l’application"><span>Maikon Renner · profil &amp; CV</span><span aria-hidden="true">↗</span></a>
     </div>
     <div class="hero-bar">
       <input id="heroHour" type="range" min="0" max="24" step="0.01" aria-label="Hora do dia">
@@ -575,11 +601,11 @@ input[type=range]{accent-color:var(--accent)}
   <div class="hud">
     <header class="brand panel">
       <p class="eyebrow">Fleuve Saint-Laurent · 45,50° N 73,57° O</p>
-      <div class="brand-row"><h1>Montréal</h1><div class="seg lang-seg" role="radiogroup" aria-label="Langue" id="langGroup"><button type="button" role="radio" data-lang="fr" lang="fr-CA" title="Français" aria-checked="true">FR</button><button type="button" role="radio" data-lang="en" lang="en-CA" title="English" aria-checked="false">EN</button></div></div>
+      <div class="brand-row"><h1>Montréal</h1><div class="brand-tools"><div class="seg lang-seg" role="radiogroup" aria-label="Langue" id="langGroup"><button type="button" role="radio" data-lang="fr" lang="fr-CA" title="Français" aria-checked="true">FR</button><button type="button" role="radio" data-lang="en" lang="en-CA" title="English" aria-checked="false">EN</button></div><a class="social-mini" href="https://www.linkedin.com/in/maikonrenner" target="_blank" rel="noopener" aria-label="LinkedIn · Maikon Renner" title="LinkedIn · Maikon Renner"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4.98 3.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5ZM3 9h4v12H3V9Zm7 0h3.8v1.7h.05c.53-.95 1.83-1.95 3.77-1.95 4.03 0 4.78 2.5 4.78 5.75V21h-4v-5.6c0-1.34-.03-3.06-1.9-3.06-1.9 0-2.2 1.45-2.2 2.96V21h-4V9Z"/></svg></a><a class="about-mini" href="about/" title="Profil, CV (FR/EN) et schéma de l’application"><span class="about-full">À propos</span><span class="about-compact">CV</span> ↗</a></div></div>
       <p class="status" aria-live="polite">
         <span id="clock">15:00</span><span id="wxLabel">Céu limpo</span><span id="temp">16 °C</span><span class="wind-part">vento <span id="windTop">14</span> km/h <svg class="wind-arrow" id="windArrow" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5v13M3.5 10 8 14.5 12.5 10"/></svg><span id="windDirTxt"></span></span>
       </p>
-      <span class="chips"><button type="button" class="chip atc-chip" id="atcChip" hidden title="Parar o rádio">📻</button><button type="button" class="chip" id="mtlMusicBtn" aria-pressed="false" title="music bem baixinho">🎵 music</button><button type="button" id="mtlPlayBtn" aria-pressed="false" title="Tocar music bem baixinho">▶️ music</button><a id="viauGoBtn" href="viau/" title="Abrir a maquete completa do Terminal Viau">⛴️ Terminal Viau</a><a class="chip" href="about/" title="À propos de l’auteur · CV et schéma de l’application" style="text-decoration:none">À propos · CV ↗</a><button type="button" class="chip alr-chip" id="alrBtn" aria-pressed="false" hidden>⚠ Obras</button><span class="chip" id="impChip" hidden></span><span class="chip" id="srcChip">Clima estimado</span><span class="chip" id="trafChip">Trânsito simulado</span></span>
+      <span class="chips"><button type="button" class="chip atc-chip" id="atcChip" hidden title="Parar o rádio">📻</button><button type="button" class="chip" id="mtlMusicBtn" aria-pressed="false" title="music bem baixinho">🎵 music</button><button type="button" id="mtlPlayBtn" aria-pressed="false" title="Tocar music bem baixinho">▶️ music</button><a id="viauGoBtn" href="viau/" title="Abrir a maquete completa do Terminal Viau">⛴️ Terminal Viau</a><button type="button" class="chip alr-chip" id="alrBtn" aria-pressed="false" hidden>⚠ Obras</button><span class="chip" id="impChip" hidden></span><span class="chip" id="srcChip">Clima estimado</span><span class="chip" id="trafChip">Trânsito simulado</span></span>
     </header>
 
     <div class="side">
@@ -8982,6 +9008,8 @@ function LOC() { return I18N_LANG === 'fr' ? 'fr-CA' : I18N_LANG === 'en' ? 'en-
 
 // texto inteiro: português → [francês, inglês]
 var I18N_DICT = {
+  'À propos ↗': ['À propos ↗', 'About ↗'],
+  'Profil & CV ↗': ['Profil & CV ↗', 'Profile & CV ↗'],
   'Rádio do YUL': ['Radio de YUL', 'YUL radio'], 'ao vivo · LiveATC': ['en direct · LiveATC', 'live · LiveATC'], 'Seguir o avião tocado': ['Suivre l’avion touché', 'Follow the tapped aircraft'], 'Volume': ['Volume', 'Volume'], '■ Parar': ['■ Arrêter', '■ Stop'], '📻 Ouvir a torre': ['📻 Écouter la tour', '📻 Listen to the tower'], 'Parar o rádio': ['Arrêter la radio', 'Stop radio'], 'Rádio': ['Radio', 'Radio'],
   'Áudio real das frequências, pela LiveATC.net, só para escuta pessoal no seu computador. Silêncio é normal: o canal só tem som quando alguém fala. O canal é a frequência inteira, com todos os aviões nela.': ['Audio réel des fréquences, par LiveATC.net, pour l’écoute personnelle sur votre ordinateur. Le silence est normal : le canal n’a du son que quand quelqu’un parle. Le canal est la fréquence entière, avec tous les avions.', 'Real frequency audio from LiveATC.net, for personal listening on your computer. Silence is normal: the channel only has sound when someone talks. The channel is the whole frequency, with every aircraft on it.'],
   // título, créditos, carregamento
@@ -9356,7 +9384,7 @@ function i18nT0(s) {
 }
 
 var I18N_ORIG = new WeakMap(), I18N_ATTR = new WeakMap();
-function i18nSkip(el) { return !el || !!el.closest('script,style,#langGroup'); }
+function i18nSkip(el) { return !el || !!el.closest('script,style,.lang-seg'); }
 function i18nNode(n) {
   const el = n.parentElement; if (i18nSkip(el)) return;
   const cur = n.nodeValue; if (!cur || !cur.trim()) return;
@@ -9395,7 +9423,7 @@ function setLang(l, init) {
   const app = $('#app'), tw = document.createTreeWalker(app, NodeFilter.SHOW_TEXT); let n;
   while ((n = tw.nextNode())) { const rec = I18N_ORIG.get(n); if (rec && rec.out === n.nodeValue) { n.nodeValue = rec.pt; I18N_ORIG.delete(n); } }
   i18nTree(app);
-  document.querySelectorAll('#langGroup button').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.lang === l)));
+  document.querySelectorAll('.lang-seg button[data-lang]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.lang === l)));
   if (init) return;
   // textos montados por código: refaz agora
   try { syncUI(); } catch (e) {}
@@ -9412,7 +9440,7 @@ new MutationObserver((muts) => {
     else m.addedNodes.forEach((x) => { if (x.nodeType === 3) i18nNode(x); else if (x.nodeType === 1) i18nTree(x); });
   }
 }).observe($('#app'), { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['title', 'aria-label'] });
-document.querySelectorAll('#langGroup button').forEach((b) => b.addEventListener('click', () => setLang(b.dataset.lang)));
+document.querySelectorAll('.lang-seg button[data-lang]').forEach((b) => b.addEventListener('click', () => setLang(b.dataset.lang)));
 (() => {
   let l = null; try { l = localStorage.getItem('lang'); } catch (e) {}
   if (l !== 'fr' && l !== 'en') l = 'fr';

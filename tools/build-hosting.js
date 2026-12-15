@@ -28,6 +28,9 @@ const ymd = process.argv[2] || new Intl.DateTimeFormat('en-CA', { timeZone: 'Ame
   // page « à propos » de l'auteur (profil, CV en PDF et schéma de fonctionnement de l'app)
   fs.cpSync(path.join(root, 'public', 'about'), path.join(out, 'about'), { recursive: true });
 
+  // image de partage (LinkedIn, Open Graph) pour la page du projet
+  try { fs.cpSync(path.join(root, 'public', 'social'), path.join(out, 'social'), { recursive: true }); } catch (e) { console.log('[hosting] sem a pasta social (' + e.message + ')'); }
+
   // voz do boas-vindas do diorama (voice/fr|en/*.m4a, tocada ao entrar no explorar)
   try { fs.cpSync(path.join(root, 'public', 'voice'), path.join(out, 'voice'), { recursive: true }); } catch (e) { console.log('[hosting] sem a pasta voice (' + e.message + ')'); }
 
@@ -43,6 +46,9 @@ const ymd = process.argv[2] || new Intl.DateTimeFormat('en-CA', { timeZone: 'Ame
     '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">' +
     '<title>' + title + '</title><meta name="description" content="' + desc + '">' +
     '<meta property="og:title" content="' + title + '"><meta property="og:description" content="' + desc + '"><meta property="og:type" content="website">' +
+    '<meta property="og:url" content="https://montreal-live.web.app/"><meta property="og:site_name" content="Montréal Live">' +
+    '<meta property="og:image" content="https://montreal-live.web.app/social/montreal-live.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Montréal Live — diorama 3D de Montréal en temps réel">' +
+    '<meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="https://montreal-live.web.app/social/montreal-live.png">' +
     '<style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);box-sizing:border-box;height:100%}body{margin:0}</style>' +
     '<script>window.__MAPA_DEFAULT__=true;window.LIVE_API=' + JSON.stringify(API) + ';' + (sched ? 'window.SCHEDULE_URL="horario.json.gz";' : '') + '</script>' +
     '</head><body>' + frag + '</body></html>');
