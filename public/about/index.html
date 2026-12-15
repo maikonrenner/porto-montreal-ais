@@ -316,6 +316,13 @@
   .extra p+p{margin-top:8px}
 
   .projects{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+  .vision-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-top:26px}
+  .vision-card{border:1px solid var(--line);border-radius:var(--r);overflow:hidden;background:var(--panel)}
+  .vision-card video{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;background:#000}
+  .vision-cap{padding:15px 18px 17px}
+  .vision-cap .cam{font:600 10.5px/1 var(--f-mono);letter-spacing:.1em;color:var(--accent)}
+  .vision-cap h3{margin:7px 0 5px;font-size:17px}
+  .vision-cap p{margin:0;color:var(--muted);font-size:14px;line-height:1.55}
   .proj{position:relative;display:flex;flex-direction:column;border:1px solid var(--line);border-radius:var(--r);overflow:hidden;
     background:linear-gradient(180deg,rgba(255,255,255,.03),transparent 64%),var(--panel);padding:22px 22px 20px;min-width:0;
     text-decoration:none;transition:transform .22s,border-color .22s}
@@ -396,7 +403,7 @@
     .job-when{padding-top:0}
     .job-when b{display:inline}
     .skills{grid-template-columns:1fr}
-    .projects{grid-template-columns:1fr}
+    .projects,.vision-grid{grid-template-columns:1fr}
     .pills{grid-template-columns:1fr}
     .s-head{grid-template-columns:1fr;gap:8px}
     .s-head p{grid-column:1}
@@ -972,6 +979,35 @@
     </div>
   </section>
 
+  <!-- Vision ElastoPlan : caméras analysées par vision par ordinateur -->
+  <section id="vision">
+    <div class="wrap">
+      <div class="s-head">
+        <span class="s-num">ELASTOPLAN · VISION</span>
+        <h2>La vision par ordinateur, en vidéo</h2>
+        <p>Dans ElastoPlan, l’espace Vision analyse quatre caméras de l’usine. Chaque situation à risque déclenche une alerte dans Teams. La démo utilise des vidéos générées. En production, le modèle travaille sur les caméras IP existantes, sur un serveur local.</p>
+      </div>
+      <div class="vision-grid">
+        <figure class="vision-card">
+          <video data-vision muted loop playsinline preload="metadata" src="vision/cam02-jet-eau-cnc.mp4"></video>
+          <figcaption class="vision-cap"><span class="cam">CAM-02</span><h3>Jet d’eau CNC</h3><p>Personne détectée dans la zone de coupe pendant la coupe. Alerte envoyée dans Teams.</p></figcaption>
+        </figure>
+        <figure class="vision-card">
+          <video data-vision muted loop playsinline preload="metadata" src="vision/cam07-laminage.mp4"></video>
+          <figcaption class="vision-cap"><span class="cam">CAM-07</span><h3>Laminage</h3><p>Main détectée en zone dangereuse pendant que les rouleaux tournent. Alerte envoyée dans Teams.</p></figcaption>
+        </figure>
+        <figure class="vision-card">
+          <video data-vision muted loop playsinline preload="metadata" src="vision/cam04-entrepot-v2.mp4"></video>
+          <figcaption class="vision-cap"><span class="cam">CAM-04</span><h3>Entrepôt</h3><p>Préparateur sans équipement de protection, et emplacement vide détecté dans l’entrepôt. Alertes envoyées dans Teams.</p></figcaption>
+        </figure>
+        <figure class="vision-card">
+          <video data-vision muted loop playsinline preload="metadata" src="vision/cam09-allee-chariots.mp4"></video>
+          <figcaption class="vision-cap"><span class="cam">CAM-09</span><h3>Allée des chariots</h3><p>Piéton hors de l’allée piétonne, avec un chariot élévateur à proximité. Alerte envoyée dans Teams.</p></figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
   <!-- 07 · CONTACT -->
   <section class="contact" id="contact">
     <div class="wrap contact-grid">
@@ -1340,7 +1376,17 @@
   "Preuve de concept en Python pour reconnaître les plaques d’immatriculation des véhicules avec l’OCR. Projet public, avec un exemple en image.": "Python proof of concept to recognize vehicle license plates with OCR. Public project, with an image example.",
   "18 · PROJET": "18 · PROJECT",
   "Power BI en réalité augmentée : un code QR active une vue web avec les indicateurs en temps réel, affichés en 3D dans l’espace. Prototype ancien avec Three.js et AR.js, webcam en direct.": "Power BI in augmented reality: a QR code activates a web view with real-time indicators, shown in 3D in space. Older prototype with Three.js and AR.js, live webcam.",
-  "Réalité augmentée": "Augmented reality"
+  "Réalité augmentée": "Augmented reality",
+  "La vision par ordinateur, en vidéo": "Computer vision, on video",
+  "Dans ElastoPlan, l’espace Vision analyse quatre caméras de l’usine. Chaque situation à risque déclenche une alerte dans Teams. La démo utilise des vidéos générées. En production, le modèle travaille sur les caméras IP existantes, sur un serveur local.": "In ElastoPlan, the Vision area analyses four plant cameras. Every risky situation triggers an alert in Teams. The demo uses generated videos. In production, the model works on the existing IP cameras, on a local server.",
+  "Jet d’eau CNC": "CNC waterjet",
+  "Laminage": "Laminating",
+  "Entrepôt": "Warehouse",
+  "Allée des chariots": "Forklift aisle",
+  "Personne détectée dans la zone de coupe pendant la coupe. Alerte envoyée dans Teams.": "Person detected in the cutting zone while cutting is in progress. Alert sent to Teams.",
+  "Main détectée en zone dangereuse pendant que les rouleaux tournent. Alerte envoyée dans Teams.": "Hand detected in the danger zone while the rollers are running. Alert sent to Teams.",
+  "Préparateur sans équipement de protection, et emplacement vide détecté dans l’entrepôt. Alertes envoyées dans Teams.": "Picker without protective equipment, and an empty location detected in the warehouse. Alerts sent to Teams.",
+  "Piéton hors de l’allée piétonne, avec un chariot élévateur à proximité. Alerte envoyée dans Teams.": "Pedestrian outside the walkway, with a forklift nearby. Alert sent to Teams."
 };
     const ATTR = {
   "Informations rapides": "Quick facts",
@@ -1614,6 +1660,16 @@
     let savedLang = null;
     try { savedLang = localStorage.getItem('lang'); } catch (e) {}
     applyLang(savedLang === 'en' ? 'en' : 'fr');
+
+    const visionVideos = $$('video[data-vision]');
+    if ('IntersectionObserver' in window && visionVideos.length) {
+      const visionIO = new IntersectionObserver((entries) => {
+        for (const en of entries) { if (en.isIntersecting) { en.target.play().catch(() => {}); } else { en.target.pause(); } }
+      }, { threshold: 0.2 });
+      visionVideos.forEach((v) => visionIO.observe(v));
+    } else {
+      visionVideos.forEach((v) => { v.play().catch(() => {}); });
+    }
 
     $('#year').textContent = new Date().getFullYear();
   })();
