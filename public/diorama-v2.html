@@ -9678,7 +9678,7 @@ document.querySelectorAll('#schSpeed button').forEach((b) => b.addEventListener(
    ou por texto; resposta falada (síntese do navegador) + texto. Cada pergunta entra no monitoramento
    (horário, canal voz/texto, assunto, recusada ou não), guardado neste navegador.
    ============================================================ */
-const BEN = { log: [], listening: false, rec: null, dg: null, dgMuted: false, dgStatus: '', pendingQ: null, lastBot: '' };
+const BEN = { log: [], listening: false, rec: null, dg: null, dgMuted: false, dgStatus: '', pendingQ: null, pendingRep: '', lastBot: '' };
 try { const l = JSON.parse(localStorage.getItem('mtl-benoit-log-v1') || '[]'); if (Array.isArray(l)) BEN.log = l.slice(-120); } catch (e) {}
 function benoitSave() { try { localStorage.setItem('mtl-benoit-log-v1', JSON.stringify(BEN.log.slice(-120))); } catch (e) {} }
 function benoitReport(entry) {   // monitoramento no Painel (/painel/): cada pergunta vai ao Worker (lugar das visitas)
@@ -10080,7 +10080,7 @@ function startDeepgramBenoit() {
     let lang = I18N_LANG === 'en' ? 'en' : 'fr';
     let ended = false, ready = false, ending = false, agentDone = true, warned = false;
     let playAt = 0, lastSent = 0, lastActivity = Date.now(), startedAt = 0;
-    let keepAlive = null, clock = null, endTimer = null;
+    let keepAlive = null, clock = null, endTimer = null, logTimer = null;
     let mic = null, ws = null;
     const playing = new Set(), cancelled = new Set();
     const gate = new VoiceGateB();
@@ -10088,15 +10088,32 @@ function startDeepgramBenoit() {
     const touch = () => { lastActivity = Date.now(); };
     const handle = { stop: () => finish(), setMuted: (m) => { BEN.dgMuted = m; } };
     BEN.dg = handle;
+    function flushTurn() {   // guarda a auditoria do turno: a pergunta e TUDO o que o Benoît respondeu (não só a primeira frase)
+      if (logTimer) { clearTimeout(logTimer); logTimer = null; }
+      if (!BEN.pendingQ) return;
+      const q = BEN.pendingQ, content = String(BEN.pendingRep || '').trim();
+      BEN.pendingQ = null; BEN.pendingRep = '';
+      if (!content) return;
+      let sujet = tr3('Dados do diorama', 'Données du diorama', 'Diorama data'), refuse = false;
+      try { const cls = benoitAnswer(q); sujet = cls.sujet; refuse = !!cls.refuse; } catch (e) {}
+      const respNorm = ' ' + content.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '') + ' ';
+      if (refuse && !/ne reponds que|uniquement sur les donnees|i only answer|so respondo|only answer about/.test(respNorm)) refuse = false;   // o Deepgram respondeu (ex.: exceção do Maikon): não é recusa
+      const entry = { at: Date.now(), canal: 'voix', q, sujet, refuse, rep: content };
+      BEN.log.push(entry); benoitReport(entry);
+      if (BEN.log.length > 120) BEN.log = BEN.log.slice(-120);
+      benoitSave(); benoitRender();
+    }
+    function armFlush(ms) { if (logTimer) clearTimeout(logTimer); logTimer = setTimeout(flushTurn, ms); }
     function finish(error) {
       if (ended) return;
       ended = true;
+      flushTurn();
       clearInterval(keepAlive); clearInterval(clock); clearTimeout(endTimer);
       try { mic && mic.getTracks().forEach((t) => t.stop()); } catch (e) {}
       try { ws && ws.readyState <= WebSocket.OPEN && ws.close(); } catch (e) {}
       ctx.close().catch(() => {});
       if (BEN.dg === handle) BEN.dg = null;
-      BEN.dgMuted = false; BEN.pendingQ = null;
+      BEN.dgMuted = false; BEN.pendingQ = null; BEN.pendingRep = '';
       benoitOrbSet('idle');
       const bub = $('#benoitBubble'); if (bub) bub.classList.remove('listening');
       const btn = $('#benoitMic'); if (btn) btn.setAttribute('aria-pressed', 'false');
@@ -10179,23 +10196,20 @@ function startDeepgramBenoit() {
             case 'ConversationText': {
               const content = typeof msg.content === 'string' ? msg.content.trim() : '';
               if (msg.role === 'user' && content) {
+                flushTurn();   // pergunta nova: fecha a auditoria da anterior com a resposta completa
                 const l = benoitDetectLang(content);
                 if (l && l !== lang && ws && ws.readyState === WebSocket.OPEN) { lang = l; ws.send(JSON.stringify({ type: 'UpdateSpeak', speak: { provider: BEN_SPEAK[l] } })); }
                 BEN.pendingQ = content;
+                BEN.pendingRep = '';
                 benoitRender();
                 touch();
               } else if (msg.role === 'assistant' && content) {
                 touch();
-                if (BEN.pendingQ) {
-                  const q = BEN.pendingQ; BEN.pendingQ = null;
-                  let sujet = tr3('Dados do diorama', 'Données du diorama', 'Diorama data'), refuse = false;
-                  try { const cls = benoitAnswer(q); sujet = cls.sujet; refuse = !!cls.refuse; } catch (e) {}
-                  const respNorm = ' ' + content.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '') + ' ';
-                  if (refuse && !/ne reponds que|uniquement sur les donnees|i only answer|so respondo|only answer about/.test(respNorm)) refuse = false;   // o Deepgram respondeu (ex.: exceção do Maikon): não é recusa
-                  const entry = { at: Date.now(), canal: 'voix', q, sujet, refuse, rep: content };
-                  BEN.log.push(entry); benoitReport(entry);
-                  if (BEN.log.length > 120) BEN.log = BEN.log.slice(-120);
-                  benoitSave(); benoitRender();
+                if (BEN.pendingQ) {   // acumula todas as frases do turno (a de espera e a resposta final)
+                  BEN.pendingRep = BEN.pendingRep ? BEN.pendingRep + ' ' + content : content;
+                  BEN.lastBot = BEN.pendingRep;
+                  benoitRender();
+                  armFlush(12000);   // sem fala nova nem pergunta: grava a auditoria
                 } else { BEN.lastBot = content; benoitRender(); }
               }
               break;
