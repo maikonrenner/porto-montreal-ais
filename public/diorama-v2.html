@@ -224,7 +224,7 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center}
 .hero-bar{display:flex;flex-wrap:wrap;align-items:center;gap:12px 16px;pointer-events:auto}
 .hero-bar input{flex:1 1 260px;accent-color:#7fe0c4;height:22px}
 .hero-btns{display:flex;flex-wrap:wrap;gap:8px}
-.hero .btn{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.25);color:#f1f6f8;padding:10px 14px;font-size:13.5px}
+.hero .btn{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.25);color:#f1f6f8;padding:10px 14px;font-size:13.5px;text-decoration:none;display:inline-flex;align-items:center;gap:6px}
 .hero .btn.primary{background:#7fe0c4;color:#04241b;border-color:transparent}
 .hero-legend{position:fixed;top:16px;left:max(16px,env(safe-area-inset-left,0px));z-index:6;width:min(328px,calc(100vw - 32px));max-height:calc(100vh - 32px);overflow:auto;pointer-events:auto;background:rgba(10,17,24,.78);border:1px solid rgba(255,255,255,.18);border-radius:16px;box-shadow:0 14px 34px -14px rgba(0,0,0,.6);backdrop-filter:blur(14px);padding:12px 14px;color:#f1f6f8}
 .hero-legend-title{font:700 11px/1.2 var(--f-data);letter-spacing:.12em;text-transform:uppercase;color:#b9cad3}
@@ -537,7 +537,7 @@ input[type=range]{accent-color:var(--accent)}
     </div>
     <div class="hero-bar">
       <input id="heroHour" type="range" min="0" max="24" step="0.01" aria-label="Hora do dia">
-      <div class="hero-btns"><button class="btn" type="button" id="heroDioBtn" aria-pressed="true">Ocultar o diorama</button><button class="btn" type="button" id="heroPlay">Tocar o dia</button><button class="btn primary" type="button" id="heroExplore">Explorar o mapa</button></div>
+      <div class="hero-btns"><button class="btn" type="button" id="heroDioBtn" aria-pressed="true">Ocultar o diorama</button><button class="btn" type="button" id="heroPlay">Tocar o dia</button><button class="btn primary" type="button" id="heroExplore">Explorar o mapa</button><a class="btn" id="heroAbout" href="about/" title="Profil, CV (FR/EN) et schéma de l’application">Profil &amp; CV ↗</a></div>
     </div>
   </section>
   <div class="welcome" id="welcome" aria-hidden="true" hidden><p id="welcomeText">Eis Montréal.</p></div>
@@ -579,7 +579,7 @@ input[type=range]{accent-color:var(--accent)}
       <p class="status" aria-live="polite">
         <span id="clock">15:00</span><span id="wxLabel">Céu limpo</span><span id="temp">16 °C</span><span class="wind-part">vento <span id="windTop">14</span> km/h <svg class="wind-arrow" id="windArrow" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5v13M3.5 10 8 14.5 12.5 10"/></svg><span id="windDirTxt"></span></span>
       </p>
-      <span class="chips"><button type="button" class="chip atc-chip" id="atcChip" hidden title="Parar o rádio">📻</button><button type="button" class="chip" id="mtlMusicBtn" aria-pressed="false" title="music bem baixinho">🎵 music</button><button type="button" id="mtlPlayBtn" aria-pressed="false" title="Tocar music bem baixinho">▶️ music</button><a id="viauGoBtn" href="viau/" title="Abrir a maquete completa do Terminal Viau">⛴️ Terminal Viau</a><a class="chip" href="about/" title="À propos de l’auteur · CV et schéma de l’application" style="text-decoration:none">À propos ↗</a><button type="button" class="chip alr-chip" id="alrBtn" aria-pressed="false" hidden>⚠ Obras</button><span class="chip" id="impChip" hidden></span><span class="chip" id="srcChip">Clima estimado</span><span class="chip" id="trafChip">Trânsito simulado</span></span>
+      <span class="chips"><button type="button" class="chip atc-chip" id="atcChip" hidden title="Parar o rádio">📻</button><button type="button" class="chip" id="mtlMusicBtn" aria-pressed="false" title="music bem baixinho">🎵 music</button><button type="button" id="mtlPlayBtn" aria-pressed="false" title="Tocar music bem baixinho">▶️ music</button><a id="viauGoBtn" href="viau/" title="Abrir a maquete completa do Terminal Viau">⛴️ Terminal Viau</a><a class="chip" href="about/" title="À propos de l’auteur · CV et schéma de l’application" style="text-decoration:none">À propos · CV ↗</a><button type="button" class="chip alr-chip" id="alrBtn" aria-pressed="false" hidden>⚠ Obras</button><span class="chip" id="impChip" hidden></span><span class="chip" id="srcChip">Clima estimado</span><span class="chip" id="trafChip">Trânsito simulado</span></span>
     </header>
 
     <div class="side">
