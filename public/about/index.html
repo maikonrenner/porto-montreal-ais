@@ -6,9 +6,9 @@
 <meta name="page-type" content="service">
 <meta name="site-kind" content="software">
 <title>Maikon Renner · Ingénieur de données et IA · Montréal</title>
-<meta name="description" content="Ingénieur de données et IA senior à Montréal, disponible pour un nouveau contrat. Quinze ans de pipelines, d’architectures Lakehouse et de produits d’IA — et Montréal Live, un diorama 3D de la ville en temps réel.">
+<meta name="description" content="Ingénieur de données et IA senior à Montréal, disponible pour un nouveau contrat. Quinze ans d’expérience avec les pipelines, les architectures Lakehouse et les produits d’IA. Montréal Live est un diorama 3D de la ville, en temps réel.">
 <meta property="og:title" content="Maikon Renner · Ingénieur de données et IA">
-<meta property="og:description" content="Ingénieur de données et IA à Montréal · disponible pour un nouveau contrat. Quinze ans de données, un diorama 3D en temps réel, un CV FR/EN.">
+<meta property="og:description" content="Ingénieur de données et IA à Montréal. Disponible pour un nouveau contrat. Quinze ans d’expérience avec les données, un diorama 3D en temps réel et un CV en français et en anglais.">
 <meta property="og:type" content="profile">
 <meta property="og:url" content="https://montreal-live.web.app/about/"><meta property="og:image" content="https://montreal-live.web.app/about/photo.jpg"><meta property="og:image:width" content="800"><meta property="og:image:height" content="800"><meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#0b151c">
@@ -63,6 +63,10 @@
   .nav-links a:hover{color:var(--ink);background:rgba(255,255,255,.05)}
   .nav-links a.on{color:var(--ink);background:rgba(255,255,255,.06)}
   .nav-cta{display:flex;align-items:center;gap:10px}
+  .lang-switch{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;background:rgba(255,255,255,.04);flex:none}
+  .lang-switch button{padding:9px 11px;border:0;background:transparent;color:var(--muted);font:700 11.5px/1 var(--f-body);letter-spacing:.05em;cursor:pointer;transition:background .15s,color .15s}
+  .lang-switch button:hover{color:var(--ink)}
+  .lang-switch button[aria-pressed="true"]{background:var(--accent);color:#210d02}
   .btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:44px;padding:11px 19px;border-radius:10px;
     border:1px solid transparent;text-decoration:none;font-weight:600;font-size:14.5px;cursor:pointer;white-space:nowrap;
     transition:transform .18s,background .2s,border-color .2s,color .2s,box-shadow .2s}
@@ -428,7 +432,7 @@
 
 <header class="nav">
   <div class="nav-in">
-    <a class="brand" href="https://montreal-live.web.app/" aria-label="Maikon Renner — Montréal Live"><span>Maikon Renner</span></a>
+    <a class="brand" href="https://montreal-live.web.app/" aria-label="Maikon Renner, Montréal Live"><span>Maikon Renner</span></a>
     <nav class="nav-links" aria-label="Sections">
       <a href="#propos">Profil</a>
       <a href="#flux">Flux</a>
@@ -438,6 +442,7 @@
       <a href="#contact">Contact</a>
     </nav>
     <div class="nav-cta">
+      <div class="lang-switch" role="group" aria-label="Langue / Language"><button type="button" data-alang="fr" aria-pressed="true" lang="fr-CA">FR</button><button type="button" data-alang="en" aria-pressed="false" lang="en-CA">EN</button></div>
       <a class="btn primary" href="#cv">CV <span aria-hidden="true">↓</span></a>
     </div>
     <button class="burger" type="button" id="burger" aria-expanded="false" aria-controls="mobileMenu" aria-label="Ouvrir le menu">
@@ -453,7 +458,7 @@
   <a href="#formation">Formation</a>
   <a href="#projets">Projets</a>
   <a href="#contact">Contact</a>
-  <a href="#cv"><b>CV — télécharger</b></a>
+  <a href="#cv"><b>Télécharger le CV</b></a>
 </div>
 
 <main id="contenu">
@@ -465,9 +470,9 @@
         <span class="live"><i></i> Montréal, QC · disponible · en recherche d’un nouveau contrat</span>
         <h1>Maikon<br><span class="thin">Renner</span></h1>
         <p class="role">Ingénieur de données et IA senior <span>· GenAI, Lakehouse, BI</span></p>
-        <p class="lede">Quinze ans à construire des pipelines qui tiennent debout, des modèles de données qu’on comprend et des interfaces qui montrent le réel. Montréal Live en est la démonstration : <b>un diorama 3D de la ville, nourri par dix sources ouvertes, en direct.</b></p>
+        <p class="lede">Quinze ans d’expérience avec les données. Je construis des pipelines fiables, des modèles clairs et des interfaces qui montrent la réalité. Montréal Live est un bon exemple : <b>un diorama 3D de la ville, avec dix sources ouvertes, mis à jour en direct.</b></p>
         <div class="hero-actions">
-          <a class="btn primary" href="cv/Maikon_Renner_CV_FR.pdf" download>Télécharger le CV <span aria-hidden="true">↓</span></a>
+          <a class="btn primary" id="heroCvBtn" href="cv/Maikon_Renner_CV_FR.pdf" download>Télécharger le CV <span aria-hidden="true">↓</span></a>
           <a class="btn ghost" href="#flux">Comment fonctionne l’app <span aria-hidden="true">→</span></a>
         </div>
         <ul class="hero-facts">
@@ -497,9 +502,9 @@
       </div>
       <div class="about-grid">
         <div class="about-copy">
-          <p class="drop">Je m’appelle Maikon Renner. Je suis ingénieur de données et IA à Montréal depuis huit ans, après une première vie en BI et en développement au Brésil. J’aime les problèmes où <b>la donnée est sale, les sources hétérogènes et le résultat doit être juste</b> : gouvernement, télécoms, transport, port.</p>
-          <p>J’ai conçu des architectures Lakehouse et médaillon sur Microsoft Fabric et Azure Databricks, migré des rapports Oracle vers Power BI, automatisé des traitements que personne ne voulait refaire à la main. Ces dernières années, j’ai branché des LLM sur des modèles sémantiques et des flux métier — avec des garde-fous, parce qu’un agent qui invente une réponse coûte plus cher qu’un agent qui se taît.</p>
-          <p>Montréal Live est mon terrain d’essai public : un diorama 3D de la ville, des navires, des avions et le transport du jour, une carte complète, une maquette du Terminal Viau et une voix qui répond uniquement sur les données affichées. <b>Tout est mesuré</b>, y compris ce que l’assistant refuse de répondre.</p>
+          <p class="drop">Je m’appelle Maikon Renner. Je suis ingénieur de données et IA à Montréal depuis huit ans. Avant, j’ai travaillé en BI et en développement au Brésil. J’aime les problèmes difficiles : <b>des données sales, des sources très différentes, et un résultat qui doit être juste</b>. J’ai travaillé pour le gouvernement, les télécoms, les transports et le port.</p>
+          <p>J’ai construit des architectures Lakehouse et médaillon sur Microsoft Fabric et Azure Databricks. J’ai migré des rapports Oracle vers Power BI. J’ai automatisé des tâches que personne ne voulait refaire à la main. Ces dernières années, j’ai aussi travaillé avec des LLM, sur des modèles sémantiques et des flux métier. Je mets toujours des garde-fous. Un agent qui invente une réponse coûte plus cher qu’un agent qui se tait.</p>
+          <p>Montréal Live est mon projet public pour tester mes idées. C’est un diorama 3D de la ville, avec des navires, des avions et les transports du jour. Il y a aussi une carte complète, une maquette du Terminal Viau et une voix qui répond seulement sur les données affichées. <b>Tout est mesuré</b>, même les questions auxquelles l’assistant refuse de répondre.</p>
         </div>
         <aside class="fact-card" aria-label="Informations rapides">
           <h3>En bref</h3>
@@ -540,10 +545,10 @@
       <div class="s-head">
         <span class="s-num">03 / FLUX</span>
         <h2>Du capteur à l’écran</h2>
-        <p>Comment Montréal Live fonctionne, en cinq étages. Chaque donnée qui entre est datée, géoréférencée et étiquetée : <b>réelle, planifiée ou simulée</b>. L’interface ne prétend jamais savoir ce qu’elle ignore.</p>
+        <p>Voici comment fonctionne Montréal Live, en cinq étapes. Chaque donnée est datée et géoréférencée. Elle est marquée comme <b>réelle, planifiée ou simulée</b>. L’interface ne prétend pas savoir ce qu’elle ignore.</p>
       </div>
 
-      <p class="flow-hint"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11.5V5.8a1.8 1.8 0 0 1 3.6 0v5.7M12.6 11.5V4.9a1.8 1.8 0 0 1 3.6 0v6.6M16.2 11.5V6.4a1.8 1.8 0 0 1 3.6 0v7.9c0 3.9-2.6 6.7-6.4 6.7-2.3 0-4-.8-5.3-2.4L4.4 14a1.8 1.8 0 0 1 2.8-2.2l1.8 1.8"/></svg> Cliquez sur un étage ou sur un flux : le chemin et la cadence de collecte s’affichent dessous.</p>
+      <p class="flow-hint"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11.5V5.8a1.8 1.8 0 0 1 3.6 0v5.7M12.6 11.5V4.9a1.8 1.8 0 0 1 3.6 0v6.6M16.2 11.5V6.4a1.8 1.8 0 0 1 3.6 0v7.9c0 3.9-2.6 6.7-6.4 6.7-2.3 0-4-.8-5.3-2.4L4.4 14a1.8 1.8 0 0 1 2.8-2.2l1.8 1.8"/></svg> Cliquez sur une étape ou sur un flux. Le chemin des données et la fréquence de collecte s’affichent en dessous.</p>
 
       <div class="flow" id="flow" role="group" aria-label="Schéma en cinq étages : sources ouvertes, collecte, normalisation, rendu et IA, interfaces. Chaque étage est cliquable.">
         <article class="stage sel" data-stage="sources">
@@ -649,7 +654,7 @@
 
       <div class="loop">
         <span class="loop-ico" aria-hidden="true">↺</span>
-        <p><b>Boucle de retour.</b> Chaque visite et chaque question à Benoît sont comptées et auditées dans le panneau privé : sujets, refus, réponse donnée. Les corrections reviennent dans la normalisation et dans les réponses — c’est comme ça que l’assistant apprend à se taire quand il ne sait pas.</p>
+        <p><b>Boucle de retour.</b> Chaque visite et chaque question à Benoît sont comptées et auditées dans le panneau privé : le sujet, le refus éventuel, la réponse donnée. Ces retours servent à améliorer la normalisation et les réponses. C’est comme ça que l’assistant apprend à se taire quand il ne sait pas.</p>
       </div>
 
       <div class="voice">
@@ -665,8 +670,9 @@
           <li data-n="05"><b>Page + Aura</b><small>l’action s’exécute, la voix répond</small></li>
           <li data-n="06"><b>Audit</b><small>question et réponse rejoignent le panneau</small></li>
         </ol>
+        <p class="flow-note"><b>Un assistant sans frais :</b> Deepgram, Gemini et Aura fonctionnent avec leurs modèles gratuits. Il n’y a aucun coût d’API pour faire marcher Benoît.</p>
       </div>
-      <p class="flow-note"><b>Ce qui reste simulé :</b> les grues, le parc à conteneurs et le guichet camions du Terminal Viau, faute de données publiques. Le diorama l’indique à l’écran plutôt que de faire semblant.</p>
+      <p class="flow-note"><b>Ce qui reste simulé :</b> les grues, le parc à conteneurs et le guichet camions du Terminal Viau. Il n’y a pas de données publiques pour ces éléments. Le diorama le dit à l’écran, au lieu d’inventer.</p>
     </div>
   </section>
 
@@ -676,7 +682,7 @@
       <div class="s-head">
         <span class="s-num">04 / PARCOURS</span>
         <h2>Quinze ans, six équipes</h2>
-        <p>De l’entrepôt MySQL au Lakehouse sur Fabric, du centre d’appels au terminal portuaire. Toujours le même métier : rendre une donnée utilisable et la rendre visible.</p>
+        <p>Mon parcours va d’un entrepôt MySQL à un Lakehouse sur Fabric. Il va aussi du centre d’appels au terminal portuaire. Mon travail n’a pas changé : rendre les données utiles et visibles.</p>
       </div>
 
       <div class="jobs">
@@ -828,18 +834,19 @@
       <div class="two-col">
         <div>
           <div class="edu">
-            <article><span class="yr">2024</span><div><h3>Intelligence artificielle appliquée</h3><p>I2A2 — Institute of Applied Artificial Intelligence</p></div></article>
+            <article><span class="yr">2024</span><div><h3>Intelligence artificielle appliquée</h3><p>I2A2, Institute of Applied Artificial Intelligence</p></div></article>
             <article><span class="yr">2021</span><div><h3>Bootcamp en science des données</h3><p>IGTI</p></div></article>
             <article><span class="yr">2019</span><div><h3>MBA en business intelligence</h3><p>Facet</p></div></article>
             <article><span class="yr">2015</span><div><h3>Baccalauréat en analyse et développement de systèmes</h3><p>Uninter</p></div></article>
           </div>
           <div class="extra">
             <h3>Bénévolat</h3>
-            <p>Moniteur de ski saisonnier au Ski Saint-Bruno depuis 2023 — enseignement, sécurité et encadrement de groupes de tous âges.</p>
+            <p>Moniteur de ski saisonnier au Ski Saint-Bruno depuis 2023. J’enseigne, je veille à la sécurité, et j’encadre des groupes de tous âges.</p>
             <p>Langues : portugais (langue maternelle), français, anglais.</p>
           </div>
         </div>
         <div id="projets">
+          <p class="earlier">D’autres projets sont en cours sur mon <a href="https://github.com/maikonrenner" target="_blank" rel="noopener">GitHub</a>.</p>
           <div class="projects">
             <a class="proj" href="https://montreal-live.web.app/" target="_blank" rel="noopener">
               <span class="proj-top"><span class="proj-idx">01 · EN LIGNE</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></span>
@@ -865,6 +872,30 @@
               <p>Serveur Model Context Protocol pour Fabric : authentification MSAL, découverte des modèles sémantiques et génération de requêtes DAX en langage naturel.</p>
               <ul class="tags"><li>MCP</li><li>DAX</li><li>MSAL</li><li>Fabric</li><li>Python</li></ul>
             </div>
+            <div class="proj">
+              <span class="proj-top"><span class="proj-idx">05 · PROJET</span></span>
+              <h3>ElastoPlan</h3>
+              <p>Planification intelligente avec un assistant vocal, Benoît. On lui parle à voix haute, et il comprend la demande et agit dans l’application.</p>
+              <ul class="tags"><li>TypeScript</li><li>Assistant vocal</li><li>Voix</li><li>IA</li></ul>
+            </div>
+            <div class="proj">
+              <span class="proj-top"><span class="proj-idx">06 · PROJET</span></span>
+              <h3>FlightRadar</h3>
+              <p>Application de suivi de vols en temps réel, développée en C++ et publiée sous licence MIT.</p>
+              <ul class="tags"><li>C++</li><li>Temps réel</li><li>Open source</li></ul>
+            </div>
+            <div class="proj">
+              <span class="proj-top"><span class="proj-idx">07 · PROJET</span></span>
+              <h3>InterviewCo-pilot</h3>
+              <p>Copilote d’entretien avec l’IA. Il aide à préparer les entrevues et à préparer les réponses.</p>
+              <ul class="tags"><li>JavaScript</li><li>IA</li><li>Open source</li></ul>
+            </div>
+            <div class="proj">
+              <span class="proj-top"><span class="proj-idx">08 · PROJET</span></span>
+              <h3>Bloom Montréal</h3>
+              <p>Système de gestion de photos, avec organisation et recherche dans la bibliothèque.</p>
+              <ul class="tags"><li>TypeScript</li><li>Photos</li></ul>
+            </div>
           </div>
         </div>
       </div>
@@ -877,7 +908,7 @@
       <div>
         <p class="eyebrow">07 / CONTACT</p>
         <h2>Travaillons<br><span>ensemble.</span></h2>
-        <p class="lede">Je cherche un contrat en ingénierie de données ou en IA à Montréal — sur site, hybride ou à distance. Si vous avez un pipeline à remettre d’aplomb, un Lakehouse à cadrer ou un agent à rendre fiable, écrivez-moi.</p>
+        <p class="lede">Je cherche un nouveau contrat en ingénierie de données ou en IA à Montréal. Sur site, hybride ou à distance. Si vous avez un pipeline à réparer, un Lakehouse à organiser ou un agent à rendre fiable, écrivez-moi.</p>
         <div class="cv-buttons" id="cv">
           <a class="btn primary" href="cv/Maikon_Renner_CV_FR.pdf" download>CV en français <span aria-hidden="true">↓</span></a>
           <a class="btn ghost" href="cv/Maikon_Renner_CV_EN.pdf" download>CV in English <span aria-hidden="true">↓</span></a>
@@ -922,14 +953,365 @@
     const $ = (s, r) => (r || document).querySelector(s);
     const $$ = (s, r) => [...(r || document).querySelectorAll(s)];
 
+    /* ---- langue FR/EN : le français est la source, l'anglais passe par DICT ---- */
+    let LANG = 'fr';
+    const DICT = {
+  "+ métro et La Ronde dans le détail": "+ metro and La Ronde in the details",
+  ", même les questions auxquelles l’assistant refuse de répondre.": ", even the questions the assistant refuses to answer.",
+  ". J’ai travaillé pour le gouvernement, les télécoms, les transports et le port.": ". I worked for government, telecoms, transport and the port.",
+  ". L’interface ne prétend pas savoir ce qu’elle ignore.": ". The interface never pretends to know what it ignores.",
+  "1×/jour · fichier du jour": "1×/day · daily file",
+  "1×/jour · horaires": "1×/day · schedules",
+  "5 à 10 min": "5 to 10 min",
+  "9 flux · 8 s → 1×/jour": "9 feeds · 8 s → 1×/day",
+  "About : le profil, le CV et ce schéma.": "About: the profile, the CV and this diagram.",
+  "Aller au contenu": "Skip to content",
+  "Analytique vocale en temps réel : transcription des appels, qualité des échanges, recommandations pendant l’appel.": "Real-time voice analytics: call transcription, conversation quality, and recommendations during the call.",
+  "Apprendre, encore": "Always learning",
+  "Architecture & modélisation": "Architecture & modeling",
+  "Architecture Lakehouse sur Azure Databricks : Unity Catalog, Delta Lake, dbt et Apache Airflow.": "Lakehouse architecture on Azure Databricks: Unity Catalog, Delta Lake, dbt and Apache Airflow.",
+  "Aucune clé d’API dans la page publique": "No API key in the public page",
+  "Automatisation": "Automation",
+  "Automatisation Oracle + Python d’environ 305 000 lignes par semaine, qui remplace trois heures de travail manuel.": "Oracle + Python automation for about 305,000 rows per week, replacing three hours of manual work.",
+  "Avions": "Aircraft",
+  "Avions · ADS-B": "Aircraft · ADS-B",
+  "Baccalauréat en analyse et développement de systèmes": "Bachelor’s degree in systems analysis and development",
+  "Basé à": "Based in",
+  "Benoît : Deepgram Flux écoute, Gemini choisit l’outil, Aura répond. Tout est gratuit : ce sont des modèles libres, sans frais d’API.": "Benoît: Deepgram Flux listens, Gemini picks the tool, Aura answers. Everything is free: these are free models, with no API fees.",
+  "Boucle de retour.": "Feedback loop.",
+  "Brésil": "Brazil",
+  "Bus STM": "STM buses",
+  "Bénévolat": "Volunteering",
+  "CV en français": "CV in French",
+  "Cache 8 s (avions) · 5 min (travaux) · 12 h (caméras)": "Cache 8 s (aircraft) · 5 min (roadworks) · 12 h (cameras)",
+  "Cache par source : 8 s pour les avions, 12 h pour la liste des caméras.": "Cache by source: 8 s for aircraft, 12 h for the camera list.",
+  "Cache par source et quotas": "Cache by source and quotas",
+  "Caméras": "Cameras",
+  "Carte complète et maquette du Terminal Viau, même moteur.": "Full map and Terminal Viau model, same engine.",
+  "Carte complète et maquette du Viau": "Full map and Viau model",
+  "Ce qui reste simulé :": "What stays simulated:",
+  "Cette page": "This page",
+  "Chaque flux a sa cadence. Cliquez une ligne pour voir la source exacte, le cache et le chemin jusqu’à l’écran.": "Each feed has its own rate. Click a row to see the exact source, the cache and the path to the screen.",
+  "Chaque visite et chaque question à Benoît sont comptées et auditées dans le panneau privé : le sujet, le refus éventuel, la réponse donnée. Ces retours servent à améliorer la normalisation et les réponses. C’est comme ça que l’assistant apprend à se taire quand il ne sait pas.": "Every visit and every question to Benoît is counted and audited in the private panel: the topic, any refusal, and the answer given. This feedback improves the normalization and the answers. That is how the assistant learns to stay silent when it does not know.",
+  "Chargement incrémental": "Incremental loading",
+  "Chaîne de bout en bout jusqu’à Power BI : modèles sémantiques en étoile, mesures DAX, rapports publiés.": "End-to-end chain to Power BI: star semantic models, DAX measures, published reports.",
+  "Cliquez sur une étape ou sur un flux. Le chemin des données et la fréquence de collecte s’affichent en dessous.": "Click a stage or a feed. The data path and the collection rate appear below.",
+  "Clés": "Keys",
+  "Clés gardées côté serveur, quota par visiteur": "Keys kept on the server, quota per visitor",
+  "Collecte": "Collection",
+  "Comment fonctionne l’app": "How the app works",
+  "Compétences": "Skills",
+  "Consultant en données et IA": "Data and AI consultant",
+  "Contrôle d’accès": "Access control",
+  "Courriel": "Email",
+  "Deepgram, Gemini et Aura fonctionnent avec leurs modèles gratuits. Il n’y a aucun coût d’API pour faire marcher Benoît.": "Deepgram, Gemini and Aura run on their free models. There is no API cost to run Benoît.",
+  "DevOps & orchestration": "DevOps & orchestration",
+  "Diorama 3D de Montréal en temps réel : navires, avions, bus, métro, trains, trafic, météo, travaux et caméras. Une voix, Benoît, répond et manipule la page.": "Real-time 3D diorama of Montréal: ships, aircraft, buses, metro, trains, traffic, weather, roadworks and cameras. A voice, Benoît, answers and controls the page.",
+  "Diorama 3D géoréférencé": "Georeferenced 3D diorama",
+  "Diorama : la ville entière, en direct.": "Diorama: the whole city, live.",
+  "Diorama Montréal Live": "Montréal Live diorama",
+  "Diorama géoréférencé : bâtiments, métro en profondeur, port, navires et avions.": "Georeferenced diorama: buildings, metro underground, port, ships and aircraft.",
+  "Disponibilité": "Availability",
+  "Disponible · contrat, sur site, hybride ou à distance": "Available · contract, on-site, hybrid or remote",
+  "Données": "Data",
+  "Données ouvertes": "Open data",
+  "Du capteur à l’écran": "From sensor to screen",
+  "Dédoublonnage par identifiant (MMSI, ICAO, véhicule)": "Deduplication by identifier (MMSI, ICAO, vehicle)",
+  "Détail de l’étage": "Stage details",
+  "D’où viennent les données": "Where the data comes from",
+  "En bref": "In short",
+  "En recherche d’un nouveau contrat": "Looking for a new contract",
+  "Entrepôt de données MySQL, scripts SQL, tableaux de bord Power BI et ETL avec Pentaho et Python.": "MySQL data warehouse, SQL scripts, Power BI dashboards and ETL with Pentaho and Python.",
+  "Environnement Canada · Pêches et Océans Canada": "Environment Canada · Fisheries and Oceans Canada",
+  "Flux": "Feeds",
+  "Flux de l’application": "App flow",
+  "Flux suivis": "Feeds tracked",
+  "Formation": "Education",
+  "Français · anglais · portugais": "French · English · Portuguese",
+  "GTFS compressé": "Compressed GTFS",
+  "Garde-fous": "Guardrails",
+  "GenAI appliquée : RAG, embeddings, vectorDB, fine-tuning, évaluations et garde-fous.": "Applied GenAI: RAG, embeddings, vectorDB, fine-tuning, evaluations and guardrails.",
+  "Génération automatisée de configurations YAML par LLM et moteur de validation inter-systèmes.": "Automated YAML config generation with an LLM and a cross-system validation engine.",
+  "Géoréférencement": "Georeferencing",
+  "Géoréférencement et projection dans la scène 3D.": "Georeferencing and projection into the 3D scene.",
+  "Géoréférencement, fuseaux, unités": "Georeferencing, time zones, units",
+  "Haut de page": "Back to top",
+  "Horaires": "Schedules",
+  "Horaires du jour": "Today’s schedules",
+  "Horaires et km depuis minuit": "Schedules and km since midnight",
+  "IA générative": "Generative AI",
+  "Images et courtes vidéos des caméras de circulation. La liste des caméras change rarement ; l’image, elle, est rafraîchie toutes les 30 secondes.": "Traffic camera images and short videos. The camera list rarely changes; the image refreshes every 30 seconds.",
+  "Implantation des solutions chez les clients, configuration des environnements et formation des équipes.": "Solution rollout at client sites, configuration and team training.",
+  "Implanteur de systèmes / analyste BI": "Systems implementer / BI analyst",
+  "Infonuagique": "Cloud",
+  "Ingénierie de données": "Data engineering",
+  "Ingénieur de données": "Data engineer",
+  "Ingénieur de données et IA": "Data and AI engineer",
+  "Ingénieur de données et IA senior": "Senior data and AI engineer",
+  "Ingénieur senior en données et IA": "Senior data and AI engineer",
+  "Intelligence artificielle appliquée": "Applied artificial intelligence",
+  "Intelligence d’affaires": "Business intelligence",
+  "Interpolation entre deux positions": "Interpolation between two positions",
+  "Interpolation entre deux positions pour un mouvement fluide.": "Interpolation between two positions for smooth movement.",
+  "Intégration de sources": "Source integration",
+  "Je cherche un nouveau contrat en ingénierie de données ou en IA à Montréal. Sur site, hybride ou à distance. Si vous avez un pipeline à réparer, un Lakehouse à organiser ou un agent à rendre fiable, écrivez-moi.": "I am looking for a new data engineering or AI contract in Montréal. On-site, hybrid or remote. If you have a pipeline to fix, a Lakehouse to organize or an agent to make reliable, write to me.",
+  "Je m’appelle Maikon Renner. Je suis ingénieur de données et IA à Montréal depuis huit ans. Avant, j’ai travaillé en BI et en développement au Brésil. J’aime les problèmes difficiles :": "My name is Maikon Renner. I am a data and AI engineer in Montréal, and I have been for eight years. Before that, I worked in BI and development in Brazil. I like hard problems:",
+  "Journalisation": "Logging",
+  "J’ai construit des architectures Lakehouse et médaillon sur Microsoft Fabric et Azure Databricks. J’ai migré des rapports Oracle vers Power BI. J’ai automatisé des tâches que personne ne voulait refaire à la main. Ces dernières années, j’ai aussi travaillé avec des LLM, sur des modèles sémantiques et des flux métier. Je mets toujours des garde-fous. Un agent qui invente une réponse coûte plus cher qu’un agent qui se tait.": "I built Lakehouse and medallion architectures on Microsoft Fabric and Azure Databricks. I moved reports from Oracle to Power BI. I automated tasks nobody wanted to redo by hand. In recent years, I also worked with LLMs, on semantic models and business flows. I always add guardrails. An agent that invents an answer costs more than an agent that keeps quiet.",
+  "Kilomètres parcourus depuis minuit, calculés à partir des horaires du jour.": "Kilometres travelled since midnight, computed from today’s schedules.",
+  "LLM pour traduire le langage naturel en SQL et générer des rapports instantanés.": "LLM to turn natural language into SQL and generate instant reports.",
+  "La boîte à outils": "The toolbox",
+  "La donnée, jusqu’à l’écran": "Data, all the way to the screen",
+  "La scène et la voix": "The scene and the voice",
+  "La voix de Benoît, en six temps": "Benoît’s voice, in six steps",
+  "Lakehouse, médaillon Bronze/Silver/Gold, SDP/ADP/CDP, schéma en étoile et modèles sémantiques.": "Lakehouse, Bronze/Silver/Gold medallion, SDP/ADP/CDP, star schema and semantic models.",
+  "Langues": "Languages",
+  "Langues : portugais (langue maternelle), français, anglais.": "Languages: Portuguese (native), French, English.",
+  "Latitudes, longitudes, fuseaux, unités, vitesses : tout est ramené dans le même référentiel avant d’être dessiné.": "Latitudes, longitudes, time zones, units, speeds: everything is brought into the same reference frame before it is drawn.",
+  "Le Worker Cloudflare parle à toutes les sources, met en cache et sert le navigateur. Aucune clé d’API ne descend dans la page.": "The Cloudflare Worker talks to every source, caches the answers and serves the browser. No API key ever reaches the page.",
+  "Le même socle de données sert le diorama public, la maquette du port, le panneau privé et cette page.": "The same data base serves the public diorama, the port model, the private panel and this page.",
+  "Le plus lent": "The slowest",
+  "Le plus rapide": "The fastest",
+  "Le projet": "The project",
+  "Le proxy /api/agent relaie la voix vers Deepgram sans exposer la clé.": "The /api/agent proxy relays the voice to Deepgram without exposing the key.",
+  "ML & IA": "ML & AI",
+  "MBA en business intelligence": "MBA in business intelligence",
+  "Maquette du terminal portuaire : grues, conteneurs, trains, navire qui remonte le fleuve. Les données publiques sont comparées à la caméra de la Garde côtière.": "Scale model of the port terminal: cranes, containers, trains, a ship going up the river. Public data is checked against the Coast Guard camera.",
+  "Modèles sémantiques": "Semantic models",
+  "Mon parcours va d’un entrepôt MySQL à un Lakehouse sur Fabric. Il va aussi du centre d’appels au terminal portuaire. Mon travail n’a pas changé : rendre les données utiles et visibles.": "My path goes from a MySQL warehouse to a Lakehouse on Fabric. It also goes from a call centre to a port terminal. My job has not changed: make data useful and visible.",
+  "Moniteur de ski saisonnier au Ski Saint-Bruno depuis 2023. J’enseigne, je veille à la sécurité, et j’encadre des groupes de tous âges.": "Seasonal ski instructor at Ski Saint-Bruno since 2023. I teach, I look after safety, and I supervise groups of all ages.",
+  "Montréal Live est mon projet public pour tester mes idées. C’est un diorama 3D de la ville, avec des navires, des avions et les transports du jour. Il y a aussi une carte complète, une maquette du Terminal Viau et une voix qui répond seulement sur les données affichées.": "Montréal Live is my public project for testing ideas. It is a 3D diorama of the city, with ships, aircraft and today’s transit. There is also a full map, a model of Terminal Viau and a voice that answers only about the data on display.",
+  "Montréal, QC · disponible · en recherche d’un nouveau contrat": "Montréal, QC · available · looking for a new contract",
+  "Montréal, QC · hybride": "Montréal, QC · hybrid",
+  "Montréal, QC · télétravail": "Montréal, QC · remote",
+  "Montréal, Québec": "Montréal, Quebec",
+  "Moteur": "Engine",
+  "Médaillon": "Medallion",
+  "Météo": "Weather",
+  "Météo & fleuve": "Weather & river",
+  "Métro & avis": "Metro & notices",
+  "Navires": "Ships",
+  "Navires · AIS": "Ships · AIS",
+  "Nettoyage": "Cleaning",
+  "Normalisation": "Normalization",
+  "Outils": "Tools",
+  "Outils : aller à un lieu, filtrer, suivre un véhicule, changer la météo.": "Tools: go to a place, filter, follow a vehicle, change the weather.",
+  "Outils : naviguer, filtrer, suivre, changer la météo": "Tools: navigate, filter, follow, change the weather",
+  "Panneau : visites, villes, appareils et questions à Benoît.": "Panel: visits, cities, devices and questions to Benoît.",
+  "Panneau d’analyse": "Analysis panel",
+  "Paquet": "Packet",
+  "Parcours": "Career",
+  "Pipelines ETL et robots d’intégration pour cinq grands clients canadiens.": "ETL pipelines and integration bots for five major Canadian clients.",
+  "Pipelines MLOps sur Databricks, Azure et AWS, avec alertes en temps réel dans Teams.": "MLOps pipelines on Databricks, Azure and AWS, with real-time alerts in Teams.",
+  "Pipelines, ETL, intégration de sources hétérogènes, chargement incrémental et automatisation des traitements.": "Pipelines, ETL, source integration, incremental loading and task automation.",
+  "Plus tôt · Soutien technique et développement web, Cyber Tech, 2007–2011.": "Earlier · Technical support and web development, Cyber Tech, 2007–2011.",
+  "Port de Montréal": "Port of Montréal",
+  "Position GPS réelle des bus de la STM, retards et prochains passages. C’est ce qui fait rouler les bus au bon endroit sur la carte.": "Real GPS position of STM buses, delays and next departures. This is what puts the buses in the right place on the map.",
+  "Position, altitude, cap, vitesse et route des avions autour de YUL, de Saint-Hubert et en survol. Trois fournisseurs sont fusionnés par code ICAO.": "Position, altitude, heading, speed and route of aircraft around YUL, Saint-Hubert and overhead. Three providers merged by ICAO code.",
+  "Position, cap, vitesse, dimensions, tirant d’eau et destination des navires sur le Saint-Laurent. Chaque navire devient un objet 3D cliquable.": "Position, heading, speed, dimensions, draft and destination of ships on the St. Lawrence. Each ship becomes a clickable 3D object.",
+  "Positions des trains et autobus d’exo, du RTL et du STL, via la plateforme Chrono. Même traitement que les bus de la STM.": "Positions of exo trains and buses, RTL and STL, through the Chrono platform. Same treatment as STM buses.",
+  "Power BI et Embedded, DAX, rapports accessibles (WCAG AA), interfaces React + Flask.": "Power BI and Embedded, DAX, accessible reports (WCAG AA), React + Flask interfaces.",
+  "Prévision de la demande du centre d’appels avec Prophet et scikit-learn.": "Call demand forecasting with Prophet and scikit-learn.",
+  "Prévision des ventes en temps réel pour une grande banque, avec Prophet.": "Real-time sales forecasting for a major bank, with Prophet.",
+  "Privé": "Private",
+  "Profil": "Profile",
+  "Programmation": "Programming",
+  "Projection dans la scène, profondeur du métro": "Projection into the scene, metro depth",
+  "Projets": "Projects",
+  "Qualité": "Quality",
+  "Qualité des données": "Data quality",
+  "Qualité, gouvernance, sécurité": "Quality, governance, security",
+  "Quatre portes d’entrée": "Four entry points",
+  "Quinze ans d’expérience avec les données. Je construis des pipelines fiables, des modèles clairs et des interfaces qui montrent la réalité. Montréal Live est un bon exemple :": "Fifteen years of experience with data. I build reliable pipelines, clear models and interfaces that show reality. Montréal Live is a good example:",
+  "Quinze ans, six équipes": "Fifteen years, six teams",
+  "Québec 511 · Ville de Montréal": "Québec 511 · City of Montréal",
+  "RAG, Graph RAG, agentic RAG, serveurs MCP, embeddings, évaluations, garde-fous et fine-tuning.": "RAG, Graph RAG, agentic RAG, MCP servers, embeddings, evaluations, guardrails and fine-tuning.",
+  "REST et WebSocket, un seul domaine": "REST and WebSocket, a single domain",
+  "REST pour les instantanés, WebSocket pour les navires.": "REST for snapshots, WebSocket for ships.",
+  "Rendre les flux comparables": "Making feeds comparable",
+  "Rendu & IA": "Rendering & AI",
+  "Rues fermées, chantiers et entraves, avec alertes sur la carte et liste détaillée.": "Closed streets, construction and disruptions, with alerts on the map and a detailed list.",
+  "Référentiel": "Reference frame",
+  "Réponse": "Answer",
+  "Schéma en étoile": "Star schema",
+  "Scène 3D": "3D scene",
+  "Serveur MCP pour Power BI/Fabric et rapports Power BI Embedded (React + Flask, WCAG AA).": "MCP server for Power BI/Fabric and Power BI Embedded reports (React + Flask, WCAG AA).",
+  "Serveur Model Context Protocol pour Fabric : authentification MSAL, découverte des modèles sémantiques et génération de requêtes DAX en langage naturel.": "Model Context Protocol server for Fabric: MSAL authentication, semantic model discovery and natural-language DAX generation.",
+  "Si une source tombe, la dernière réponse valide est renvoyée au lieu d’une erreur.": "If a source goes down, the last valid answer is served instead of an error.",
+  "Solutions IoT pour la surveillance et l’optimisation de centres de données.": "IoT solutions for monitoring and optimizing data centres.",
+  "Sortie": "Output",
+  "Sources ouvertes": "Open sources",
+  "Stations de métro à leur profondeur réelle": "Metro stations at their real depth",
+  "Superviseur de données / développeur IA": "Data supervisor / AI developer",
+  "Tableau de bord BIXI : 800+ stations, trajets réels comparés aux itinéraires optimisés, météo, capacité des stations et alertes SMS à 0 %.": "BIXI dashboard: 800+ stations, real trips compared with optimized routes, weather, station capacity and 0% SMS alerts.",
+  "Tableaux de bord Power BI et Tableau ; analytique avancée sur Azure Synapse.": "Power BI and Tableau dashboards; advanced analytics on Azure Synapse.",
+  "Temps": "Time",
+  "Temps réel": "Real time",
+  "Température, vent, nuages, neige et niveau du Saint-Laurent. La neige et le gel déclenchent les alertes.": "Temperature, wind, clouds, snow and St. Lawrence water level. Snow and frost trigger alerts.",
+  "Terminal Viau : la maquette portuaire seule.": "Terminal Viau: the port model on its own.",
+  "Three.js dessine le diorama. Benoît écoute, comprend et agit sur la même scène, avec des modèles gratuits.": "Three.js draws the diorama. Benoît listens, understands and acts on the same scene, using free models.",
+  "Three.js · 60 fps · voix ~1 s": "Three.js · 60 fps · voice ~1 s",
+  "Tout est mesuré": "Everything is measured",
+  "Trafic": "Traffic",
+  "Trajets planifiés du jour : arrêts, horaires et kilomètres parcourus depuis minuit. Le fichier est construit chaque matin et lu une seule fois.": "Today’s planned trips: stops, timetables and kilometres travelled since midnight. The file is built every morning and read once.",
+  "Travaillons": "Let’s work",
+  "Travaux & entraves": "Roadworks & disruptions",
+  "Travaux · 511": "Roadworks · 511",
+  "Télécharger le CV": "Download the CV",
+  "Téléphone": "Phone",
+  "Un assistant sans frais :": "A cost-free assistant:",
+  "Un seul point d’entrée": "A single entry point",
+  "Validation de structures SQL et routines d’ingénierie en Python pour l’extraction et la transformation.": "Validation of SQL structures and Python engineering routines for extraction and transformation.",
+  "Vidéo": "Video",
+  "Vision par ordinateur : OCR de plaques d’immatriculation et comptage de personnes en temps réel (OpenCV).": "Computer vision: plate OCR and real-time people counting (OpenCV).",
+  "Vitesse et congestion par segment de rue. Quand un segment passe au rouge, les voitures ralentissent vraiment dans la scène.": "Speed and congestion by street segment. When a segment turns red, cars really slow down in the scene.",
+  "Voici comment fonctionne Montréal Live, en cinq étapes. Chaque donnée est datée et géoréférencée. Elle est marquée comme": "Here is how Montréal Live works, in five steps. Every piece of data is dated and georeferenced. It is marked as",
+  "Voix": "Voice",
+  "ans en données": "years in data",
+  "appui pour parler, aucune saisie de texte": "tap to talk, no text input",
+  "cliquez un flux": "click a feed",
+  "comprend la question et choisit l’outil": "understands the question and picks the tool",
+  "côté serveur": "server-side",
+  "des données sales, des sources très différentes, et un résultat qui doit être juste": "dirty data, very different sources, and a result that must be right",
+  "févr. 2019 – juin 2021": "Feb 2019 – Jun 2021",
+  "fichier du jour, chargé au démarrage": "daily file, loaded at startup",
+  "flux AIS + JSON": "AIS feed + JSON",
+  "juin 2021 – juin 2022": "Jun 2021 – Jun 2022",
+  "le Worker relaie vers l’agent vocal": "the Worker relays to the voice agent",
+  "les grues, le parc à conteneurs et le guichet camions du Terminal Viau. Il n’y a pas de données publiques pour ces éléments. Le diorama le dit à l’écran, au lieu d’inventer.": "the cranes, the container yard and the truck gate at Terminal Viau. There is no public data for these items. The diorama says so on screen instead of inventing.",
+  "liste 12 h · image 30 s": "list 12 h · image 30 s",
+  "l’action s’exécute, la voix répond": "the action runs, the voice answers",
+  "l’élément sélectionné": "the selected item",
+  "mars 2016 – févr. 2019": "Mar 2016 – Feb 2019",
+  "mars – nov. 2026": "Mar – Nov 2026",
+  "objets 3D": "3D objects",
+  "oct. 2022 – sept. 2024": "Oct 2022 – Sep 2024",
+  "planifié / fichier du jour": "planned / daily file",
+  "positions gardées 30 min": "positions kept 30 min",
+  "pour la voix": "for the voice",
+  "question et réponse rejoignent le panneau": "question and answer go to the panel",
+  "réel · planifié · simulé": "real · planned · simulated",
+  "réelle, planifiée ou simulée": "real, planned or simulated",
+  "réseaux de transport": "transit networks",
+  "sept. 2024 – sept. 2025": "Sep 2024 – Sep 2025",
+  "simulé ou estimé": "simulated or estimated",
+  "sources ouvertes": "open sources",
+  "temps réel": "real time",
+  "temps réel · 4 portes d’entrée": "real time · 4 entry points",
+  "toutes les 10 min": "every 10 min",
+  "toutes les 20 s": "every 20 s",
+  "toutes les 3 min": "every 3 min",
+  "toutes les 30 s": "every 30 s",
+  "toutes les 5 min": "every 5 min",
+  "toutes les 8 s": "every 8 s",
+  "un aller-retour d’environ une seconde": "a round trip of about one second",
+  "un diorama 3D de la ville, avec dix sources ouvertes, mis à jour en direct.": "a 3D diorama of the city, with ten open sources, updated live.",
+  "validation · dédoublonnage": "validation · deduplication",
+  "· Accenture Brésil": "· Accenture Brazil",
+  "Écran": "Screen",
+  "Étage 01 · cinq": "Stage 01 · five",
+  "Étage 01 · source sélectionnée": "Stage 01 · selected source",
+  "Étage 02 · cinq": "Stage 02 · five",
+  "Étage 03 · cinq": "Stage 03 · five",
+  "Étage 04 · cinq": "Stage 04 · five",
+  "Étage 05 · cinq": "Stage 05 · five",
+  "États": "States",
+  "Étiquette réel / planifié / simulé attachée à chaque objet.": "Real / planned / simulated label attached to every object.",
+  "Évaluations": "Evaluations",
+  "à chaque paquet": "with every packet",
+  "à chaque paquet reçu": "with every packet received",
+  "à la demande": "on demand",
+  "écoute et transcrit, français ou anglais": "listens and transcribes, French or English",
+  "← Tous les flux": "← All feeds",
+  "ensemble.": "together.",
+  "01 · EN LIGNE": "01 · LIVE",
+  "02 · EN LIGNE": "02 · LIVE",
+  "03 · PROJET": "03 · PROJECT",
+  "04 · PROJET": "04 · PROJECT",
+  "02 / PROFIL": "02 / PROFILE",
+  "03 / FLUX": "03 / FEEDS",
+  "04 / PARCOURS": "04 / CAREER",
+  "05 / COMPÉTENCES": "05 / SKILLS",
+  "06 / FORMATION": "06 / EDUCATION",
+  "Bootcamp en science des données": "Data science bootcamp",
+  "ETL et tableaux de bord pour plusieurs centres commerciaux ; sécurité au niveau des lignes (RLS) dans Power BI.": "ETL and dashboards for several shopping centres; row-level security (RLS) in Power BI.",
+  "Source Data Products complets sur Microsoft Fabric : 21 tables Oracle, architecture médaillon, chargement incrémental et contrôle de qualité.": "Full Source Data Products on Microsoft Fabric: 21 Oracle tables, medallion architecture, incremental loading and quality checks.",
+  "05 · PROJET": "05 · PROJECT",
+  "06 · PROJET": "06 · PROJECT",
+  "07 · PROJET": "07 · PROJECT",
+  "08 · PROJET": "08 · PROJECT",
+  "D’autres projets sont en cours sur mon": "More projects are in progress on my",
+  "Planification intelligente avec un assistant vocal, Benoît. On lui parle à voix haute, et il comprend la demande et agit dans l’application.": "Smart planning with a voice assistant, Benoît. You speak to it out loud, and it understands the request and acts in the app.",
+  "Assistant vocal": "Voice assistant",
+  "Application de suivi de vols en temps réel, développée en C++ et publiée sous licence MIT.": "Real-time flight tracking app, built in C++ and released under the MIT license.",
+  "Copilote d’entretien avec l’IA. Il aide à préparer les entrevues et à préparer les réponses.": "AI interview copilot. It helps you prepare for interviews and get your answers ready.",
+  "Système de gestion de photos, avec organisation et recherche dans la bibliothèque.": "Photo management system, with organization and search across the library."
+};
+    const ATTR = {
+  "Informations rapides": "Quick facts",
+  "Liens de pied de page": "Footer links",
+  "Ouvrir le menu": "Open menu",
+  "Schéma en cinq étages : sources ouvertes, collecte, normalisation, rendu et IA, interfaces. Chaque étage est cliquable.": "Diagram in five stages: open sources, collection, normalization, rendering and AI, interfaces. Each stage is clickable."
+};
+    const ORIG = new WeakMap(), ELORIG = new WeakMap();
+    function burgerLabel(open) { return LANG === 'en' ? (open ? 'Close menu' : 'Open menu') : (open ? 'Fermer le menu' : 'Ouvrir le menu'); }
+    function textNodes(root) {
+      const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+        acceptNode(n) {
+          if (!n.nodeValue || !n.nodeValue.trim()) return NodeFilter.FILTER_REJECT;
+          const par = n.parentElement;
+          if (!par || par.closest('script,style,.lang-switch')) return NodeFilter.FILTER_REJECT;
+          return NodeFilter.FILTER_ACCEPT;
+        }
+      });
+      const out = []; let n;
+      while ((n = w.nextNode())) out.push(n);
+      return out;
+    }
+    function xlateNode(n) {
+      const cur = n.nodeValue; if (!cur || !cur.trim()) return;
+      const key = cur.trim(), en = DICT[key];
+      if (!en || en === key) return;
+      if (!ORIG.has(n)) ORIG.set(n, cur);
+      n.nodeValue = cur.replace(key, () => en);
+    }
+    function translateTree(root) { textNodes(root).forEach(xlateNode); }
+    function applyLang(l, user) {
+      LANG = l;
+      if (user) { try { localStorage.setItem('lang', l); } catch (e) {} }
+      document.documentElement.lang = l === 'en' ? 'en-CA' : 'fr-CA';
+      textNodes(document.body).forEach((n) => { if (ORIG.has(n)) n.nodeValue = ORIG.get(n); });
+      document.querySelectorAll('[aria-label],[title]').forEach((el) => { const m = ELORIG.get(el); if (!m) return; for (const k in m) el.setAttribute(k, m[k]); });
+      if (l === 'en') {
+        textNodes(document.body).forEach(xlateNode);
+        document.querySelectorAll('[aria-label],[title]').forEach((el) => {
+          ['aria-label', 'title'].forEach((k) => {
+            const fr = el.getAttribute(k); if (!fr) return;
+            const en = ATTR[fr];
+            if (en && en !== fr) { if (!ELORIG.has(el)) ELORIG.set(el, {}); const m = ELORIG.get(el); if (!(k in m)) m[k] = fr; el.setAttribute(k, en); }
+          });
+        });
+      }
+      document.title = l === 'en' ? 'Maikon Renner · Data and AI Engineer · Montréal' : 'Maikon Renner · Ingénieur de données et IA · Montréal';
+      const md = document.querySelector('meta[name="description"]');
+      if (md) md.setAttribute('content', l === 'en' ? 'Senior data and AI engineer in Montréal, open to a new contract. Fifteen years of experience with pipelines, Lakehouse architectures and AI products. Montréal Live is a 3D diorama of the city, in real time.' : 'Ingénieur de données et IA senior à Montréal, disponible pour un nouveau contrat. Quinze ans d’expérience avec les pipelines, les architectures Lakehouse et les produits d’IA. Montréal Live est un diorama 3D de la ville, en temps réel.');
+      const ogd = document.querySelector('meta[property="og:description"]');
+      if (ogd) ogd.setAttribute('content', l === 'en' ? 'Data and AI engineer in Montréal. Open to a new contract. Fifteen years of data experience, a real-time 3D diorama and a CV in French and English.' : 'Ingénieur de données et IA à Montréal. Disponible pour un nouveau contrat. Quinze ans d’expérience avec les données, un diorama 3D en temps réel et un CV en français et en anglais.');
+      const hb = $('#heroCvBtn');
+      if (hb) hb.href = l === 'en' ? 'cv/Maikon_Renner_CV_EN.pdf' : 'cv/Maikon_Renner_CV_FR.pdf';
+      $$('.lang-switch button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.alang === l)));
+      burger.setAttribute('aria-label', burgerLabel(menu.classList.contains('open')));
+      renderFlow();
+    }
+
     // menu mobile
     const burger = $('#burger'), menu = $('#mobileMenu');
-    function closeMenu() { menu.classList.remove('open'); burger.setAttribute('aria-expanded', 'false'); burger.setAttribute('aria-label', 'Ouvrir le menu'); }
+    function closeMenu() { menu.classList.remove('open'); burger.setAttribute('aria-expanded', 'false'); burger.setAttribute('aria-label', burgerLabel(false)); }
     burger.addEventListener('click', () => {
       const open = !menu.classList.contains('open');
       menu.classList.toggle('open', open);
       burger.setAttribute('aria-expanded', String(open));
-      burger.setAttribute('aria-label', open ? 'Fermer le menu' : 'Ouvrir le menu');
+      burger.setAttribute('aria-label', burgerLabel(open));
       if (open) { const first = menu.querySelector('a'); if (first) first.focus(); }
     });
     $$('#mobileMenu a').forEach((a) => a.addEventListener('click', closeMenu));
@@ -956,7 +1338,7 @@
         title: 'Neuf flux, neuf rythmes',
         lead: 'Neuf flux alimentent la carte, plus l’état du métro et les temps d’attente de La Ronde dans le détail. Les avions sont redemandés toutes les 8 secondes, les navires toutes les 20 ; les travaux et la météo changent beaucoup plus lentement.',
         points: [
-          'Neuf flux cartographiés — AIS, ADS-B, GTFS, Chrono, TomTom, Québec 511, météo, fleuve, caméras — plus le métro et La Ronde.',
+          'Neuf flux sur la carte : AIS, ADS-B, GTFS, Chrono, TomTom, Québec 511, la météo, le fleuve et les caméras. Plus le métro et La Ronde.',
           'Le plus rapide est l’ADS-B (8 s), le plus lent est l’horaire du jour (une fois par jour).',
           'Une source muette n’est jamais remplacée par une valeur inventée : elle est marquée sans signal.'
         ],
@@ -989,11 +1371,11 @@
       render: {
         n: '04', name: 'Rendu & IA', cadence: '60 fps', voix: '~1 s', moteur: 'WebGL', outils: '9 actions',
         title: 'La scène et la voix',
-        lead: 'Three.js dessine le diorama ; Benoît écoute, comprend et agit sur la même scène.',
+        lead: 'Three.js dessine le diorama. Benoît écoute, comprend et agit sur la même scène, avec des modèles gratuits.',
         points: [
           'Diorama géoréférencé : bâtiments, métro en profondeur, port, navires et avions.',
           'Carte complète et maquette du Terminal Viau, même moteur.',
-          'Benoît : Deepgram Flux écoute, Gemini choisit l’outil, Aura répond.',
+          'Benoît : Deepgram Flux écoute, Gemini choisit l’outil, Aura répond. Tout est gratuit : ce sont des modèles libres, sans frais d’API.',
           'Outils : aller à un lieu, filtrer, suivre un véhicule, changer la météo.'
         ],
         path: ['Données', 'Scène 3D', 'Benoît', 'Réponse'], on: 'Scène 3D'
@@ -1017,7 +1399,7 @@
               what: 'Position, cap, vitesse, dimensions, tirant d’eau et destination des navires sur le Saint-Laurent. Chaque navire devient un objet 3D cliquable.' },
       adsb: { label: 'Avions', tag: 'ADS-B', every: '8 s', status: 'live', org: 'adsb.lol · adsb.fi · OpenSky', cache: '8 s', fmt: 'JSON',
               what: 'Position, altitude, cap, vitesse et route des avions autour de YUL, de Saint-Hubert et en survol. Trois fournisseurs sont fusionnés par code ICAO.' },
-      stm:  { label: 'Bus STM', tag: 'GTFS-RT', every: '20 s', status: 'live', org: 'STM — GTFS-Realtime', cache: '20 s', fmt: 'Protocol Buffers',
+      stm:  { label: 'Bus STM', tag: 'GTFS-RT', every: '20 s', status: 'live', org: 'STM, GTFS-Realtime', cache: '20 s', fmt: 'Protocol Buffers',
               what: 'Position GPS réelle des bus de la STM, retards et prochains passages. C’est ce qui fait rouler les bus au bon endroit sur la carte.' },
       chrono: { label: 'exo · RTL · STL', tag: 'Chrono', every: '30 s', status: 'live', org: 'Chrono (SAEIV)', cache: '30 s', fmt: 'JSON',
               what: 'Positions des trains et autobus d’exo, du RTL et du STL, via la plateforme Chrono. Même traitement que les bus de la STM.' },
@@ -1070,7 +1452,7 @@
               <div class="src-head"><span>Flux</span><span>Source</span><span class="n">Cadence</span></div>
               <div>${ORDER.map((k) => { const s = SOURCES[k]; return `<button class="src-row" type="button" data-src="${k}"><b><i class="dt ${s.status}"></i>${s.label}</b><span class="org">${s.org}</span><span class="every">${s.every}</span></button>`; }).join('')}</div>
             </div>
-            <aside class="ex-side">${exStats([['Flux suivis', String(ORDER.length), true], ['Le plus rapide', '8 s — ADS-B'], ['Le plus lent', '1×/jour — horaires'], ['Cache', '8 s → 12 h']])}</aside>
+            <aside class="ex-side">${exStats([['Flux suivis', String(ORDER.length), true], ['Le plus rapide', '8 s · ADS-B'], ['Le plus lent', '1×/jour · horaires'], ['Cache', '8 s → 12 h']])}</aside>
           </div>`;
       } else {
         const st = STAGES[curStage];
@@ -1093,6 +1475,7 @@
       $$('.stage').forEach((el) => el.classList.toggle('sel', el.dataset.stage === curStage));
       $$('.stage-open').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.stage === curStage)));
       $$('.src').forEach((b) => b.setAttribute('aria-pressed', String(curStage === 'sources' && b.dataset.src === curSrc)));
+      if (LANG === 'en') translateTree(flowDetail);
     }
 
     function pulseFlow(upto) {
@@ -1131,6 +1514,11 @@
       if (e.target.closest('[data-all]')) { curSrc = null; renderFlow(); }
     });
     renderFlow();
+
+    $$('.lang-switch button').forEach((b) => b.addEventListener('click', () => applyLang(b.dataset.alang, true)));
+    let savedLang = null;
+    try { savedLang = localStorage.getItem('lang'); } catch (e) {}
+    applyLang(savedLang === 'en' ? 'en' : 'fr');
 
     $('#year').textContent = new Date().getFullYear();
   })();
