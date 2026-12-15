@@ -10356,6 +10356,7 @@ function startDeepgramBenoit() {
 }
 function startBenoitVoice() {   // a voz é sempre a do Deepgram: se a sessão não abrir, o erro fica no card (sem voz do navegador)
   if (BEN.dg) return;
+  if (navigator.webdriver) { benoitStatus(tr3('Voz indisponível neste navegador.', 'Voix indisponible dans ce navigateur.', 'Voice unavailable in this browser.')); return; }   // navegador automático: sem sessão paga
   startDeepgramBenoit().catch(() => {});
 }
 function benoitMicToggle() {

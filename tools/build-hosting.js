@@ -45,6 +45,10 @@ const ymd = process.argv[2] || new Intl.DateTimeFormat('en-CA', { timeZone: 'Ame
   }
   const sched = days.length > 0;
 
+  // robots.txt: rastreadores de IA e ferramentas de SEO fora; Google, Bing e as pré-visualizações de link (LinkedIn, Facebook) dentro
+  const AI = ['GPTBot', 'ChatGPT-User', 'OAI-SearchBot', 'ClaudeBot', 'Claude-User', 'Claude-SearchBot', 'anthropic-ai', 'Google-Extended', 'Applebot-Extended', 'CCBot', 'PerplexityBot', 'Perplexity-User', 'Bytespider', 'Amazonbot', 'meta-externalagent', 'cohere-ai', 'Diffbot', 'ImagesiftBot', 'Omgilibot', 'YouBot', 'AhrefsBot', 'SemrushBot', 'MJ12bot', 'DotBot', 'DataForSeoBot', 'BLEXBot', 'PetalBot', 'SeekportBot'];
+  fs.writeFileSync(path.join(out, 'robots.txt'), AI.map((a) => `User-agent: ${a}\nDisallow: /\n`).join('\n') + '\nUser-agent: *\nDisallow: /painel/\nAllow: /\n');
+
   // diorama completo (v2) na raiz, no mesmo invólucro que o servidor local usa
   const frag = fs.readFileSync(path.join(root, 'public', 'diorama-v2.html'), 'utf8');
   const title = 'Montréal en direct · diorama 3D', desc = 'Maquette 3D de Montréal avec le Port et le Terminal Viau, navires et avions en temps réel, le transport du jour, la météo et le soleil.';

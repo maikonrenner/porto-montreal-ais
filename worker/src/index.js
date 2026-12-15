@@ -403,11 +403,17 @@ async function getJSON(url, headers = {}) {
    (origem do site) e o Worker abre o do Deepgram com a chave (secret DEEPGRAM_API_KEY). A conversa
    pensa/fala no Deepgram; as ferramentas (dados do diorama) rodam no navegador. Teto de 6 min (custo). */
 const AGENT_URL = 'https://agent.deepgram.com/v1/agent/converse';
+// robôs: navegador que se declara robô, sem tela ou script; e redes de servidor (data center), onde não há visitante de verdade.
+// O iCloud Private Relay (Akamai, Cloudflare, Fastly) e as redes de empresas (Microsoft, Google) ficam de fora: são pessoas.
+const BOT_UA = /[a-z]bot\/|(^|[^a-z])bot\b|crawl|spider|slurp|headless|python-|curl\/|wget|httpclient|axios|node-fetch|go-http|java\/|scrapy|phantomjs|puppeteer|lighthouse/i;
+const DC_NET = /\bovh|amazon|google cloud|digitalocean|hetzner|linode|vultr|choopa|contabo|scaleway|leaseweb|oracle cloud|alibaba|tencent|hostinger|ionos/i;
+const isBotUA = (req) => !(req.headers.get('User-Agent') || '') || BOT_UA.test(req.headers.get('User-Agent') || '');
 const AGENT_MAX_MS = 6 * 60 * 1000;
 async function agentVoice(req, env, originOk) {
   const origin = req.headers.get('Origin') || '';
   const local = origin.startsWith('http://localhost') || origin.startsWith('http://127.0.0.1');
-  if (origin && !originOk && !local) return new Response('origine refusée', { status: 403 });
+  if (!originOk && !local) return new Response('origine refusée', { status: 403 });   // só a página do site abre a voz (script sem Origin não passa)
+  if (isBotUA(req) || DC_NET.test((req.cf && req.cf.asOrganization) || '')) return new Response('robot refusé', { status: 403 });
   if (!env.DEEPGRAM_API_KEY) return new Response('DEEPGRAM_API_KEY absente', { status: 503 });
   const up = await fetch(AGENT_URL, { headers: { Upgrade: 'websocket', Authorization: `Token ${env.DEEPGRAM_API_KEY}` } });
   const upstream = up.webSocket;
@@ -483,7 +489,7 @@ export default {
     }
     // perguntas ao Benoît (voz): entram sem chave, com limite por conexão; a leitura é só no painel (chave de administrador)
     if (url.pathname === '/api/benoit' && req.method === 'POST' && !(env.ADMIN_KEY && req.headers.get('Authorization') === 'Bearer ' + env.ADMIN_KEY)) {   // com a chave do painel, cai na leitura/ações logo abaixo
-      if (!ok) return new Response(null, { status: 403 });
+      if (!ok || isBotUA(req)) return new Response(null, { status: 403 });
       const ip = req.headers.get('CF-Connecting-IP') || 'x', now = Date.now(), rk = 'benoit:' + ip;
       const hits = (RATE.get(rk) || []).filter((t) => now - t < 600e3);
       if (hits.length >= 30) return json({ error: 'muitas perguntas' }, 429, cors);
@@ -515,6 +521,7 @@ export default {
     if (!ROUTES.has(url.pathname)) return json({ error: 'não encontrado' }, 404, cors);
     // os dados só saem para a maquete (evita que outro site use o Worker, principalmente o vídeo das câmeras)
     if (!ok && url.pathname !== '/api/health') return json({ error: 'origem não autorizada' }, 403);
+    if (url.pathname !== '/api/health' && isBotUA(req)) return json({ error: 'robô' }, 403, cors);   // robôs não levam os dados ao vivo
     // o nome muda quando uma versão nova precisa começar num objeto novo (a conexão do AIS mantém o antigo vivo)
     const hub = env.HUB.get(env.HUB.idFromName('montreal-8'));   // v8: rota nova /api/rt-vehicles (a v7 mantém o código antigo vivo via AIS)
     const r = await hub.fetch(new Request('https://hub' + url.pathname + url.search));
