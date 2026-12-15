@@ -304,18 +304,18 @@
   .skill .tags li{font-size:11.5px;padding:6px 8px;color:var(--ink);background:rgba(255,255,255,.035)}
 
   /* ---------- formation / projets ---------- */
-  .two-col{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(28px,5vw,66px)}
+  .two-col{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,.7fr);gap:clamp(28px,5vw,66px);align-items:start}
   .edu{display:grid;gap:0;border-top:1px solid var(--line)}
   .edu article{display:grid;grid-template-columns:44px 1fr;gap:14px;padding:16px 0;border-bottom:1px solid var(--line);align-items:start}
   .edu .yr{font:500 11px/1.4 var(--f-mono);color:var(--faint);padding-top:3px}
   .edu h3{margin:0;font-size:15px;line-height:1.4}
   .edu p{margin:2px 0 0;color:var(--faint);font-size:12.5px}
-  .extra{margin-top:22px;padding:18px 20px;border:1px solid var(--line);border-radius:14px;background:rgba(255,255,255,.022)}
+  .extra{padding:18px 20px;border:1px solid var(--line);border-radius:14px;background:rgba(255,255,255,.022)}
   .extra h3{font:600 11px/1 var(--f-mono);letter-spacing:.12em;text-transform:uppercase;color:var(--faint);margin:0 0 8px}
   .extra p{margin:0;color:var(--muted);font-size:13.5px;line-height:1.6}
   .extra p+p{margin-top:8px}
 
-  .projects{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+  .projects{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:16px}
   .vision-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-top:26px}
   .vision-card{border:1px solid var(--line);border-radius:var(--r);overflow:hidden;background:var(--panel)}
   .vision-card video{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;background:#000}
@@ -324,7 +324,7 @@
   .vision-cap h3{margin:7px 0 5px;font-size:17px}
   .vision-cap p{margin:0;color:var(--muted);font-size:14px;line-height:1.55}
   .proj{position:relative;display:flex;flex-direction:column;border:1px solid var(--line);border-radius:var(--r);overflow:hidden;
-    background:linear-gradient(180deg,rgba(255,255,255,.03),transparent 64%),var(--panel);padding:22px 22px 20px;min-width:0;
+    background:linear-gradient(180deg,rgba(255,255,255,.03),transparent 64%),var(--panel);padding:20px 20px 18px;min-width:0;
     text-decoration:none;transition:transform .22s,border-color .22s}
   .proj:hover{transform:translateY(-2px);border-color:rgba(255,106,26,.4)}
   div.proj:hover{transform:none;border-color:var(--line)}
@@ -332,7 +332,7 @@
   .proj-idx{font:500 11px/1 var(--f-mono);color:var(--faint);letter-spacing:.1em}
   .proj-top svg{width:17px;height:17px;color:var(--faint);transition:color .2s,transform .2s}
   .proj:hover .proj-top svg{color:var(--accent);transform:translate(2px,-2px)}
-  .proj h3{margin:0;font:800 clamp(22px,2.4vw,30px)/1 var(--f-display);text-transform:uppercase;letter-spacing:.01em}
+  .proj h3{margin:0;font:800 clamp(20px,1.7vw,26px)/1 var(--f-display);text-transform:uppercase;letter-spacing:.01em}
   .proj p{margin:9px 0 16px;color:var(--muted);font-size:13.5px;line-height:1.6}
   .proj .tags{margin-top:auto}
 
@@ -365,6 +365,7 @@
     .stage:nth-child(3)::after{display:none}
     .voice-steps{grid-template-columns:repeat(3,minmax(0,1fr))}
     .skills{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .projects{grid-template-columns:repeat(2,minmax(0,1fr))}
   }
   @media (max-width:1120px){
     .portrait-line,.portrait-label{display:none}
@@ -831,7 +832,7 @@
     </div>
   </section>
 
-  <!-- 06 · FORMATION + PROJETS -->
+  <!-- 06 · FORMATION -->
   <section id="formation">
     <div class="wrap">
       <div class="s-head">
@@ -839,36 +840,48 @@
         <h2>Apprendre, encore</h2>
       </div>
       <div class="two-col">
-        <div>
-          <div class="edu">
-            <article><span class="yr">2024</span><div><h3>Intelligence artificielle appliquée</h3><p>I2A2, Institute of Applied Artificial Intelligence</p></div></article>
-            <article><span class="yr">2021</span><div><h3>Bootcamp en science des données</h3><p>IGTI</p></div></article>
-            <article><span class="yr">2019</span><div><h3>MBA en business intelligence</h3><p>Facet</p></div></article>
-            <article><span class="yr">2015</span><div><h3>Baccalauréat en analyse et développement de systèmes</h3><p>Uninter</p></div></article>
-          </div>
-          <div class="extra">
-            <h3>Bénévolat</h3>
-            <p>Moniteur de ski saisonnier au Ski Saint-Bruno depuis 2023. J’enseigne, je veille à la sécurité, et j’encadre des groupes de tous âges.</p>
-            <p>Langues : portugais (langue maternelle), français, anglais.</p>
-          </div>
+        <div class="edu">
+          <article><span class="yr">2024</span><div><h3>Intelligence artificielle appliquée</h3><p>I2A2, Institute of Applied Artificial Intelligence</p></div></article>
+          <article><span class="yr">2021</span><div><h3>Bootcamp en science des données</h3><p>IGTI</p></div></article>
+          <article><span class="yr">2019</span><div><h3>MBA en business intelligence</h3><p>Facet</p></div></article>
+          <article><span class="yr">2015</span><div><h3>Baccalauréat en analyse et développement de systèmes</h3><p>Uninter</p></div></article>
         </div>
-        <div id="projets">
-          <p class="earlier">D’autres projets sont en cours sur mon <a href="https://github.com/maikonrenner" target="_blank" rel="noopener">GitHub</a>.</p>
-          <div class="projects">
+        <div class="extra">
+          <h3>Bénévolat</h3>
+          <p>Moniteur de ski saisonnier au Ski Saint-Bruno depuis 2023. J’enseigne, je veille à la sécurité, et j’encadre des groupes de tous âges.</p>
+          <p>Langues : portugais (langue maternelle), français, anglais.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 07 · PROJETS -->
+  <section id="projets">
+    <div class="wrap">
+      <div class="s-head">
+        <span class="s-num">07 / PROJETS</span>
+        <h2>Ce que j’ai construit</h2>
+        <p>Des projets publics et des projets internes, autour des données, de la BI et de l’IA. Les liens ouvrent le projet en ligne ou le code public.</p>
+      </div>
+      <p class="earlier">D’autres projets sont en cours sur mon <a href="https://github.com/maikonrenner" target="_blank" rel="noopener">GitHub</a>.</p>
+      <div class="projects">
             <a class="proj" href="https://montreal-live.web.app/" target="_blank" rel="noopener">
-              <span class="proj-top"><span class="proj-idx">01 · EN LIGNE</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></span>
+              <span class="proj-top"><span class="proj-idx">01 · EN LIGNE</span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></span>
               <h3>Montréal Live</h3>
               <p>Diorama 3D de Montréal en temps réel : navires, avions, bus, métro, trains, trafic, météo, travaux et caméras. Une voix, Benoît, répond et manipule la page.</p>
               <ul class="tags"><li>Three.js</li><li>WebGL</li><li>Worker</li><li>Deepgram</li><li>Données ouvertes</li></ul>
             </a>
             <a class="proj" href="../viau/" target="_blank" rel="noopener">
-              <span class="proj-top"><span class="proj-idx">02 · EN LIGNE</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></span>
+              <span class="proj-top"><span class="proj-idx">02 · EN LIGNE</span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></span>
               <h3>Terminal Viau</h3>
               <p>Maquette du terminal portuaire : grues, conteneurs, trains, navire qui remonte le fleuve. Les données publiques sont comparées à la caméra de la Garde côtière.</p>
               <ul class="tags"><li>AIS</li><li>Port de Montréal</li><li>3D</li><li>Temps réel</li></ul>
             </a>
             <a class="proj" href="https://montreal-live.web.app/" target="_blank" rel="noopener">
-              <span class="proj-top"><span class="proj-idx">03 · PROJET</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></span>
+              <span class="proj-top"><span class="proj-idx">03 · PROJET</span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></span>
               <h3>UrbanFlow</h3>
               <p>Tableau de bord BIXI : 800+ stations, trajets réels comparés aux itinéraires optimisés, météo, capacité des stations et alertes SMS à 0 %.</p>
               <ul class="tags"><li>Deck.gl</li><li>Mapbox</li><li>Python</li><li>LLM</li><li>BIXI</li></ul>
@@ -882,99 +895,85 @@
             <div class="proj">
               <span class="proj-top"><span class="proj-idx">05 · PROJET</span></span>
               <h3>ElastoPlan</h3>
-              <p>Portail d’opérations pour une usine, avec des données de démonstration : tableau de bord de direction, machines en direct avec capteurs simulés, vision par caméra, stock avec point de commande, et maintenance préventive. L’assistant vocal Benoît répond en français et en anglais, connaît la personne connectée, ouvre les écrans et prépare les présentations. Les prévisions tournent dans le navigateur avec des réseaux de neurones.</p>
-              <ul class="tags"><li>TypeScript</li><li>React</li><li>Cloudflare</li><li>IA</li></ul>
+              <p>Portail d’opérations pour une usine, avec des données de démonstration : tableau de bord, machines en direct, stock et maintenance préventive. La vision par ordinateur surveille quatre caméras de sécurité (équipement de protection, zone dangereuse, piéton et chariot élévateur, espace libre), avec alerte dans Teams. Benoît, l’assistant vocal, répond en français et en anglais et ouvre les écrans.</p>
+              <ul class="tags"><li>TypeScript</li><li>Vision par ordinateur</li><li>Cloudflare</li><li>IA</li></ul>
             </div>
             <a class="proj" href="https://github.com/maikonrenner/FlightRadar" target="_blank" rel="noopener">
-              <span class="proj-top"><span class="proj-idx">06 · PROJET</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></span>
+              <span class="proj-top"><span class="proj-idx">06 · PROJET</span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></span>
               <h3>FlightRadar</h3>
               <p>Radar d’avions de table avec un ESP32 : il cherche les avions près de chez vous, affiche un radar en style contrôle aérien, alerte quand un avion passe bas et près, et joue la radio de la tour. Configuration par Wi-Fi, mises à jour sans câble, et station 3D sur PC avec le trafic mondial. Projet public, licence MIT.</p>
               <ul class="tags"><li>ESP32</li><li>C++</li><li>Three.js</li><li>MIT</li></ul>
             </a>
-            <div class="proj">
-              <span class="proj-top"><span class="proj-idx">07 · PROJET</span></span>
-              <h3>InterviewCo-pilot</h3>
-              <p>Copilote d’entretien avec l’IA. Il aide à préparer les entrevues et à préparer les réponses.</p>
-              <ul class="tags"><li>JavaScript</li><li>IA</li><li>Open source</li></ul>
-            </div>
             <a class="proj" href="https://bloommontreal.web.app" target="_blank" rel="noopener">
-              <span class="proj-top"><span class="proj-idx">08 · PROJET</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></span>
+              <span class="proj-top"><span class="proj-idx">07 · PROJET</span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></span>
               <h3>Bloom Montréal</h3>
               <p>Plateforme web de gestion d’albums photo : le photographe crée les albums et les connecte à Lightroom, les clients se connectent en privé pour sélectionner et commenter les photos, avec un chat en temps réel. Éditeur photo avec IA, recherche de nouveaux clients assistée par IA, et clés gardées sur le serveur.</p>
               <ul class="tags"><li>TypeScript</li><li>React</li><li>Firebase</li><li>Lightroom</li></ul>
             </a>
-            </div>
             <div class="proj">
-              <span class="proj-top"><span class="proj-idx">09 · PROJET</span></span>
+              <span class="proj-top"><span class="proj-idx">08 · PROJET</span></span>
               <h3>Power BI Embedded</h3>
               <p>Preuve de concept Power BI Embedded, en mode App owns data, pour un portail public. Frontend React et Vite, backend Flask qui génère le jeton d’intégration, image Docker unique. Les secrets restent dans les variables d’environnement, jamais dans l’image.</p>
               <ul class="tags"><li>Power BI Embedded</li><li>React</li><li>Flask</li><li>Docker</li></ul>
             </div>
-            </div>
             <div class="proj">
-              <span class="proj-top"><span class="proj-idx">10 · PROJET</span></span>
+              <span class="proj-top"><span class="proj-idx">09 · PROJET</span></span>
               <h3>IA accessible</h3>
               <p>Assistant accessible pour consulter des données par texte et par voix. Interface avec micro et sous-titres, modèle sémantique Power BI interrogé en DAX, voix en temps réel et visualiseur qui réagit au son. Les clés restent sur le serveur.</p>
               <ul class="tags"><li>JavaScript</li><li>Voix</li><li>Power BI</li><li>Accessibilité</li></ul>
             </div>
-            </div>
             <a class="proj" href="https://github.com/maikonrenner/TamaPoke" target="_blank" rel="noopener">
-              <span class="proj-top"><span class="proj-idx">11 · PROJET</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></span>
+              <span class="proj-top"><span class="proj-idx">10 · PROJET</span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></span>
               <h3>TamaPoke</h3>
               <p>Petite application de créatures virtuelles, développée en TypeScript avec Vite. Projet public sur GitHub, avec des sprites animés.</p>
               <ul class="tags"><li>TypeScript</li><li>Vite</li><li>GitHub</li></ul>
             </a>
-            </a>
             <div class="proj">
-              <span class="proj-top"><span class="proj-idx">12 · PROJET</span></span>
+              <span class="proj-top"><span class="proj-idx">11 · PROJET</span></span>
               <h3>AeroPrice</h3>
               <p>Plateforme d’intelligence de marché pour suivre les prix, les concurrents et la couverture par région. Elle classe les produits avec la courbe ABC, signale les occasions et les risques, et répond aussi par la voix. L’application web et le backend tournent en continu, avec des collectes planifiées chaque nuit.</p>
               <ul class="tags"><li>React</li><li>TypeScript</li><li>Firebase</li><li>Node.js</li></ul>
             </div>
-            </div>
             <div class="proj">
-              <span class="proj-top"><span class="proj-idx">13 · PROJET</span></span>
+              <span class="proj-top"><span class="proj-idx">12 · PROJET</span></span>
               <h3>AeroPlan</h3>
               <p>Portail de gestion des visites commerciales, avec une application Android pour le terrain. Portefeuille de clients avec un score de priorité calculé depuis les commandes, agenda et calendrier, briefing et présentation de visite, historique avec plans d’action, et arrivées enregistrées par GPS. Un assistant vocal aide à consulter les données et à préparer les visites.</p>
               <ul class="tags"><li>React</li><li>TypeScript</li><li>Firebase</li><li>Android</li></ul>
             </div>
-            </div>
             <div class="proj">
-              <span class="proj-top"><span class="proj-idx">14 · PROJET</span></span>
+              <span class="proj-top"><span class="proj-idx">13 · PROJET</span></span>
               <h3>Tennis Agent</h3>
               <p>Agent automatique qui réserve un court de tennis chaque matin à 8 h. Il se connecte au site, vérifie la météo et la pluie, essaie les heures libres sur les terrains, puis envoie la confirmation par WhatsApp avec la météo. Il tourne seul, avec une mémoire des réservations passées.</p>
               <ul class="tags"><li>Python</li><li>Playwright</li><li>Automatisation</li><li>WhatsApp</li></ul>
             </div>
-            </div>
             <div class="proj">
-              <span class="proj-top"><span class="proj-idx">15 · PROJET</span></span>
+              <span class="proj-top"><span class="proj-idx">14 · PROJET</span></span>
               <h3>GoRendezVous</h3>
               <p>Système de génération de contacts professionnels au Québec. Il collecte les profils de professionnels de la santé par ville et par profession, puis enrichit les fiches avec téléphone, courriel, site web et réseaux sociaux validés. Un score de qualité trie les meilleurs contacts, avec export en JSON et CSV, et un enrichissement optionnel avec l’IA.</p>
               <ul class="tags"><li>Python</li><li>Collecte web</li><li>CSV</li><li>IA</li></ul>
             </div>
-            </div>
             <div class="proj">
-              <span class="proj-top"><span class="proj-idx">16 · PROJET</span></span>
+              <span class="proj-top"><span class="proj-idx">15 · PROJET</span></span>
               <h3>CirqueVision</h3>
               <p>Plateforme d’analyse pour les spectacles du Cirque du Soleil : données d’événements en temps réel, avis du public et sentiments sur les réseaux sociaux transformés en décisions claires. Mesures NPS, CSAT et CES, parcours du public en cinq étapes, tableau de bord pour la direction et assistant avec IA au choix du fournisseur. Architecture médaillon, du bronze à l’or.</p>
               <ul class="tags"><li>React</li><li>TypeScript</li><li>BI</li><li>IA</li></ul>
             </div>
-            </div>
             <a class="proj" href="https://github.com/maikonrenner/OCR_plaque_recognition" target="_blank" rel="noopener">
-              <span class="proj-top"><span class="proj-idx">17 · PROJET</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></span>
+              <span class="proj-top"><span class="proj-idx">16 · PROJET</span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></span>
               <h3>OCR plaques</h3>
               <p>Preuve de concept en Python pour reconnaître les plaques d’immatriculation des véhicules avec l’OCR. Projet public, avec un exemple en image.</p>
               <ul class="tags"><li>Python</li><li>OCR</li><li>GitHub</li></ul>
             </a>
-            </a>
             <div class="proj">
-              <span class="proj-top"><span class="proj-idx">18 · PROJET</span></span>
+              <span class="proj-top"><span class="proj-idx">17 · PROJET</span></span>
               <h3>Power BI AR</h3>
               <p>Power BI en réalité augmentée : un code QR active une vue web avec les indicateurs en temps réel, affichés en 3D dans l’espace. Prototype ancien avec Three.js et AR.js, webcam en direct.</p>
               <ul class="tags"><li>JavaScript</li><li>Three.js</li><li>Réalité augmentée</li><li>Power BI</li></ul>
             </div>
-          </div>
-        </div>
       </div>
     </div>
   </section>
@@ -989,19 +988,19 @@
       </div>
       <div class="vision-grid">
         <figure class="vision-card">
-          <video data-vision muted loop playsinline preload="metadata" src="vision/cam02-jet-eau-cnc.mp4"></video>
+          <video data-vision muted loop playsinline poster="vision/cam02-jet-eau-cnc.jpg" preload="metadata" src="vision/cam02-jet-eau-cnc.mp4"></video>
           <figcaption class="vision-cap"><span class="cam">CAM-02</span><h3>Jet d’eau CNC</h3><p>Personne détectée dans la zone de coupe pendant la coupe. Alerte envoyée dans Teams.</p></figcaption>
         </figure>
         <figure class="vision-card">
-          <video data-vision muted loop playsinline preload="metadata" src="vision/cam07-laminage.mp4"></video>
+          <video data-vision muted loop playsinline poster="vision/cam07-laminage.jpg" preload="metadata" src="vision/cam07-laminage.mp4"></video>
           <figcaption class="vision-cap"><span class="cam">CAM-07</span><h3>Laminage</h3><p>Main détectée en zone dangereuse pendant que les rouleaux tournent. Alerte envoyée dans Teams.</p></figcaption>
         </figure>
         <figure class="vision-card">
-          <video data-vision muted loop playsinline preload="metadata" src="vision/cam04-entrepot-v2.mp4"></video>
+          <video data-vision muted loop playsinline poster="vision/cam04-entrepot-v2.jpg" preload="metadata" src="vision/cam04-entrepot-v2.mp4"></video>
           <figcaption class="vision-cap"><span class="cam">CAM-04</span><h3>Entrepôt</h3><p>Préparateur sans équipement de protection, et emplacement vide détecté dans l’entrepôt. Alertes envoyées dans Teams.</p></figcaption>
         </figure>
         <figure class="vision-card">
-          <video data-vision muted loop playsinline preload="metadata" src="vision/cam09-allee-chariots.mp4"></video>
+          <video data-vision muted loop playsinline poster="vision/cam09-allee-chariots.jpg" preload="metadata" src="vision/cam09-allee-chariots.mp4"></video>
           <figcaption class="vision-cap"><span class="cam">CAM-09</span><h3>Allée des chariots</h3><p>Piéton hors de l’allée piétonne, avec un chariot élévateur à proximité. Alerte envoyée dans Teams.</p></figcaption>
         </figure>
       </div>
@@ -1012,7 +1011,7 @@
   <section class="contact" id="contact">
     <div class="wrap contact-grid">
       <div>
-        <p class="eyebrow">07 / CONTACT</p>
+        <p class="eyebrow">08 / CONTACT</p>
         <h2>Travaillons<br><span>ensemble.</span></h2>
         <p class="lede">Je cherche un nouveau contrat en ingénierie de données ou en IA à Montréal. Sur site, hybride ou à distance. Si vous avez un pipeline à réparer, un Lakehouse à organiser ou un agent à rendre fiable, écrivez-moi.</p>
         <div class="cv-buttons" id="cv">
@@ -1348,7 +1347,6 @@
   "08 · PROJET": "08 · PROJECT",
   "D’autres projets sont en cours sur mon": "More projects are in progress on my",
   "Assistant vocal": "Voice assistant",
-  "Copilote d’entretien avec l’IA. Il aide à préparer les entrevues et à préparer les réponses.": "AI interview copilot. It helps you prepare for interviews and get your answers ready.",
   "09 · PROJET": "09 · PROJECT",
   "Preuve de concept Power BI Embedded, en mode App owns data, pour un portail public. Frontend React et Vite, backend Flask qui génère le jeton d’intégration, image Docker unique. Les secrets restent dans les variables d’environnement, jamais dans l’image.": "Power BI Embedded proof of concept, in App owns data mode, for a public portal. React and Vite frontend, Flask backend that generates the embed token, single Docker image. Secrets stay in environment variables, never in the image.",
   "10 · PROJET": "10 · PROJECT",
@@ -1363,7 +1361,6 @@
   "Plateforme d’intelligence de marché pour suivre les prix, les concurrents et la couverture par région. Elle classe les produits avec la courbe ABC, signale les occasions et les risques, et répond aussi par la voix. L’application web et le backend tournent en continu, avec des collectes planifiées chaque nuit.": "Market intelligence platform to track prices, competitors and coverage by region. It ranks products with the ABC curve, flags opportunities and risks, and also answers by voice. The web app and backend run continuously, with scheduled nightly collections.",
   "13 · PROJET": "13 · PROJECT",
   "Portail de gestion des visites commerciales, avec une application Android pour le terrain. Portefeuille de clients avec un score de priorité calculé depuis les commandes, agenda et calendrier, briefing et présentation de visite, historique avec plans d’action, et arrivées enregistrées par GPS. Un assistant vocal aide à consulter les données et à préparer les visites.": "Commercial visit management portal, with an Android app for the field. Client portfolio with a priority score computed from orders, agenda and calendar, briefing and visit presentation, history with action plans, and GPS-recorded arrivals. A voice assistant helps query the data and prepare visits.",
-  "Portail d’opérations pour une usine, avec des données de démonstration : tableau de bord de direction, machines en direct avec capteurs simulés, vision par caméra, stock avec point de commande, et maintenance préventive. L’assistant vocal Benoît répond en français et en anglais, connaît la personne connectée, ouvre les écrans et prépare les présentations. Les prévisions tournent dans le navigateur avec des réseaux de neurones.": "Operations portal for a factory, with demo data: executive dashboard, live machines with simulated sensors, camera vision, stock with reorder point, and preventive maintenance. The voice assistant Benoît answers in French and English, knows the signed-in person, opens screens and prepares presentations. Forecasts run in the browser with neural networks.",
   "14 · PROJET": "14 · PROJECT",
   "Agent automatique qui réserve un court de tennis chaque matin à 8 h. Il se connecte au site, vérifie la météo et la pluie, essaie les heures libres sur les terrains, puis envoie la confirmation par WhatsApp avec la météo. Il tourne seul, avec une mémoire des réservations passées.": "Automatic agent that books a tennis court every morning at 8 a.m. It logs into the booking site, checks the weather and rain, tries free slots on the courts, then sends the confirmation by WhatsApp with the forecast. It runs on its own, with a memory of past bookings.",
   "15 · PROJET": "15 · PROJECT",
@@ -1374,7 +1371,6 @@
   "17 · PROJET": "17 · PROJECT",
   "OCR plaques": "Plate OCR",
   "Preuve de concept en Python pour reconnaître les plaques d’immatriculation des véhicules avec l’OCR. Projet public, avec un exemple en image.": "Python proof of concept to recognize vehicle license plates with OCR. Public project, with an image example.",
-  "18 · PROJET": "18 · PROJECT",
   "Power BI en réalité augmentée : un code QR active une vue web avec les indicateurs en temps réel, affichés en 3D dans l’espace. Prototype ancien avec Three.js et AR.js, webcam en direct.": "Power BI in augmented reality: a QR code activates a web view with real-time indicators, shown in 3D in space. Older prototype with Three.js and AR.js, live webcam.",
   "Réalité augmentée": "Augmented reality",
   "La vision par ordinateur, en vidéo": "Computer vision, on video",
@@ -1386,7 +1382,13 @@
   "Personne détectée dans la zone de coupe pendant la coupe. Alerte envoyée dans Teams.": "Person detected in the cutting zone while cutting is in progress. Alert sent to Teams.",
   "Main détectée en zone dangereuse pendant que les rouleaux tournent. Alerte envoyée dans Teams.": "Hand detected in the danger zone while the rollers are running. Alert sent to Teams.",
   "Préparateur sans équipement de protection, et emplacement vide détecté dans l’entrepôt. Alertes envoyées dans Teams.": "Picker without protective equipment, and an empty location detected in the warehouse. Alerts sent to Teams.",
-  "Piéton hors de l’allée piétonne, avec un chariot élévateur à proximité. Alerte envoyée dans Teams.": "Pedestrian outside the walkway, with a forklift nearby. Alert sent to Teams."
+  "Piéton hors de l’allée piétonne, avec un chariot élévateur à proximité. Alerte envoyée dans Teams.": "Pedestrian outside the walkway, with a forklift nearby. Alert sent to Teams.",
+  "07 / PROJETS": "07 / PROJECTS",
+  "08 / CONTACT": "08 / CONTACT",
+  "Ce que j’ai construit": "What I have built",
+  "Des projets publics et des projets internes, autour des données, de la BI et de l’IA. Les liens ouvrent le projet en ligne ou le code public.": "Public and internal projects around data, BI and AI. The links open the live project or the public code.",
+  "Vision par ordinateur": "Computer vision",
+  "Portail d’opérations pour une usine, avec des données de démonstration : tableau de bord, machines en direct, stock et maintenance préventive. La vision par ordinateur surveille quatre caméras de sécurité (équipement de protection, zone dangereuse, piéton et chariot élévateur, espace libre), avec alerte dans Teams. Benoît, l’assistant vocal, répond en français et en anglais et ouvre les écrans.": "Operations portal for a factory, with demo data: dashboard, live machines, stock and preventive maintenance. Computer vision monitors four safety cameras (protective equipment, dangerous zone, pedestrian and forklift, free space), with alerts in Teams. Benoît, the voice assistant, answers in French and English and opens the screens."
 };
     const ATTR = {
   "Informations rapides": "Quick facts",
