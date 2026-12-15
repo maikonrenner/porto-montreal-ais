@@ -16,7 +16,7 @@ export function countVisit() {
     if (!(navigator.sendBeacon && navigator.sendBeacon(API + '/api/hit', new Blob([body], { type: 'text/plain' }))))
       fetch(API + '/api/hit', { method: 'POST', body, keepalive: true, headers: { 'Content-Type': 'text/plain' } }).catch(() => {});
   };
-  send({ t: 'open', vid, me, src: q.get('src') || q.get('utm_source'), ref, lang: navigator.language, w: screen.width, h: screen.height });
+  send({ t: 'open', site: 'viau', vid, me, src: q.get('src') || q.get('utm_source'), ref, lang: navigator.language, w: screen.width, h: screen.height });
   // tempo na página: atualizado a cada saída da aba (o último valor vale)
   const end = () => send({ t: 'end', dur: (performance.now() - t0) / 1000 });
   addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') end(); });

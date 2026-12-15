@@ -11521,7 +11521,7 @@ connectLive();
     if (!(navigator.sendBeacon && navigator.sendBeacon(API + '/api/hit', new Blob([body], { type: 'text/plain' }))))
       fetch(API + '/api/hit', { method: 'POST', body, keepalive: true, headers: { 'Content-Type': 'text/plain' } }).catch(() => {});
   };
-  send({ t: 'open', vid, me, src: q.get('src') || q.get('utm_source') || 'diorama', ref, lang: navigator.language, w: screen.width, h: screen.height });
+  send({ t: 'open', site: 'diorama', vid, me, src: q.get('src') || q.get('utm_source') || 'diorama', ref, lang: navigator.language, w: screen.width, h: screen.height });
   const end = () => send({ t: 'end', dur: (performance.now() - t0) / 1000 });
   addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') end(); });
   setInterval(() => { if (document.visibilityState === 'visible') end(); }, 15000);   // o app do LinkedIn quase nunca avisa a saída

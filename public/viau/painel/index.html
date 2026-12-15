@@ -40,7 +40,7 @@
   .ghost { border: 1px solid var(--line); background: none; border-radius: 999px; padding: 6px 13px; cursor: pointer; color: var(--muted); font-size: 14px; }
   .ghost:hover { color: var(--ink); border-color: var(--faint); }
   .status { font-size: 13px; color: var(--faint); min-height: 20px; margin: -14px 0 18px; }
-  .figures { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; margin-bottom: 22px; }
+  .figures { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; margin-bottom: 22px; }
   .fig { background: var(--panel); padding: 18px 20px 16px; }
   .fig b { display: block; font: 600 34px/1.05 var(--mono); font-variant-numeric: tabular-nums; }
   .fig span { color: var(--muted); font-size: 14px; }
@@ -161,6 +161,10 @@
   .audit-a b { color: var(--accent); font-weight: 600; white-space: nowrap; }
   .audit-a span { white-space: pre-wrap; overflow-wrap: anywhere; }
   .audit .acts { display: flex; flex-wrap: wrap; gap: 14px; }
+  /* site: diorama × Terminal Viau, somados nas mesmas contagens */
+  .site-filter { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 0 0 18px; }
+  .site-label { font: 600 11px/1.2 var(--mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--faint); }
+  .site-hint { color: var(--faint); font-size: 12.5px; }
   @media (max-width: 900px) { section { padding: 14px 16px; } }
   @media (max-width: 520px) { .wrap { padding: 18px 12px 48px; } h1 { font-size: 30px; } .fig { padding: 12px 14px; } .fig b { font-size: 24px; } .voice-first { max-width: 170px; } .controls { width: 100%; } .seg { max-width: 100%; overflow-x: auto; } .modal-box { padding: 14px 16px; } header { gap: 10px; } .main-tabs { width: 100%; } .main-tabs button { flex: 1; } .audit-a { grid-template-columns: 1fr; gap: 2px; } }
 </style>
@@ -197,11 +201,21 @@
   </nav>
 
   <div class="view" id="viewAcessos">
+    <div class="site-filter">
+      <span class="site-label">Site</span>
+      <div class="seg" role="group" aria-label="Site" id="siteSeg">
+        <button type="button" data-s="todos" aria-pressed="true">Diorama + Viau</button>
+        <button type="button" data-s="diorama" aria-pressed="false">Diorama</button>
+        <button type="button" data-s="viau" aria-pressed="false">Terminal Viau</button>
+      </div>
+      <span class="site-hint">As contagens abaixo somam o diorama e a maquete do Terminal Viau (/viau/).</span>
+    </div>
     <section class="msgs" id="msgBox"><h2>Mensagens <small id="msgCount"></small></h2><div id="msgList"></div></section>
 
     <div class="figures">
       <div class="fig"><b id="fVisits">–</b><span>visitas</span></div>
       <div class="fig"><b id="fPeople">–</b><span>pessoas diferentes</span></div>
+      <div class="fig"><b id="fViau">–</b><span>abriram o Terminal Viau</span></div>
       <div class="fig"><b id="fTime">–</b><span>tempo médio na página</span></div>
       <div class="fig"><b id="fLinked">–</b><span>vindas do LinkedIn</span></div>
     </div>
@@ -285,6 +299,17 @@
     renderBenoitBody();
   }
   $('placeClear').onclick = () => { placeFilter = null; updatePlaceBar(); if (data) render(); renderBenoitBody(); };
+
+  // site: o diorama e a maquete do Terminal Viau contam juntos (o Worker grava o campo site em cada visita)
+  const siteOf = (r) => r.site === 'viau' ? 'viau' : r.site === 'diorama' ? 'diorama' : (r.src ? 'diorama' : 'viau');   // visitas antigas: o diorama sempre gravou src=diorama; sem src, veio da maquete do Viau
+  let siteFilter = ['todos', 'diorama', 'viau'].includes(ls.get('ml-panel-site')) ? ls.get('ml-panel-site') : 'todos';
+  function setSiteFilter(v, quiet) {
+    siteFilter = v; ls.set('ml-panel-site', v);
+    for (const b of $('siteSeg').querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.s === v));
+    if (!quiet && data) render();
+  }
+  for (const b of $('siteSeg').querySelectorAll('button')) b.onclick = () => setSiteFilter(b.dataset.s);
+  setSiteFilter(siteFilter, true);
 
   // duas seções do painel: acessos ao diorama × análise do Benoît (a escolha fica salva neste navegador)
   let mainView = ls.get('ml-panel-view') === 'benoit' ? 'benoit' : 'acessos';
@@ -528,7 +553,7 @@
 
   function render() {
     if (!data) return;
-    const inc = $('incMe').checked, baseRows = data.rows.filter((r) => inc || !mine(r)), rows = baseRows.filter(placeMatch);
+    const inc = $('incMe').checked, allRows = data.rows.filter((r) => inc || !mine(r)), baseRows = allRows.filter((r) => siteFilter === 'todos' || siteOf(r) === siteFilter), rows = baseRows.filter(placeMatch);
     updatePlaceBar();
     // quantas vezes cada pessoa (número do navegador) abriu no período: primeira visita ou retorno
     const seen = new Map(); for (const r of rows) if (r.vid) seen.set(r.vid, (seen.get(r.vid) || 0) + 1);
@@ -538,6 +563,7 @@
     const durs = rows.map((r) => r.dur).filter((d) => d > 0);
     $('fVisits').textContent = fmtN.format(rows.length);
     $('fPeople').textContent = fmtN.format(people);
+    $('fViau').textContent = fmtN.format(allRows.filter((r) => placeMatch(r) && siteOf(r) === 'viau').length);
     $('fTime').textContent = durs.length ? fmtDur(durs.reduce((a, b) => a + b, 0) / durs.length) : '–';
     $('fLinked').textContent = fmtN.format(rows.filter(isLinkedIn).length);
 
@@ -559,7 +585,7 @@
 
     const recent = rows.slice(0, 200);
     $('tRecent').innerHTML = recent.length
-      ? '<tr><th>Quando</th><th>Cidade</th><th>Origem</th><th>Rede</th><th>Aparelho</th><th>Visita</th><th class="n">Tempo</th></tr>' + recent.map((r) => `<tr><td>${fmtWhen(r.ts)}</td><td class="cell-place${placeSelCity(r) ? ' sel' : ''}" data-kind="city" data-city="${esc(r.city || '')}" data-region="${esc(r.region || '')}" data-country="${esc(r.country || '')}" title="Clique para filtrar por esta cidade">${esc(r.city || '?')}, ${esc(country(r.country))}${mine(r) ? '<span class="me-tag">você</span>' : ''}</td><td>${esc(origin(r))}</td><td>${esc(r.net || '–')}</td><td>${esc(r.kind || '?')} · ${esc(r.br || '?')}</td><td>${!r.vid ? '–' : nth.get(r) === 1 ? 'primeira' : `voltou (${nth.get(r)}ª)`}</td><td class="n">${fmtDur(r.dur)}</td></tr>`).join('')
+      ? '<tr><th>Quando</th><th>Site</th><th>Cidade</th><th>Origem</th><th>Rede</th><th>Aparelho</th><th>Visita</th><th class="n">Tempo</th></tr>' + recent.map((r) => `<tr><td>${fmtWhen(r.ts)}</td><td>${siteOf(r) === 'viau' ? 'Viau' : 'Diorama'}</td><td class="cell-place${placeSelCity(r) ? ' sel' : ''}" data-kind="city" data-city="${esc(r.city || '')}" data-region="${esc(r.region || '')}" data-country="${esc(r.country || '')}" title="Clique para filtrar por esta cidade">${esc(r.city || '?')}, ${esc(country(r.country))}${mine(r) ? '<span class="me-tag">você</span>' : ''}</td><td>${esc(origin(r))}</td><td>${esc(r.net || '–')}</td><td>${esc(r.kind || '?')} · ${esc(r.br || '?')}</td><td>${!r.vid ? '–' : nth.get(r) === 1 ? 'primeira' : `voltou (${nth.get(r)}ª)`}</td><td class="n">${fmtDur(r.dur)}</td></tr>`).join('')
       : '<tr><td class="empty">Nenhuma visita no período. Quando alguém abrir o link, aparece aqui.</td></tr>';
     $('tRecent').querySelectorAll('td.cell-place').forEach((td) => td.onclick = () => togglePlace({ kind: 'city', city: td.dataset.city || '', region: td.dataset.region || '', country: td.dataset.country || '' }));
 

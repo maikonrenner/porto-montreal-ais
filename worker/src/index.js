@@ -488,6 +488,12 @@ export default {
     }
     if (url.pathname === '/api/stats') {
       if (!env.ADMIN_KEY || req.headers.get('Authorization') !== 'Bearer ' + env.ADMIN_KEY) return json({ error: 'chave inválida' }, 401, cors);
+      if (req.method === 'DELETE') {   // limpar uma visita (testes): ?sid=...
+        const sid = new URL(req.url).searchParams.get('sid') || '';
+        if (!sid) return json({ error: 'sid faltando' }, 400, cors);
+        await env.STATS.get(env.STATS.idFromName('visitas')).fetch(new Request('https://stats/purge?sid=' + encodeURIComponent(sid)));
+        return new Response(null, { status: 204, headers: cors });
+      }
       const r = await env.STATS.get(env.STATS.idFromName('visitas')).fetch(new Request('https://stats/rows' + url.search));
       return new Response(r.body, { status: r.status, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...cors } });
     }
@@ -1163,6 +1169,7 @@ export class Stats extends DurableObject {
     this.sql.exec('CREATE INDEX IF NOT EXISTS hits_ts ON hits(ts)');
     this.sql.exec('CREATE INDEX IF NOT EXISTS hits_sid ON hits(sid)');
     try { this.sql.exec('ALTER TABLE hits ADD COLUMN net TEXT'); } catch (e) { /* coluna já existe */ }
+    try { this.sql.exec('ALTER TABLE hits ADD COLUMN site TEXT'); } catch (e) { /* coluna já existe: visitas antigas ficam sem o site */ }
     // mensagens deixadas no balão do app
     this.sql.exec(`CREATE TABLE IF NOT EXISTS msgs (id INTEGER PRIMARY KEY AUTOINCREMENT, ts INTEGER NOT NULL, name TEXT, contact TEXT, msg TEXT NOT NULL,
       lang TEXT, vid TEXT, country TEXT, region TEXT, city TEXT, net TEXT, read INTEGER DEFAULT 0)`);
@@ -1182,9 +1189,10 @@ export class Stats extends DurableObject {
         return new Response(null, { status: 204 });
       }
       const dv = device(geo.ua || '');
-      this.sql.exec(`INSERT INTO hits (ts, vid, sid, me, country, region, city, lat, lon, net, src, ref, kind, os, br, lang, w, h)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, Date.now(), clip(b.vid, 40), sid, b.me ? 1 : 0, geo.country, geo.region, geo.city, geo.lat, geo.lon, clip(geo.net, 80),
-        clip(b.src, 40), clip(b.ref, 80), dv.kind, dv.os, dv.br, clip(b.lang, 12), num(b.w) && Math.round(b.w), num(b.h) && Math.round(b.h));
+      this.sql.exec(`INSERT INTO hits (ts, vid, sid, me, country, region, city, lat, lon, net, src, ref, kind, os, br, lang, w, h, site)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, Date.now(), clip(b.vid, 40), sid, b.me ? 1 : 0, geo.country, geo.region, geo.city, geo.lat, geo.lon, clip(geo.net, 80),
+        clip(b.src, 40), clip(b.ref, 80), dv.kind, dv.os, dv.br, clip(b.lang, 12), num(b.w) && Math.round(b.w), num(b.h) && Math.round(b.h),
+        clip(b.site, 20) || (clip(b.src, 40) === 'diorama' ? 'diorama' : null));
       if (Math.random() < 0.02) this.sql.exec('DELETE FROM hits WHERE ts < ?', Date.now() - 400 * 864e5);
       return new Response(null, { status: 204 });
     }
@@ -1233,9 +1241,14 @@ export class Stats extends DurableObject {
     }
     if (url.pathname === '/rows') {
       const days = Math.max(1, Math.min(400, +url.searchParams.get('days') || 30));
-      const rows = this.sql.exec(`SELECT ts, vid, me, country, region, city, lat, lon, net, src, ref, kind, os, br, lang, w, h, dur FROM hits
+      const rows = this.sql.exec(`SELECT ts, vid, me, country, region, city, lat, lon, net, src, ref, kind, os, br, lang, w, h, dur, site FROM hits
         WHERE ts >= ? ORDER BY ts DESC LIMIT 20000`, Date.now() - days * 864e5).toArray();
       return json({ days, now: Date.now(), rows });
+    }
+    if (url.pathname === '/purge') {   // apaga as visitas de um navegador (sid), usado só para limpar testes
+      const sid = url.searchParams.get('sid') || '';
+      if (sid) this.sql.exec('DELETE FROM hits WHERE sid = ?', sid);
+      return new Response(null, { status: 204 });
     }
     return new Response(null, { status: 404 });
   }
