@@ -1043,7 +1043,8 @@
 
     const exStats = (list) => `<dl>${list.map(([k, v, big]) => `<div><dt>${k}</dt><dd${big ? ' class="big"' : ''}>${v}</dd></div>`).join('')}</dl>`;
     const exPath = (list, on) => `<div class="ex-path">${list.map((p, i) => `<span class="${p === on ? 'on' : ''}">${p}</span>${i < list.length - 1 ? '<i aria-hidden="true">→</i>' : ''}`).join('')}</div>`;
-    const srcHeader = (s) => `<div class="sd-head"><h4>${s.label}</h4><span class="sd-badge">${s.tag}</span><span class="sd-every">toutes les ${s.every}</span></div>`;
+    const cadence = (s) => s.every === '1×/jour' ? '1×/jour · fichier du jour' : `toutes les ${s.every}`;
+    const srcHeader = (s) => `<div class="sd-head"><h4>${s.label}</h4><span class="sd-badge">${s.tag}</span><span class="sd-every">${cadence(s)}</span></div>`;
 
     function renderFlow() {
       let html = '';
