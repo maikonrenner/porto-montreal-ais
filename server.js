@@ -644,7 +644,7 @@ const server = http.createServer((req, res) => {
     const ok = (upstreamState === 'connected' || upstreamState === 'disabled') && air.state !== 'error';
     return json(res, ok ? 200 : 503, { ...statusPayload(), clients: wss.clients.size, messagesTotal });
   }
-  if (url.pathname === '/' || url.pathname === '/index.html') return serveDiorama(res, 'diorama-v2.html');   // principal = V2 (motor novo, servida na raiz, sem /v2 no endereço)
+  if (url.pathname === '/' || url.pathname === '/index.html') return serveDiorama(res, 'diorama-v2.html', true);   // principal = V2 na raiz, igual ao publicado: mapa completo + transporte em movimento (/api/schedule)
   if (url.pathname === '/v2' || url.pathname === '/v2/') return serveDiorama(res, 'diorama-v2.html');   // diorama no motor novo (WebGPU) com o Terminal Viau real
   // maquete do cais Viau (public/viau), com clima, rio, navio e aviões ao vivo deste servidor
   if (url.pathname === '/viau') { res.writeHead(302, { Location: '/viau/' }); return res.end(); }
@@ -674,13 +674,13 @@ function serveViau(res) {
 
 // O diorama é um fragmento HTML (o mesmo publicado como artifact). Aqui ele ganha o
 // documento completo e a variável que liga o modo ao vivo.
-function serveDiorama(res, file = 'diorama-v2.html') {
+function serveDiorama(res, file = 'diorama-v2.html', mapa = false) {   // mapa: abre no mapa completo, como o site publicado (build-hosting.js)
   fs.readFile(path.join(CFG.publicDir, file), 'utf8', (err, frag) => {
     if (err) { res.writeHead(500, { 'Content-Type': 'text/plain; charset=utf-8' }); return res.end('public/' + file + ' não encontrado'); }
     const html = '<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">' +
       '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">' +
       '<style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);box-sizing:border-box;height:100%}body{margin:0}</style>' +
-      '<script>window.AIS_LIVE_URL=(location.protocol==="https:"?"wss://":"ws://")+location.host+"/live";</script>' +
+      '<script>window.AIS_LIVE_URL=(location.protocol==="https:"?"wss://":"ws://")+location.host+"/live";' + (mapa ? 'window.__MAPA_DEFAULT__=true;' : '') + '</script>' +
       '</head><body>' + frag + '</body></html>';
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' });
     res.end(html);

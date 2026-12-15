@@ -226,7 +226,7 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center}
 .sensorbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:0 2px}
 .sensor-seg{max-width:100%;overflow-x:auto}
 .slider.mini{grid-template-columns:auto 90px 38px;gap:6px}
-.hero{position:absolute;left:0;right:0;bottom:0;z-index:2;padding:90px clamp(16px,4vw,48px) 30px;display:grid;gap:14px;color:#f1f6f8;background:linear-gradient(to top,rgba(4,9,13,.86),rgba(4,9,13,.55) 55%,rgba(4,9,13,0));pointer-events:none}
+.hero{position:absolute;left:0;right:0;bottom:0;z-index:2;padding:90px clamp(16px,4vw,48px) 30px;display:grid;grid-template-columns:minmax(0,1fr);gap:14px;color:#f1f6f8;background:linear-gradient(to top,rgba(4,9,13,.86),rgba(4,9,13,.55) 55%,rgba(4,9,13,0));pointer-events:none}
 .hero[hidden]{display:none}
 .hero p{margin:0;text-shadow:0 1px 3px rgba(0,0,0,.6)}
 .hero-date{font:500 12px/1.2 var(--f-data);letter-spacing:.1em;text-transform:uppercase;color:#b9cad3}
@@ -234,9 +234,30 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center}
 .hero-num{font:700 clamp(17px,2.2vw,24px)/1.2 var(--f-display)}
 .hero-num b{font-size:1.5em;font-variant-numeric:tabular-nums;color:#7fe0c4}
 .hero-sub{font:500 12.5px/1.4 var(--f-data);color:#b9cad3;max-width:70ch}
-.hero-bar{display:flex;flex-wrap:wrap;align-items:center;gap:12px 16px;pointer-events:auto}
+.hero-bar{display:flex;flex-wrap:wrap;align-items:center;gap:12px 16px;pointer-events:auto;min-width:0}
 .hero-bar input{flex:1 1 260px;accent-color:#7fe0c4;height:22px}
 .hero-btns{display:flex;flex-wrap:wrap;gap:8px}
+/* linha do tempo da apresentação: histograma do dia (veículos em serviço a cada 10 min) que se acende até a hora atual */
+.hero-tl{flex:1 1 520px;min-width:0;max-width:100%;box-sizing:border-box;display:flex;align-items:center;gap:14px;padding:10px 14px 8px;border-radius:14px;background:rgba(10,17,24,.72);border:1px solid rgba(255,255,255,.14);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.hero-tl-play{flex:none;width:38px;height:38px;border-radius:50%;border:1.5px solid rgba(127,224,196,.7);background:transparent;color:#7fe0c4;display:grid;place-items:center;cursor:pointer;padding:0}
+.hero-tl-play svg{width:16px;height:16px;fill:currentColor}
+.hero-tl-play .i-pause{display:none}
+.hero-tl-play.playing .i-play{display:none}
+.hero-tl-play.playing .i-pause{display:inline}
+.hero-tl-play:hover{background:rgba(127,224,196,.14)}
+.hero-tl-play:focus-visible{outline:2px solid #7fe0c4;outline-offset:2px}
+.hero-tl-track{position:relative;flex:1;min-width:0}
+.hero-tl-bars{height:30px;display:flex;align-items:flex-end;gap:1px}
+.hero-tl-bars i{flex:1;min-width:0;height:var(--h,8%);min-height:2px;border-radius:1px 1px 0 0;background:rgba(185,202,211,.28);transition:background-color .25s ease}
+.hero-tl-bars i.on{background:#7fe0c4}
+.hero-tl-head{position:absolute;top:30px;left:0;width:9px;height:9px;margin:-4.5px 0 0 -4.5px;border-radius:50%;background:#7fe0c4;box-shadow:0 0 0 3px rgba(127,224,196,.25);pointer-events:none}
+.hero-tl-track .hero-tl-ticks{display:flex;justify-content:space-between;margin-top:7px;font:500 10px/1 var(--f-data);color:#8fa6b3;font-variant-numeric:tabular-nums}
+.hero-bar .hero-tl-track input{position:absolute;left:0;right:0;top:0;width:100%;height:38px;margin:0;opacity:0;cursor:pointer;flex:none}
+.hero-tl-track:has(input:focus-visible){outline:2px solid #7fe0c4;outline-offset:3px;border-radius:4px}
+.hero-tl-speed{flex:none;background:rgba(255,255,255,.06);color:#f1f6f8;border:1px solid rgba(255,255,255,.22);border-radius:8px;padding:7px 8px;font:500 12px var(--f-data);cursor:pointer}
+.hero-tl-speed option{background:#0a1118}
+@media (prefers-reduced-motion:reduce){.hero-tl-bars i{transition:none}}
+@media (max-width:720px){.hero-tl{flex-basis:100%;gap:10px;padding:8px 10px 6px}.hero-tl-speed{padding:6px 4px;font-size:11px}.hero-tl-track .hero-tl-ticks span:nth-child(even){visibility:hidden}}
 .hero .btn{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.25);color:#f1f6f8;padding:10px 14px;font-size:13.5px;text-decoration:none;display:inline-flex;align-items:center;gap:6px}
 .hero .btn.primary{background:#7fe0c4;color:#04241b;border-color:transparent}
 .hero-legend{position:fixed;top:16px;left:max(16px,env(safe-area-inset-left,0px));z-index:6;width:min(328px,calc(100vw - 32px));max-height:calc(100vh - 32px);overflow:auto;pointer-events:auto;background:rgba(10,17,24,.78);border:1px solid rgba(255,255,255,.18);border-radius:16px;box-shadow:0 14px 34px -14px rgba(0,0,0,.6);backdrop-filter:blur(14px);padding:12px 14px;color:#f1f6f8}
@@ -562,8 +583,17 @@ input[type=range]{accent-color:var(--accent)}
       <p class="hero-legend-hint" id="heroLegendHint">Toque numa rede para filtrar; “Todos” volta ao completo</p>
     </div>
     <div class="hero-bar">
-      <input id="heroHour" type="range" min="0" max="24" step="0.01" aria-label="Hora do dia">
-      <div class="hero-btns"><button class="btn" type="button" id="heroDioBtn" aria-pressed="true">Ocultar o diorama</button><button class="btn" type="button" id="heroPlay">Tocar o dia</button><button class="btn primary" type="button" id="heroExplore">Explorar o mapa</button><a class="btn" id="heroAbout" href="about/" title="Profil, CV (FR/EN) et schéma de l’application">Profil &amp; CV ↗</a></div>
+      <div class="hero-tl" id="heroTl">
+        <button class="hero-tl-play" type="button" id="heroPlay" aria-label="Tocar o dia"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="i-play" d="M8 5.5v13l10.5-6.5z"/><path class="i-pause" d="M7 5h3.6v14H7zM13.4 5H17v14h-3.6z"/></svg></button>
+        <div class="hero-tl-track">
+          <div class="hero-tl-bars" id="heroTlBars" aria-hidden="true"></div>
+          <span class="hero-tl-head" id="heroTlHead" aria-hidden="true"></span>
+          <input id="heroHour" type="range" min="0" max="24" step="0.01" aria-label="Hora do dia">
+          <div class="hero-tl-ticks" aria-hidden="true"><span>00:00</span><span>04:00</span><span>08:00</span><span>12:00</span><span>16:00</span><span>20:00</span><span>24:00</span></div>
+        </div>
+        <select class="hero-tl-speed" id="heroSpeed" aria-label="Velocidade do dia"><option value="120">2 min / dia</option><option value="60">1 min / dia</option><option value="30">30 s / dia</option></select>
+      </div>
+      <div class="hero-btns"><button class="btn" type="button" id="heroDioBtn" aria-pressed="true">Ocultar o diorama</button><button class="btn primary" type="button" id="heroExplore">Explorar o mapa</button><a class="btn" id="heroAbout" href="about/" title="Profil, CV (FR/EN) et schéma de l’application">Profil &amp; CV ↗</a></div>
     </div>
   </section>
   <div class="welcome" id="welcome" aria-hidden="true" hidden><p id="welcomeText">Eis Montréal.</p></div>
@@ -9463,6 +9493,10 @@ const SCH_CLASS = {
 };
 const schClass = (c) => SCH_CLASS[c] || ['#e3edf2', c, c, c];
 const schName = (c) => { const k = schClass(c); return tr3(k[1], k[2], k[3]); };
+const schSwatch = (c) => {   // bolinha da legenda: o metrô mostra as cores das linhas (GTFS da STM); as outras redes, a cor única
+  const mc = c === 'metro' && SCH.metroHex && SCH.metroHex.length ? SCH.metroHex : null;
+  return mc ? 'conic-gradient(' + mc.map((x, i) => x + ' ' + (100 * i / mc.length) + '% ' + (100 * (i + 1) / mc.length) + '%').join(',') + ')' : schClass(c)[0];
+};
 const schAllCls = () => [...Object.keys(SCH_CLASS), ...((SCH.classes || []).filter((c) => !SCH_CLASS[c]))];
 function schToggle(cls) {   // legenda clicável: filtrar = mostrar só esta rede (km em evidência); clicar de novo, ou “Todos”, volta ao completo
   if (!SCH.off) SCH.off = new Set();
@@ -9490,7 +9524,7 @@ function renderHeroLegend() {   // legenda da apresentação: cada cor = uma red
     list.forEach((c) => {
       const b = document.createElement('button'); b.type = 'button'; b.className = 'hero-chip'; b.dataset.cls = c;
       const i = document.createElement('i'), nm = document.createElement('b'), em = document.createElement('em'), kmEl = document.createElement('strong');
-      i.style.background = schClass(c)[0]; kmEl.className = 'hero-chip-km'; b.append(i, nm, em, kmEl);
+      i.style.background = schSwatch(c); kmEl.className = 'hero-chip-km'; b.append(i, nm, em, kmEl);
       b.addEventListener('click', () => schToggle(c));
       box.appendChild(b);
     });
@@ -9498,6 +9532,7 @@ function renderHeroLegend() {   // legenda da apresentação: cada cor = uma red
   list.forEach((c, i) => {
     const b = box.children[i]; if (!b) return;
     const di = ok ? SCH.classes.indexOf(c) : -1;   // índice nos dados (rede fora do dado = 0, mas a linha continua no card)
+    const sw = schSwatch(c), dot = b.children[0]; if (dot.dataset.sw !== sw) { dot.dataset.sw = sw; dot.style.background = sw; }   // metrô ganha as cores das linhas quando o horário chega
     const nm = schName(c); if (b.children[1].textContent !== nm) b.children[1].textContent = nm;
     const v = String(di >= 0 ? SCH.counts[di] || 0 : 0); if (b.children[2].textContent !== v) b.children[2].textContent = v;
     const kv = nf(di >= 0 && SCH.kmByClass ? SCH.kmByClass[di] : 0) + ' km'; if (b.children[3] && b.children[3].textContent !== kv) b.children[3].textContent = kv;
@@ -9520,7 +9555,7 @@ function renderHeroLegend() {   // legenda da apresentação: cada cor = uma red
       const di = ok ? SCH.classes.indexOf(SCH.selCls) : -1;   // sem dado ainda/fora do dado: tudo 0, e conta assim que circular
       det.hidden = false;
       const dot = $('#heroDetailDot'), nmEl = $('#heroDetailName'), kmEl = $('#heroDetailKm'), lbEl = $('#heroDetailKmLabel'), mtEl = $('#heroDetailMeta');
-      if (dot) dot.style.background = schClass(SCH.selCls)[0];
+      if (dot) dot.style.background = schSwatch(SCH.selCls);
       if (nmEl) nmEl.textContent = schName(SCH.selCls);
       if (kmEl) kmEl.textContent = nf(di >= 0 && SCH.kmByClass ? SCH.kmByClass[di] : 0) + ' km';
       if (lbEl) lbEl.textContent = tr3('percorridos desde a meia-noite', 'parcourus depuis minuit', 'travelled since midnight');
@@ -9549,9 +9584,29 @@ function schBuild(d) {
   SCH.pats = d.patterns.map((p) => ({ sh: p[0], fr: p[1], t: p[2], dur: p[2][p[2].length - 1], km: (d.shapeLen[p[0]] / 1000) * (p[1][p[1].length - 1] - p[1][0]) / 1000 }));
   SCH.trips = d.trips; SCH.classes = d.classes; SCH.maxDur = SCH.pats.reduce((m, p) => Math.max(m, p.dur), 0);
   SCH.cols = d.classes.map((c) => new THREE.Color(schClass(c)[0]));
-  SCH.dayKm = SCH.trips.reduce((s, tr) => s + (SCH.pats[tr[0]] ? SCH.pats[tr[0]].km : 0), 0);   // quilometragem prevista do dia inteiro, todas as redes
+  // metrô na cor de cada linha, como em Montréal (route_color do GTFS da STM: verde, laranja, amarela, azul); as outras redes ficam na cor da rede
+  const metroR = (d.routes || []).map((r) => (r && r[1] === 'metro' && /^[0-9a-f]{6}$/i.test(r[2] || '') ? r : null));
+  SCH.patCols = d.patterns.map((p) => { const r = p[3] >= 0 ? metroR[p[3]] : null; return r ? new THREE.Color('#' + r[2]) : null; });
+  SCH.metroHex = metroR.filter(Boolean).sort((a, b) => String(a[0]).localeCompare(String(b[0]), undefined, { numeric: true })).map((r) => '#' + r[2]);
+  SCH.prevDay = !!d.prevDay;
+  // histograma do dia para a linha do tempo: veículos em serviço no começo de cada fatia de 10 min, no total e por rede
+  SCH.hist = new Float32Array(144); SCH.histByClass = SCH.classes.map(() => new Float32Array(144));
+  SCH.trips.forEach((tr) => {
+    const p = SCH.pats[tr[0]]; if (!p) return;
+    const a = tr[1], b = tr[1] + p.dur, hc = SCH.histByClass[tr[2]];
+    for (let i = Math.max(0, Math.ceil(a / 600)), e = Math.min(143, Math.floor(b / 600)); i <= e; i++) { const s = i * 600; if (s >= a && s < b) { SCH.hist[i]++; if (hc) hc[i]++; } }
+  });
+  SCH.histKey = '';   // o servidor já manda as viagens de ontem que passam da meia-noite (partida negativa)
+  // previsto do dia = o que roda entre 00:00 e 24:00: viagens de ontem só pela parte depois da meia-noite; as de hoje que partem 24:00+ são da noite seguinte
+  SCH.dayKm = 0; SCH.tripsToday = 0;
   SCH.dayKmByClass = SCH.classes.map(() => 0); SCH.tripsByClass = SCH.classes.map(() => 0); SCH.kmByClass = SCH.classes.map(() => 0);
-  SCH.trips.forEach((tr) => { const p = SCH.pats[tr[0]]; if (p && SCH.dayKmByClass[tr[2]] != null) SCH.dayKmByClass[tr[2]] += p.km; if (SCH.tripsByClass[tr[2]] != null) SCH.tripsByClass[tr[2]]++; });
+  SCH.trips.forEach((tr) => {
+    const p = SCH.pats[tr[0]]; if (!p || tr[1] >= 86400 || tr[1] + p.dur <= 0) return;
+    const km = schKmAt(p, 86400 - tr[1]) - (tr[1] < 0 ? schKmAt(p, -tr[1]) : 0);
+    SCH.dayKm += km; SCH.tripsToday++;
+    if (SCH.dayKmByClass[tr[2]] != null) SCH.dayKmByClass[tr[2]] += km;
+    if (SCH.tripsByClass[tr[2]] != null) SCH.tripsByClass[tr[2]]++;
+  });
   if (!SCH.group) {
     const g = SCH.group = new THREE.Group(); g.name = 'horario'; scene.add(g);
     const cv = document.createElement('canvas'); cv.width = cv.height = 32; const c2 = cv.getContext('2d'), gr = c2.createRadialGradient(16, 16, 0, 16, 16, 16);
@@ -9598,13 +9653,13 @@ function updateSchedule(dt) {
   const counts = SCH.counts; counts.length = SCH.classes.length; counts.fill(0);
   let n = 0, tv = 0, serv = 0;
   for (let pass = 0; pass < 2; pass++) {   // viagens que passam da meia-noite: 24:00 em diante
-    const now = S.hour * 3600 + pass * 86400; if (pass && (!T.length || T[T.length - 1][1] + SCH.maxDur < now)) break;
+    const now = S.hour * 3600 + pass * 86400; if (pass && (SCH.prevDay || !T.length || T[T.length - 1][1] + SCH.maxDur < now)) break;
     for (let k = schLower(now - SCH.maxDur); k < T.length && T[k][1] <= now; k++) {
       const tr = T[k], pat = P[tr[0]], rel = now - tr[1]; if (rel > pat.dur) continue;
       serv++; counts[tr[2]]++;
       if (SCH.off && SCH.off.has(SCH.classes[tr[2]])) continue;   // filtro da legenda: conta no total, mas não desenha ponto nem rastro
       if (n >= SCH.MAX || !SCH.shapes[pat.sh].any || !schPos(pat, rel)) continue;
-      const c = SCH.cols[tr[2]], o = n * 3; pos[o] = _sp.x; pos[o + 1] = _sp.y; pos[o + 2] = _sp.z; col[o] = c.r; col[o + 1] = c.g; col[o + 2] = c.b; n++;
+      const c = SCH.patCols[tr[0]] || SCH.cols[tr[2]], o = n * 3; pos[o] = _sp.x; pos[o + 1] = _sp.y; pos[o + 2] = _sp.z; col[o] = c.r; col[o + 1] = c.g; col[o + 2] = c.b; n++;
       { // rastro seguindo o traçado de verdade, vértice a vértice para trás (sem cordas cortando quadras)
         const s = SCH.shapes[pat.sh], f = s.f, frNow = schFrac(pat, rel), frThen = schFrac(pat, Math.max(0, rel - span));
         let i = 0, j = s.n - 1; while (j - i > 1) { const m = (i + j) >> 1; if (f[m] <= frNow) i = m; else j = m; }
@@ -9633,16 +9688,21 @@ function updateSchedule(dt) {
   SCH.inService = serv; SCH.shown = n;
   const nowMs = performance.now(); if (nowMs - SCH.statT > 300) { SCH.statT = nowMs; schStats(); }   // pelo relógio, não pelos quadros
 }
+function schKmAt(pat, rel) {   // km percorridos pela viagem rel segundos depois da partida (pelas paradas no traçado)
+  if (rel <= 0) return 0;
+  if (rel >= pat.dur) return pat.km;
+  const t = pat.t; let a = 0, b = t.length - 1; while (b - a > 1) { const m = (a + b) >> 1; if (t[m] <= rel) a = m; else b = m; }
+  const u = t[b] > t[a] ? (rel - t[a]) / (t[b] - t[a]) : 0, span = pat.fr[pat.fr.length - 1] - pat.fr[0];
+  return span > 0 ? pat.km * (pat.fr[a] + (pat.fr[b] - pat.fr[a]) * u - pat.fr[0]) / span : 0;
+}
 function schStats() {
   // distância prevista desde a meia-noite: viagens terminadas inteiras, as em curso pela fração
   const now = S.hour * 3600, T = SCH.trips, P = SCH.pats; let km = 0;
   const byCls = SCH.kmByClass = (SCH.classes || []).map(() => 0);   // km percorridos por rede (legenda)
   for (let k = 0; k < T.length && T[k][1] <= now; k++) {
-    const pat = P[T[k][0]], rel = now - T[k][1];
-    if (rel >= pat.dur) { km += pat.km; if (byCls[T[k][2]] != null) byCls[T[k][2]] += pat.km; continue; }
-    const t = pat.t; let a = 0, b = t.length - 1; while (b - a > 1) { const m = (a + b) >> 1; if (t[m] <= rel) a = m; else b = m; }
-    const u = t[b] > t[a] ? (rel - t[a]) / (t[b] - t[a]) : 0, span = pat.fr[pat.fr.length - 1] - pat.fr[0];
-    const add = span > 0 ? pat.km * (pat.fr[a] + (pat.fr[b] - pat.fr[a]) * u - pat.fr[0]) / span : 0;
+    const pat = P[T[k][0]], t0 = T[k][1];
+    if (t0 + pat.dur <= 0) continue;   // viagem de ontem que acabou antes da meia-noite
+    const add = schKmAt(pat, now - t0) - (t0 < 0 ? schKmAt(pat, -t0) : 0);   // de ontem: só o trecho depois de 00:00
     km += add; if (byCls[T[k][2]] != null) byCls[T[k][2]] += add;
   }
   SCH.km = km; schRender();
@@ -9657,10 +9717,10 @@ function schRender() {
     $('#schBody').hidden = true; return;
   }
   $('#schBody').hidden = false;
-  $('#schHead').textContent = nf(SCH.trips.length) + tr3(' viagens previstas · ', ' voyages prévus · ', ' scheduled trips · ') + nf(SCH.inService) + tr3(' em serviço', ' en service', ' in service');
+  $('#schHead').textContent = nf(SCH.tripsToday || 0) + tr3(' viagens previstas · ', ' voyages prévus · ', ' scheduled trips · ') + nf(SCH.inService) + tr3(' em serviço', ' en service', ' in service');
   const box = $('#schClasses');
   if (box.children.length !== SCH.classes.length) { box.textContent = ''; SCH.classes.forEach((c) => { const s = document.createElement('button'); s.type = 'button'; s.className = 'sch-c'; s.dataset.cls = c; s.append(document.createElement('i'), document.createElement('b'), document.createElement('em'), document.createElement('strong')); s.addEventListener('click', () => schToggle(c)); box.appendChild(s); }); }
-  SCH.classes.forEach((c, i) => { const s = box.children[i]; s.children[0].style.background = schClass(c)[0]; const nm = schName(c); if (s.children[1].textContent !== nm) s.children[1].textContent = nm; const v = String(SCH.counts[i] || 0); if (s.children[2].textContent !== v) s.children[2].textContent = v; const kv = nf(SCH.kmByClass && SCH.kmByClass[i]) + ' km'; if (s.children[3] && s.children[3].textContent !== kv) s.children[3].textContent = kv; const off = !!SCH.off && SCH.off.has(c); s.classList.toggle('off', off); s.classList.toggle('sel', SCH.selCls === c); s.setAttribute('aria-pressed', String(!off)); });
+  SCH.classes.forEach((c, i) => { const s = box.children[i]; s.children[0].style.background = schSwatch(c); const nm = schName(c); if (s.children[1].textContent !== nm) s.children[1].textContent = nm; const v = String(SCH.counts[i] || 0); if (s.children[2].textContent !== v) s.children[2].textContent = v; const kv = nf(SCH.kmByClass && SCH.kmByClass[i]) + ' km'; if (s.children[3] && s.children[3].textContent !== kv) s.children[3].textContent = kv; const off = !!SCH.off && SCH.off.has(c); s.classList.toggle('off', off); s.classList.toggle('sel', SCH.selCls === c); s.setAttribute('aria-pressed', String(!off)); });
   renderHeroLegend();
   $('#schHour').value = String(S.hour); $('#schClock').textContent = fmtHour(S.hour);
   $('#schKm').textContent = nf(SCH.km) + ' km';
@@ -9674,7 +9734,15 @@ function schRender() {
   $('#schCred').textContent = tr3('Dados abertos (GTFS): STM · exo · STL · RTL', 'Données ouvertes (GTFS) : STM · exo · STL · RTL', 'Open data (GTFS): STM · exo · STL · RTL') + (fd.length ? tr3(' · sem resposta: ', ' · sans réponse : ', ' · no response: ') + fd.join(', ') : '');
 }
 // de onde vem o horário: do servidor, ou de um arquivo ao lado da página (site exportado, sem servidor)
-function schSource() { return window.SCHEDULE_URL || (LOCAL_SERVER ? CAMS.base + '/api/schedule' : null); }
+function schToday() { return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()).replace(/-/g, ''); }   // data de hoje em Montréal (AAAAMMDD)
+function schSource() {
+  const days = window.SCHEDULE_DAYS;   // site publicado: um arquivo por dia (horario-AAAAMMDD.json.gz); usa o de hoje, ou o mais recente que houver
+  if (Array.isArray(days) && days.length) { const t = schToday(), d = days.filter((x) => x <= t).pop() || days[0]; return 'horario-' + d + '.json.gz'; }
+  return window.SCHEDULE_URL || (LOCAL_SERVER ? CAMS.base + '/api/schedule' : null);
+}
+setInterval(() => {   // virou o dia em Montréal com a página aberta: carrega o horário do dia novo (o km volta a contar da meia-noite)
+  if (SCH.state === 'ok' && SCH.data && SCH.data.date && SCH.data.date < schToday() && schSource()) schLoad();
+}, 60000);
 async function schLoad() {
   const src = schSource();
   if (!src) { SCH.state = 'noserver'; schRender(); return; }
@@ -9710,7 +9778,7 @@ document.querySelectorAll('#schSpeed button').forEach((b) => b.addEventListener(
    ou por texto; resposta falada (síntese do navegador) + texto. Cada pergunta entra no monitoramento
    (horário, canal voz/texto, assunto, recusada ou não), guardado neste navegador.
    ============================================================ */
-const BEN = { log: [], listening: false, rec: null, dg: null, dgMuted: false, dgStatus: '', pendingQ: null, pendingRep: '', lastBot: '' };
+const BEN = { log: [], dg: null, dgMuted: false, dgStatus: '', pendingQ: null, pendingRep: '', lastBot: '' };
 try { const l = JSON.parse(localStorage.getItem('mtl-benoit-log-v1') || '[]'); if (Array.isArray(l)) BEN.log = l.slice(-120); } catch (e) {}
 function benoitSave() { try { localStorage.setItem('mtl-benoit-log-v1', JSON.stringify(BEN.log.slice(-120))); } catch (e) {} }
 function benoitReport(entry) {   // monitoramento no Painel (/painel/): cada pergunta vai ao Worker (lugar das visitas)
@@ -9804,7 +9872,7 @@ function benoitAnswer(q) {
   if (has('quantos', 'quantas', 'em servico', 'en service', 'in service', 'veiculos', 'vehicules', 'vehicles', 'onibus', 'autobus', 'buses', 'trem', 'trains', 'viagens', 'voyages', 'trips', 'horario', 'horaire', 'hoje', 'aujourdhui')) {
     const liveBus = (typeof BUSES !== 'undefined' && BUSES.list) ? BUSES.list.filter((b) => !b.gone).length : 0;
     const liveRtv = (typeof RTV !== 'undefined' && RTV.list) ? RTV.list.length : 0;
-    return ok(tr3('Serviço de hoje', 'Service du jour', 'Today’s service'), schOk ? tr3('Pelo horário de hoje: ' + nf(SCH.inService) + ' veículos em serviço agora e ' + nf(SCH.trips.length) + ' viagens previstas no dia. No mapa ao vivo: ' + nf(liveBus) + ' ônibus STM e ' + nf(liveRtv) + ' veículos exo/RTL (Chrono).', 'Selon l’horaire du jour : ' + nf(SCH.inService) + ' véhicules en service maintenant et ' + nf(SCH.trips.length) + ' voyages prévus aujourd’hui. En direct sur la carte : ' + nf(liveBus) + ' autobus STM et ' + nf(liveRtv) + ' véhicules exo/RTL (Chrono).', 'From today’s schedule: ' + nf(SCH.inService) + ' vehicles in service now and ' + nf(SCH.trips.length) + ' trips scheduled today. Live on the map: ' + nf(liveBus) + ' STM buses and ' + nf(liveRtv) + ' exo/RTL vehicles (Chrono).') : tr3('Ainda não sei: ' + noSch() + '. Ao vivo no mapa: ' + nf(liveBus) + ' ônibus STM e ' + nf(liveRtv) + ' veículos exo/RTL (Chrono).', 'Pas encore : ' + noSch() + '. En direct sur la carte : ' + nf(liveBus) + ' autobus STM et ' + nf(liveRtv) + ' véhicules exo/RTL (Chrono).', 'Not yet: ' + noSch() + '. Live on the map: ' + nf(liveBus) + ' STM buses and ' + nf(liveRtv) + ' exo/RTL vehicles (Chrono).'));
+    return ok(tr3('Serviço de hoje', 'Service du jour', 'Today’s service'), schOk ? tr3('Pelo horário de hoje: ' + nf(SCH.inService) + ' veículos em serviço agora e ' + nf(SCH.tripsToday || 0) + ' viagens previstas no dia. No mapa ao vivo: ' + nf(liveBus) + ' ônibus STM e ' + nf(liveRtv) + ' veículos exo/RTL (Chrono).', 'Selon l’horaire du jour : ' + nf(SCH.inService) + ' véhicules en service maintenant et ' + nf(SCH.tripsToday || 0) + ' voyages prévus aujourd’hui. En direct sur la carte : ' + nf(liveBus) + ' autobus STM et ' + nf(liveRtv) + ' véhicules exo/RTL (Chrono).', 'From today’s schedule: ' + nf(SCH.inService) + ' vehicles in service now and ' + nf(SCH.tripsToday || 0) + ' trips scheduled today. Live on the map: ' + nf(liveBus) + ' STM buses and ' + nf(liveRtv) + ' exo/RTL vehicles (Chrono).') : tr3('Ainda não sei: ' + noSch() + '. Ao vivo no mapa: ' + nf(liveBus) + ' ônibus STM e ' + nf(liveRtv) + ' veículos exo/RTL (Chrono).', 'Pas encore : ' + noSch() + '. En direct sur la carte : ' + nf(liveBus) + ' autobus STM et ' + nf(liveRtv) + ' véhicules exo/RTL (Chrono).', 'Not yet: ' + noSch() + '. Live on the map: ' + nf(liveBus) + ' STM buses and ' + nf(liveRtv) + ' exo/RTL vehicles (Chrono).'));
   }
   if (has('que horas', 'quelle heure', 'what time', 'data de hoje', 'quelle date')) {
     let hh = ''; try { hh = fmtHour(S.hour); } catch (e) { hh = String(S.hour); }
@@ -9813,20 +9881,6 @@ function benoitAnswer(q) {
   return refuse();
 }
 function benoitOrbSet(mode) { const o = $('#benoitOrb'); if (o) { o.classList.toggle('listening', mode === 'listening'); o.classList.toggle('speaking', mode === 'speaking'); } }
-function speakBenoit(txt) {   // só voz: a resposta é sempre falada (o texto dela fica no card e no monitoramento)
-  try {
-    const ss = window.speechSynthesis; if (!ss) return;
-    ss.cancel();
-    const u = new SpeechSynthesisUtterance(txt), lang = I18N_LANG === 'en' ? 'en-CA' : I18N_LANG === 'pt' ? 'pt-BR' : 'fr-CA';
-    u.lang = lang;
-    const v = ss.getVoices().find((x) => x.lang && x.lang.toLowerCase().replace('_', '-').startsWith(lang.slice(0, 2)));
-    if (v) u.voice = v;
-    u.rate = 1.0;
-    u.onstart = () => benoitOrbSet('speaking');
-    u.onend = u.onerror = () => benoitOrbSet(BEN.listening ? 'listening' : 'idle');
-    ss.speak(u);
-  } catch (e) {}
-}
 function benoitStatus(txt) { const el = $('#benoitStatus'); if (el) el.textContent = txt || ''; }
 function benoitRender() {   // card limpo (como no ElastoPlan): só a última troca. O histórico/monitoramento fica no Painel.
   const log = BEN.log;
@@ -9843,22 +9897,6 @@ function benoitRender() {   // card limpo (como no ElastoPlan): só a última tr
     if (!userTxt && !botTxt) { const m = document.createElement('div'); m.className = 'msg benoit'; m.textContent = tr3('Olá! Sou o Benoît. Toque no microfone e pergunte-me sobre km, veículos em serviço, metrô, trens, navios, aviões, tráfego, clima e obras — só por voz.', 'Bonjour ! Je suis Benoît. Touchez le micro et posez-moi vos questions sur les km, les véhicules en service, le métro, les trains, les navires, les avions, le trafic, la météo et les travaux — uniquement par voix.', 'Hello! I’m Benoît. Tap the microphone and ask me about km, vehicles in service, metro, trains, ships, planes, traffic, weather and roadworks — by voice only.'); chat.appendChild(m); }
     chat.scrollTop = chat.scrollHeight;
   }
-}
-function askBenoit(qRaw, canal) {
-  const q = String(qRaw || '').trim(); if (!q) return;
-  const r = benoitAnswer(q);
-  const entry = { at: Date.now(), canal: canal === 'voix' ? 'voix' : 'texte', q, sujet: r.sujet, refuse: !!r.refuse, rep: r.txt };
-  BEN.log.push(entry); benoitReport(entry);
-  if (BEN.log.length > 120) BEN.log = BEN.log.slice(-120);
-  benoitSave(); benoitRender();
-  benoitStatus(tr3('Respondido.', 'Répondu.', 'Answered.'));
-  speakBenoit(r.txt);
-}
-function benoitMicUi(on) {
-  const btn = $('#benoitMic');
-  if (btn) { btn.setAttribute('aria-pressed', String(on)); btn.classList.toggle('live', on); btn.title = on ? tr3('Parar de ouvir', 'Arrêter d’écouter', 'Stop listening') : tr3('Falar com o Benoît', 'Parler à Benoît', 'Talk to Benoît'); }
-  const bub = $('#benoitBubble'); if (bub) bub.classList.toggle('listening', on);
-  benoitOrbSet(on ? 'listening' : 'idle');
 }
 /* ---------- voz ao vivo via Deepgram (mesmo desenho do Benoît do ElastoPlan: WS pelo Worker,
    Flux ouve, Gemini pensa com a função dos dados do diorama, voz flux-benoit-fr / aura-2-orion-en fala).
@@ -10263,9 +10301,9 @@ function startDeepgramBenoit() {
     })();
   });
 }
-function startBenoitVoice() {
+function startBenoitVoice() {   // a voz é sempre a do Deepgram: se a sessão não abrir, o erro fica no card (sem voz do navegador)
   if (BEN.dg) return;
-  startDeepgramBenoit().then((ok) => { if (!ok && !$('#benoitPanel').hidden && !BEN.listening) benoitMicToggle(); }).catch(() => { if (!$('#benoitPanel').hidden && !BEN.listening) benoitMicToggle(); });
+  startDeepgramBenoit().catch(() => {});
 }
 function benoitMicToggle() {
   if (BEN.dg) {   // sessão Deepgram ativa: o botão de microfone corta/liga o envio do áudio (como no ElastoPlan)
@@ -10279,30 +10317,18 @@ function benoitMicToggle() {
     const bub = $('#benoitBubble'); if (bub) bub.classList.toggle('listening', !BEN.dgMuted);
     return;
   }
-  if (BEN.listening) { try { BEN.rec && BEN.rec.stop(); } catch (e) {} return; }
-  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (!SR) { benoitStatus(tr3('Voz não suportada neste navegador — use o Chrome no computador.', 'Reconnaissance vocale non prise en charge sur ce navigateur — utilisez Chrome sur ordinateur.', 'Voice input isn’t supported in this browser — use Chrome on a computer.')); return; }
-  const rec = new SR();
-  rec.lang = I18N_LANG === 'en' ? 'en-CA' : I18N_LANG === 'pt' ? 'pt-BR' : 'fr-CA';
-  rec.interimResults = false; rec.maxAlternatives = 1;
-  BEN.rec = rec;
-  rec.onstart = () => { BEN.listening = true; benoitMicUi(true); benoitStatus(tr3('À escuta… faça a pergunta.', 'À l’écoute… posez la question.', 'Listening… ask your question.')); };
-  rec.onresult = (ev) => { const txt = [...ev.results].map((r) => r[0].transcript).join(' ').trim(); if (txt) askBenoit(txt, 'voix'); };
-  rec.onerror = (ev) => { benoitStatus(tr3('Não consegui ouvir (' + (ev.error || '') + ') — toque no microfone e tente de novo.', 'Je n’ai pas entendu (' + (ev.error || '') + ') — touchez le micro et réessayez.', 'I couldn’t hear that (' + (ev.error || '') + ') — tap the microphone and try again.')); };
-  rec.onend = () => { BEN.listening = false; benoitMicUi(false); };
-  try { rec.start(); } catch (e) {}
+  if (!$('#benoitPanel').hidden) startBenoitVoice();   // sessão encerrada (silêncio, tempo, erro): o microfone abre outra no Deepgram
 }
 function benoitPanelSet(on) {
   const p = $('#benoitPanel'); if (!p) return;
   p.hidden = !on;
   const b = $('#benoitBubble'); if (b) { b.setAttribute('aria-pressed', String(on)); b.classList.toggle('open', on); }
   if (on) { try { closePops(); } catch (e) {} try { if (typeof setAlerts === 'function') setAlerts(false); } catch (e) {} benoitRender(); }
-  else { try { if (BEN.dg) BEN.dg.stop(); } catch (e) {} try { BEN.rec && BEN.rec.stop(); } catch (e) {} try { window.speechSynthesis && speechSynthesis.cancel(); } catch (e) {} }
+  else { try { if (BEN.dg) BEN.dg.stop(); } catch (e) {} }
 }
 $('#benoitBubble').addEventListener('click', () => { const willOpen = $('#benoitPanel').hidden; benoitPanelSet(willOpen); if (willOpen) startBenoitVoice(); });   // balão (como no ElastoPlan): abrir já falando com o Deepgram (reserva: voz do navegador)
 $('#benoitClose').addEventListener('click', () => benoitPanelSet(false));
 $('#benoitMic').addEventListener('click', () => benoitMicToggle());
-try { if (window.speechSynthesis) { speechSynthesis.getVoices(); speechSynthesis.onvoiceschanged = () => speechSynthesis.getVoices(); } } catch (e) {}
 benoitRender();
 
 I18N_HOOK = schRender;
@@ -10383,6 +10409,29 @@ function presentSet(on, quiet) {
   syncUI(); presentRender();
   if (!on) exploreFlyToDiorama(quiet);   // apresentação → explorar: voo da câmera até o diorama + boas-vindas
 }
+function heroTlRender() {   // barras do dia: altura = veículos em serviço (da rede filtrada, se houver); acesas até a hora atual
+  const box = $('#heroTlBars'); if (!box) return;
+  if (box.children.length !== 144) { box.textContent = ''; for (let i = 0; i < 144; i++) box.appendChild(document.createElement('i')); }
+  const ok = SCH.state === 'ok' && SCH.hist, ci = ok && SCH.selCls ? SCH.classes.indexOf(SCH.selCls) : -1;
+  const hist = !ok ? null : ci >= 0 ? SCH.histByClass[ci] : SCH.hist, key = (ok ? SCH.data.date : '-') + '|' + ci;
+  if (box.dataset.key !== key) {
+    box.dataset.key = key;
+    const mx = hist ? Math.max(1, ...hist) : 1;
+    for (let i = 0; i < 144; i++) box.children[i].style.setProperty('--h', hist ? (6 + 94 * hist[i] / mx).toFixed(1) + '%' : '18%');
+    box.dataset.cur = '';
+  }
+  const cur = Math.min(144, Math.floor(S.hour * 6));
+  if (box.dataset.cur !== String(cur)) { box.dataset.cur = String(cur); for (let i = 0; i < 144; i++) box.children[i].classList.toggle('on', i < cur); }
+  const head = $('#heroTlHead'); if (head) head.style.left = (100 * S.hour / 24).toFixed(3) + '%';
+  const play = $('#heroPlay'); if (play) { play.classList.toggle('playing', !!S.play); play.setAttribute('aria-label', S.play ? tr3('Pausar', 'Pause', 'Pause') : tr3('Tocar o dia', 'Jouer la journée', 'Play the day')); }
+  const sp = $('#heroSpeed');
+  if (sp) {
+    const lb = [tr3('2 min / dia', '2 min / jour', '2 min / day'), tr3('1 min / dia', '1 min / jour', '1 min / day'), tr3('30 s / dia', '30 s / jour', '30 s / day')];
+    [...sp.options].forEach((o, i) => { if (o.textContent !== lb[i]) o.textContent = lb[i]; });
+    sp.setAttribute('aria-label', tr3('Velocidade do dia', 'Vitesse de la journée', 'Day speed'));
+    const v = String(S.playSec || 120); if (sp.value !== v && [...sp.options].some((o) => o.value === v)) sp.value = v;
+  }
+}
 function presentRender() {
   if (!PRES.on) return;
   const nf = (v) => Math.round(v).toLocaleString(LOC()), d = new Date(mapMs(12));
@@ -10392,7 +10441,7 @@ function presentRender() {
   if (sch) {
     $('#heroNum').textContent = nf(SCH.inService);
     $('#heroCap').textContent = tr3('ônibus, metrôs e trens em serviço', 'autobus, métros et trains en service', 'buses, metros and trains in service');
-    $('#heroSub').textContent = nf(SCH.trips.length) + tr3(' viagens previstas hoje · ', ' voyages prévus aujourd’hui · ', ' trips scheduled today · ') + nf(SCH.km) + tr3(' km desde a meia-noite · horário previsto, não ao vivo', ' km depuis minuit · horaire prévu, pas en direct', ' km since midnight · scheduled, not live');
+    $('#heroSub').textContent = nf(SCH.tripsToday || 0) + tr3(' viagens previstas hoje · ', ' voyages prévus aujourd’hui · ', ' trips scheduled today · ') + nf(SCH.km) + tr3(' km desde a meia-noite · horário previsto, não ao vivo', ' km depuis minuit · horaire prévu, pas en direct', ' km since midnight · scheduled, not live');
   } else {
     const nb = boats.filter((b) => !b.outside).length, np = planes.filter((p) => p.g.visible).length, nu = BUSES.list.filter((b) => !b.gone).length;
     $('#heroNum').textContent = nf(nb + np + nu);
@@ -10401,7 +10450,7 @@ function presentRender() {
       + (SCH.state === 'loading' ? tr3(' · montando o horário do dia…', ' · préparation de l’horaire…', ' · building today’s schedule…') : '');
   }
   $('#heroHour').value = String(S.hour);
-  $('#heroPlay').textContent = S.play ? tr3('Pausar', 'Pause', 'Pause') : tr3('Tocar o dia', 'Jouer la journée', 'Play the day');
+  heroTlRender();
   renderHeroLegend();   // legenda das cores (com km) sempre atualizada na apresentação
 }
 function updatePresent(dt) {
@@ -10411,6 +10460,7 @@ function updatePresent(dt) {
 $('#heroExplore').addEventListener('click', () => presentSet(false));
 $('#heroDioBtn').addEventListener('click', () => setDioramaVisible(!dioOn));   // ocultar/mostrar o diorama: só na apresentação
 $('#presentBtn').addEventListener('click', () => presentSet(true));
+$('#heroSpeed').addEventListener('change', (e) => { wxSim(); S.playSec = +e.target.value; S.play = true; syncUI(); presentRender(); });
 $('#heroPlay').addEventListener('click', () => { wxSim(); S.play = !S.play; if (S.play && !S.playSec) S.playSec = 120; syncUI(); presentRender(); });
 $('#heroHour').addEventListener('input', (e) => { wxSim(); S.hour = parseFloat(e.target.value); S.play = false; syncUI(); presentRender(); });
 function presentStart() {   // sem #explorar: apresentação sobre o mapa completo; com #explorar: voa até o diorama com o boas-vindas

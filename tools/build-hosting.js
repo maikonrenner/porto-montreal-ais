@@ -34,10 +34,16 @@ const ymd = process.argv[2] || new Intl.DateTimeFormat('en-CA', { timeZone: 'Ame
   // voz do boas-vindas do diorama (voice/fr|en/*.m4a, tocada ao entrar no explorar)
   try { fs.cpSync(path.join(root, 'public', 'voice'), path.join(out, 'voice'), { recursive: true }); } catch (e) { console.log('[hosting] sem a pasta voice (' + e.message + ')'); }
 
-  // horário do transporte do dia (GTFS abertos); sem ele, o transporte em movimento fica de fora
-  let sched = false;
-  try { fs.writeFileSync(path.join(out, 'horario.json.gz'), await require('../lib/gtfs').createSchedule(process.env, root).day(ymd)); sched = true; }
-  catch (e) { console.log('[hosting] sem o horário do transporte (' + e.message + ')'); }
+  // horário do transporte (GTFS abertos), um arquivo por dia: hoje e os próximos dias (DIAS, padrão 7). A página usa o
+  // de hoje em Montréal, então o site publicado não fica preso ao dia do deploy. Sem ele, o transporte em movimento fica de fora.
+  const DIAS = Math.max(1, Number(process.env.SCHEDULE_DAYS) || 7), days = [];
+  const sch = require('../lib/gtfs').createSchedule(process.env, root);
+  for (let i = 0; i < DIAS; i++) {
+    const t = new Date(Date.UTC(+ymd.slice(0, 4), +ymd.slice(4, 6) - 1, +ymd.slice(6, 8) + i)), d = t.toISOString().slice(0, 10).replace(/-/g, '');
+    try { const gz = await sch.day(d); fs.writeFileSync(path.join(out, 'horario-' + d + '.json.gz'), gz); if (!i) fs.writeFileSync(path.join(out, 'horario.json.gz'), gz); days.push(d); }
+    catch (e) { console.log('[hosting] sem o horário de ' + d + ' (' + e.message + ')'); }
+  }
+  const sched = days.length > 0;
 
   // diorama completo (v2) na raiz, no mesmo invólucro que o servidor local usa
   const frag = fs.readFileSync(path.join(root, 'public', 'diorama-v2.html'), 'utf8');
@@ -50,7 +56,7 @@ const ymd = process.argv[2] || new Intl.DateTimeFormat('en-CA', { timeZone: 'Ame
     '<meta property="og:image" content="https://montreal-live.web.app/social/montreal-live.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Montréal Live — diorama 3D de Montréal en temps réel">' +
     '<meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="https://montreal-live.web.app/social/montreal-live.png">' +
     '<style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);box-sizing:border-box;height:100%}body{margin:0}</style>' +
-    '<script>window.__MAPA_DEFAULT__=true;window.LIVE_API=' + JSON.stringify(API) + ';' + (sched ? 'window.SCHEDULE_URL="horario.json.gz";' : '') + '</script>' +
+    '<script>window.__MAPA_DEFAULT__=true;window.LIVE_API=' + JSON.stringify(API) + ';' + (sched ? 'window.SCHEDULE_URL="horario.json.gz";window.SCHEDULE_DAYS=' + JSON.stringify(days) + ';' : '') + '</script>' +
     '</head><body>' + frag + '</body></html>');
-  console.log('hosting/public pronto: diorama na raiz, maquete do Viau em /viau/; dados de ' + API + (sched ? '; horário de ' + ymd : ''));
+  console.log('hosting/public pronto: diorama na raiz, maquete do Viau em /viau/; dados de ' + API + (sched ? '; horário de ' + days.join(', ') : ''));
 })().catch((e) => { console.error(e); process.exit(1); });
