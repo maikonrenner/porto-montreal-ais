@@ -127,6 +127,16 @@
   .vline b { font-size: 12.5px; color: var(--muted); }
   .vline.user b { color: var(--accent); }
   .vline span { white-space: pre-wrap; overflow-wrap: anywhere; }
+  /* filtro por lugar + responsivo */
+  .place-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; background: var(--accent-soft); border: 1px solid var(--line); border-radius: 10px; padding: 9px 12px; margin: -4px 0 16px; font-size: 14px; }
+  .place-bar b { color: var(--accent); }
+  .place-row { cursor: pointer; }
+  .place-row:hover td { background: rgba(255, 255, 255, 0.045); }
+  .place-row.sel td { background: var(--accent-soft); }
+  .place-row.sel { --p: 100%; }
+  .table-scroll { overflow-x: auto; }
+  @media (max-width: 900px) { section { padding: 14px 16px; } }
+  @media (max-width: 520px) { .wrap { padding: 18px 12px 48px; } h1 { font-size: 30px; } .fig { padding: 12px 14px; } .fig b { font-size: 24px; } .voice-first { max-width: 170px; } .controls { width: 100%; } .seg { max-width: 100%; overflow-x: auto; } .modal-box { padding: 14px 16px; } header { gap: 10px; } }
 </style>
 </head>
 <body>
@@ -153,6 +163,7 @@
     </div>
   </header>
   <div class="status" id="status" aria-live="polite"></div>
+  <div class="place-bar" id="placeBar" hidden><span id="placeBarTxt"></span><button class="ghost" type="button" id="placeClear">Limpar filtro</button></div>
 
   <section class="msgs" id="msgBox"><h2>Mensagens <small id="msgCount"></small></h2><div id="msgList"></div></section>
 
@@ -216,6 +227,25 @@
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   const isLinkedIn = (r) => /linkedin/i.test(r.src || '') || /linkedin|lnkd\.in/i.test(r.ref || '') || r.br === 'LinkedIn (app)';
   const origin = (r) => (r.src ? r.src : r.ref ? r.ref : r.br === 'LinkedIn (app)' ? 'linkedin (app)' : 'direto / sem origem');
+  // filtro por lugar: clicar numa cidade/país filtra visitas, mapa e perguntas do Benoît daquele lugar
+  let placeFilter = null;
+  const placeLabel = () => !placeFilter ? '' : (placeFilter.kind === 'country' ? country(placeFilter.country) : `${placeFilter.city || '?'}, ${country(placeFilter.country)}`);
+  const placeMatch = (r) => !placeFilter || (placeFilter.kind === 'country' ? (r.country || '') === placeFilter.country : (r.city || '') === placeFilter.city && (r.region || '') === placeFilter.region && (r.country || '') === placeFilter.country);
+  const placeSelCity = (r) => !!placeFilter && placeFilter.kind === 'city' && (r.city || '') === placeFilter.city && (r.region || '') === placeFilter.region && (r.country || '') === placeFilter.country;
+  const placeSelCountry = (r) => !!placeFilter && placeFilter.kind === 'country' && (r.country || '') === placeFilter.country;
+  function updatePlaceBar() {
+    const bar = $('placeBar'); if (!bar) return;
+    bar.hidden = !placeFilter;
+    if (placeFilter) $('placeBarTxt').innerHTML = `Filtrando por <b>${esc(placeLabel())}</b> — visitas e perguntas do Benoît deste lugar.`;
+  }
+  function togglePlace(pf) {
+    const same = placeFilter && pf && placeFilter.kind === pf.kind && (placeFilter.city || '') === (pf.city || '') && (placeFilter.region || '') === (pf.region || '') && (placeFilter.country || '') === (pf.country || '');
+    placeFilter = same ? null : pf;
+    updatePlaceBar();
+    if (data) render();
+    renderBenoitBody();
+  }
+  $('placeClear').onclick = () => { placeFilter = null; updatePlaceBar(); if (data) render(); renderBenoitBody(); };
 
   let days = +(ls.get('ml-panel-days') || 7), data = null, map = null, layer = null, timer = null;
 
@@ -257,6 +287,19 @@
     if (!items.length) { t.innerHTML = '<tr><td class="empty">Nenhuma visita no período.</td></tr>'; return; }
     t.innerHTML = `<tr>${head.map((h, i) => `<th${i === head.length - 1 ? ' class="n"' : ''}>${h}</th>`).join('')}</tr>` +
       items.slice(0, limit).map((it) => `<tr class="share" style="--p:${(it.n / max) * 100}%">${cells(it)}</tr>`).join('');
+  }
+
+  // cidades/países clicáveis: filtram visitas, mapa e perguntas do Benoît daquele lugar
+  function placeTable(id, head, items, kind) {
+    const t = $(id), max = items[0]?.n || 1;
+    if (!items.length) { t.innerHTML = '<tr><td class="empty">Nenhuma visita no período.</td></tr>'; return; }
+    t.innerHTML = `<tr>${head.map((h, i) => `<th${i === head.length - 1 ? ' class="n"' : ''}>${h}</th>`).join('')}</tr>` +
+      items.slice(0, kind === 'city' ? 8 : 10).map((it) => {
+        const sel = kind === 'country' ? placeSelCountry(it.r) : placeSelCity(it.r);
+        const cc = it.r.country || it.k || '';
+        return `<tr class="share place-row${sel ? ' sel' : ''}" style="--p:${(it.n / max) * 100}%" data-kind="${kind}" data-city="${esc(it.r.city || '')}" data-region="${esc(it.r.region || '')}" data-country="${esc(cc)}" title="Clique para filtrar por este ${kind === 'city' ? 'lugar' : 'país'}">${kind === 'city' ? `<td>${esc(it.r.city || 'Cidade desconhecida')}<div class="sub">${esc([it.r.region, country(it.r.country)].filter(Boolean).join(', '))}</div></td>` : `<td>${esc(country(it.k))}</td>`}<td class="n">${it.n}</td></tr>`;
+      }).join('');
+    t.querySelectorAll('tr.place-row').forEach((tr) => tr.onclick = () => togglePlace({ kind: tr.dataset.kind, city: tr.dataset.city || '', region: tr.dataset.region || '', country: tr.dataset.country || '' }));
   }
 
   // mensagens deixadas no balão do app (independem do período escolhido)
@@ -304,8 +347,9 @@
   const bWho = (r) => [r.city || 'Cidade desconhecida', r.region, country(r.country)].filter(Boolean).join(', ');
   function renderBenoit(d) {
     benoitRows = d.rows || []; benoitStats = d.stats || {};
-    const st = benoitStats;
-    $('benoitCount').innerHTML = st.total ? `${fmtN.format(st.total)} pergunta${st.total === 1 ? '' : 's'} · ${fmtN.format(st.voix || 0)} por voz · <b>${fmtN.format(st.refuse || 0)} fora de assunto</b>` : '';
+    let st = benoitStats;
+    if (placeFilter) { const fr = benoitRows.filter(placeMatch); st = { total: fr.length, voix: fr.filter((r) => r.canal === 'voix').length, refuse: fr.filter((r) => r.refuse).length, last: fr.length ? Math.max(...fr.map((r) => r.ts)) : null }; }
+    $('benoitCount').innerHTML = st.total ? `${fmtN.format(st.total)} pergunta${st.total === 1 ? '' : 's'} · ${fmtN.format(st.voix || 0)} por voz · <b>${fmtN.format(st.refuse || 0)} fora de assunto</b>${placeFilter ? ` · filtrado por <b>${esc(placeLabel())}</b>` : ''}` : '';
     $('bkTotal').textContent = fmtN.format(st.total || 0);
     $('bkVoice').textContent = fmtN.format(st.voix || 0);
     $('bkRef').textContent = fmtN.format(st.refuse || 0);
@@ -313,8 +357,8 @@
     renderBenoitBody();
   }
   function renderBenoitBody() {
-    const rows = benoitRows, body = $('benoitBody');
-    if (!rows.length) { body.innerHTML = '<p class="empty">Nenhuma pergunta ao Benoît ainda. Quando alguém falar com ele no diorama, aparece aqui.</p>'; return; }
+    const rows = benoitRows.filter(placeMatch), body = $('benoitBody');
+    if (!rows.length) { body.innerHTML = placeFilter ? `<p class="empty">Nenhuma pergunta ao Benoît de ${esc(placeLabel())} no período carregado. Limpe o filtro para ver todas.</p>` : '<p class="empty">Nenhuma pergunta ao Benoît ainda. Quando alguém falar com ele no diorama, aparece aqui.</p>'; return; }
     if (benoitTab === 'resumo') {
       const subs = count(rows, (r) => r.sujet || 'Dados do diorama');
       const maxS = Math.max(1, ...subs.map((s) => s.n));
@@ -322,11 +366,11 @@
       const fails = rows.filter((r) => r.refuse);
       body.innerHTML = `
         <h2 style="margin-top:4px">Assuntos</h2>
-        <table><thead><tr><th>Assunto</th><th style="width:38%"></th><th class="n">Perguntas</th><th class="n">Recusadas</th></tr></thead>
-        <tbody>${subs.map((s) => `<tr><td>${esc(s.k)}</td><td><span class="bbar"><em style="width:${(s.n / maxS) * 100}%"></em></span></td><td class="n">${s.n}</td><td class="n${refusedOf(s.k) ? ' benoit-ref' : ''}">${refusedOf(s.k) || '—'}</td></tr>`).join('')}</tbody></table>
+        <div class="table-scroll"><table><thead><tr><th>Assunto</th><th style="width:38%"></th><th class="n">Perguntas</th><th class="n">Recusadas</th></tr></thead>
+        <tbody>${subs.map((s) => `<tr><td>${esc(s.k)}</td><td><span class="bbar"><em style="width:${(s.n / maxS) * 100}%"></em></span></td><td class="n">${s.n}</td><td class="n${refusedOf(s.k) ? ' benoit-ref' : ''}">${refusedOf(s.k) || '—'}</td></tr>`).join('')}</tbody></table></div>
         <h2 style="margin-top:22px">Fora de assunto <small>perguntas recusadas</small></h2>
-        ${fails.length ? `<table><thead><tr><th>Quando</th><th>Quem</th><th>Assunto</th><th>Pergunta</th><th></th></tr></thead><tbody>
-          ${fails.slice(0, 8).map((m) => `<tr><td class="voice-nowrap">${fmtWhen(m.ts)}</td><td class="voice-nowrap">${esc(bWho(m))}</td><td>${esc(m.sujet || '—')}</td><td class="voice-first" title="${esc(m.q)}">${esc(m.q)}</td><td><button type="button" class="text-button benoit-open" data-id="${m.id}">Ver conversa</button></td></tr>`).join('')}</tbody></table>`
+        ${fails.length ? `<div class="table-scroll"><table><thead><tr><th>Quando</th><th>Quem</th><th>Assunto</th><th>Pergunta</th><th></th></tr></thead><tbody>
+          ${fails.slice(0, 8).map((m) => `<tr><td class="voice-nowrap">${fmtWhen(m.ts)}</td><td class="voice-nowrap">${esc(bWho(m))}</td><td>${esc(m.sujet || '—')}</td><td class="voice-first" title="${esc(m.q)}">${esc(m.q)}</td><td><button type="button" class="text-button benoit-open" data-id="${m.id}">Ver conversa</button></td></tr>`).join('')}</tbody></table></div>`
           : '<p class="empty">Nenhuma recusa no período carregado.</p>'}`;
     } else if (benoitTab === 'pessoas') {
       const people = count(rows, (r) => [r.city || '?', r.region || '', r.country || '', r.net || ''].join('|'));
@@ -334,8 +378,9 @@
       body.innerHTML = `
         <h2 style="margin-top:4px">Quem perguntou</h2>
         <p class="sub" style="color:var(--muted);margin:0 0 10px">As visitas são anônimas: quem aparece é a cidade e a rede de quem perguntou.</p>
-        <table><thead><tr><th>Cidade · rede</th><th class="n">Perguntas</th><th class="n">Última</th></tr></thead>
-        <tbody>${people.map((it) => `<tr><td>${esc(it.r.city || 'Cidade desconhecida')}<div class="sub">${esc([it.r.region, country(it.r.country)].filter(Boolean).join(', '))}${it.r.net ? ' · ' + esc(it.r.net) : ''}</div></td><td class="n">${it.n}</td><td class="n">${fmtWhen(lastOf(it))}</td></tr>`).join('')}</tbody></table>`;
+        <p class="sub" style="color:var(--muted);margin:0 0 10px">Clique numa cidade para filtrar as visitas e as perguntas dela.</p>
+        <div class="table-scroll"><table><thead><tr><th>Cidade · rede</th><th class="n">Perguntas</th><th class="n">Última</th></tr></thead>
+        <tbody>${people.map((it) => `<tr class="place-row${placeSelCity(it.r) ? ' sel' : ''}" data-kind="city" data-city="${esc(it.r.city || '')}" data-region="${esc(it.r.region || '')}" data-country="${esc(it.r.country || '')}" title="Clique para filtrar por esta cidade"><td>${esc(it.r.city || 'Cidade desconhecida')}<div class="sub">${esc([it.r.region, country(it.r.country)].filter(Boolean).join(', '))}${it.r.net ? ' · ' + esc(it.r.net) : ''}</div></td><td class="n">${it.n}</td><td class="n">${fmtWhen(lastOf(it))}</td></tr>`).join('')}</tbody></table></div>`;
     } else {
       const shown = benoitAll ? rows : rows.slice(0, 8);
       body.innerHTML = `
@@ -346,6 +391,7 @@
     }
     body.querySelectorAll('.benoit-open').forEach((b) => b.onclick = () => openBenoit(+b.dataset.id));
     body.querySelectorAll('.benoit-del').forEach((b) => b.onclick = () => { if (confirm('Apagar esta pergunta do monitoramento? Não dá para desfazer.')) loadBenoit({ id: +b.dataset.id, action: 'delete' }); });
+    body.querySelectorAll('tr.place-row').forEach((tr) => tr.onclick = () => togglePlace({ kind: tr.dataset.kind, city: tr.dataset.city || '', region: tr.dataset.region || '', country: tr.dataset.country || '' }));
   }
   function openBenoit(id) {
     const m = benoitRows.find((r) => r.id === id); if (!m) return;
@@ -368,7 +414,8 @@
 
   function render() {
     if (!data) return;
-    const inc = $('incMe').checked, rows = data.rows.filter((r) => inc || !mine(r));
+    const inc = $('incMe').checked, baseRows = data.rows.filter((r) => inc || !mine(r)), rows = baseRows.filter(placeMatch);
+    updatePlaceBar();
     // quantas vezes cada pessoa (número do navegador) abriu no período: primeira visita ou retorno
     const seen = new Map(); for (const r of rows) if (r.vid) seen.set(r.vid, (seen.get(r.vid) || 0) + 1);
     const order = new Map(); const nth = new Map();
@@ -389,12 +436,12 @@
     const short = (k) => k.split('-').reverse().slice(0, 2).join('/');
     $('axFrom').textContent = short(list[0][0]); $('axTo').textContent = days === 1 ? 'hoje' : short(list[list.length - 1][0]);
 
-    const cities = count(rows, (r) => [r.city || '?', r.region || '', r.country || ''].join('|'));
-    table('tCities', ['Cidade', 'Visitas'], cities, (it) => `<td>${esc(it.r.city || 'Cidade desconhecida')}<div class="sub">${esc([it.r.region, country(it.r.country)].filter(Boolean).join(', '))}</div></td><td class="n">${it.n}</td>`, 8);
-    table('tCountries', ['País', 'Visitas'], count(rows, (r) => r.country || ''), (it) => `<td>${esc(country(it.k))}</td><td class="n">${it.n}</td>`);
-    table('tSources', ['Origem', 'Visitas'], count(rows, origin), (it) => `<td>${esc(it.k)}</td><td class="n">${it.n}</td>`);
-    table('tNets', ['Rede (operadora ou empresa)', 'Visitas'], count(rows, (r) => r.net || 'não informada'), (it) => `<td>${esc(it.k)}</td><td class="n">${it.n}</td>`);
-    table('tDevices', ['Aparelho', 'Visitas'], count(rows, (r) => `${r.kind || '?'} · ${r.br || '?'}`), (it) => `<td>${esc(it.k)}<div class="sub">${esc(it.r.os || '')}</div></td><td class="n">${it.n}</td>`);
+    const cities = count(baseRows, (r) => [r.city || '?', r.region || '', r.country || ''].join('|'));
+    placeTable('tCities', ['Cidade', 'Visitas'], cities, 'city');
+    placeTable('tCountries', ['País', 'Visitas'], count(baseRows, (r) => r.country || ''), 'country');
+    table('tSources', ['Origem', 'Visitas'], count(baseRows, origin), (it) => `<td>${esc(it.k)}</td><td class="n">${it.n}</td>`);
+    table('tNets', ['Rede (operadora ou empresa)', 'Visitas'], count(baseRows, (r) => r.net || 'não informada'), (it) => `<td>${esc(it.k)}</td><td class="n">${it.n}</td>`);
+    table('tDevices', ['Aparelho', 'Visitas'], count(baseRows, (r) => `${r.kind || '?'} · ${r.br || '?'}`), (it) => `<td>${esc(it.k)}<div class="sub">${esc(it.r.os || '')}</div></td><td class="n">${it.n}</td>`);
 
     const recent = rows.slice(0, 200);
     $('tRecent').innerHTML = recent.length
@@ -413,7 +460,8 @@
       const pts = cities.filter((c) => c.r.lat != null && c.r.lon != null);
       const maxN = pts[0]?.n || 1;
       for (const c of pts) {
-        L.circleMarker([c.r.lat, c.r.lon], { radius: 5 + 16 * Math.sqrt(c.n / maxN), color: '#ff6a1a', weight: 1.5, fillColor: '#ff6a1a', fillOpacity: 0.35 })
+        const cSel = placeSelCity(c.r) || placeSelCountry(c.r);
+        L.circleMarker([c.r.lat, c.r.lon], { radius: cSel ? 9 + 20 * Math.sqrt(c.n / maxN) : 5 + 16 * Math.sqrt(c.n / maxN), color: cSel ? '#ffffff' : '#ff6a1a', weight: cSel ? 3 : 1.5, fillColor: '#ff6a1a', fillOpacity: cSel ? 0.55 : (placeFilter ? 0.15 : 0.35) })
           .bindPopup(`<b>${esc(c.r.city || 'Cidade desconhecida')}</b><br>${esc(country(c.r.country))}<br>${c.n} visita${c.n === 1 ? '' : 's'}`).addTo(layer);
       }
       $('mapNote').textContent = pts.length ? 'posição aproximada da cidade' : '';
