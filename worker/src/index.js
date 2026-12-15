@@ -1223,7 +1223,7 @@ export class Stats extends DurableObject {
       const q = typeof b.q === 'string' ? b.q.trim() : '';
       if (q.length < 1 || q.length > 500) return json({ error: 'pergunta vazia ou longa demais' }, 400);
       this.sql.exec('INSERT INTO benoit (ts, canal, q, sujet, refuse, rep, lang, country, region, city, net) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-        Date.now(), clip(b.canal, 10) || 'voix', q, clip(b.sujet, 80), b.refuse ? 1 : 0, clip(b.rep, 400), clip(b.lang, 12),
+        Date.now(), clip(b.canal, 10) || 'voix', q, clip(b.sujet, 80), b.refuse ? 1 : 0, clip(b.rep, 1200), clip(b.lang, 12),
         (b.geo && b.geo.country) || null, (b.geo && b.geo.region) || null, (b.geo && b.geo.city) || null, clip(b.geo && b.geo.net, 80));
       if (Math.random() < 0.02) this.sql.exec('DELETE FROM benoit WHERE ts < ?', Date.now() - 400 * 864e5);
       return json({ ok: true });
