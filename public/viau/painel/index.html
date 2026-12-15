@@ -128,6 +128,13 @@
   .recent thead th { position: sticky; top: 0; background: var(--panel); z-index: 2; }
   .recent td { white-space: nowrap; padding-right: 14px; }
   .recent td:last-child { padding-right: 0; }
+  .tag { display: inline-block; font-size: 11.5px; border-radius: 999px; padding: 1px 8px; margin-left: 6px; border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
+  .tag.org { color: #ffd166; border-color: rgba(255, 209, 102, 0.45); background: rgba(255, 209, 102, 0.1); }
+  .tag.li { color: #6cb4ff; border-color: rgba(108, 180, 255, 0.45); background: rgba(108, 180, 255, 0.1); }
+  .tag.hot { color: var(--ok); border-color: rgba(76, 195, 138, 0.45); background: rgba(76, 195, 138, 0.1); }
+  .tag.bot { color: var(--faint); }
+  tr.bot-row td { opacity: 0.5; }
+  .note { margin: 10px 0 0; font-size: 12.5px; color: var(--muted); line-height: 1.45; }
   .me-tag { font-size: 11.5px; color: var(--accent); background: var(--accent-soft); border-radius: 999px; padding: 1px 8px; margin-left: 6px; }
   .map-filter { color: var(--accent); font-size: 12px; }
 
@@ -275,6 +282,7 @@
         <button data-d="1">Hoje</button><button data-d="7">7 dias</button><button data-d="30">30 dias</button><button data-d="90">90 dias</button>
       </div>
       <label class="check"><input type="checkbox" id="incMe"> Incluir minhas visitas</label>
+      <label class="check" title="Acessos de servidores (data center) sem tempo na página: robôs e pré-visualizações de link"><input type="checkbox" id="incBots"> Incluir robôs</label>
       <button class="ghost" id="refresh">Atualizar</button>
       <button class="ghost" id="logout">Sair</button>
     </div>
@@ -302,12 +310,12 @@
     <section class="card msgs" id="msgBox" hidden><h2>Mensagens <small id="msgCount"></small></h2><div id="msgList"></div></section>
 
     <section class="kpis" aria-label="Indicadores de acesso">
+      <div class="kpi"><b id="fPeople">–</b><span>pessoas</span><em id="fPeopleSub"></em></div>
       <div class="kpi"><b id="fVisits">–</b><span>visitas</span><em id="fVisitsSub"></em></div>
-      <div class="kpi"><b id="fPeople">–</b><span>pessoas diferentes</span><em id="fPeopleSub"></em></div>
-      <div class="kpi"><b id="fViau">–</b><span>pessoas no Terminal Viau</span><em id="fViauSub"></em></div>
-      <div class="kpi"><b id="fReturn">–</b><span>voltaram</span><em id="fReturnSub"></em></div>
-      <div class="kpi"><b id="fTime" class="long">–</b><span>tempo médio na página</span><em id="fTimeSub"></em></div>
-      <div class="kpi"><b id="fLinked">–</b><span>vindas do LinkedIn</span><em id="fLinkedSub"></em></div>
+      <div class="kpi"><b id="fTime" class="long">–</b><span>tempo típico por visita</span><em id="fTimeSub"></em></div>
+      <div class="kpi"><b id="fEngaged">–</b><span>ficaram mais de 2 min</span><em id="fEngagedSub"></em></div>
+      <div class="kpi"><b id="fLinked">–</b><span>pessoas vindas do LinkedIn</span><em id="fLinkedSub"></em></div>
+      <div class="kpi"><b id="fOrgs">–</b><span>empresas e instituições</span><em id="fOrgsSub"></em></div>
     </section>
 
     <div class="dash-grid">
@@ -325,11 +333,15 @@
       <section class="card span-4"><h2>Leitura rápida</h2><div class="insights" id="insights"></div></section>
       <section class="card span-4"><h2>Cidades <small>clique para filtrar</small></h2><table id="tCities"></table></section>
       <section class="card span-4"><h2>Países <small>clique para filtrar</small></h2><table id="tCountries"></table></section>
-      <section class="card span-4"><h2>De onde vieram</h2><table id="tSources"></table></section>
-      <section class="card span-4"><h2>Aparelho e navegador</h2><table id="tDevices"></table></section>
-      <section class="card span-4"><h2>Rede</h2><table id="tNets"></table></section>
+      <section class="card span-4"><h2>De onde vieram <small>pessoas, pela primeira visita</small></h2><table id="tSources"></table></section>
+      <section class="card span-4"><h2>Quanto tempo ficaram <small>por visita</small></h2><table id="tStay"></table></section>
+      <section class="card span-4"><h2>Aparelho e navegador <small>pessoas</small></h2><table id="tDevices"></table></section>
 
-      <section class="card span-12"><h2>Últimas visitas <small>horário de Montréal · clique na cidade para filtrar</small></h2><div class="recent"><table id="tRecent"></table></div></section>
+      <section class="card span-12"><h2>Quem são os visitantes <small id="peopleNote">uma linha por pessoa (mesmo navegador) · mais recentes primeiro · clique na cidade para filtrar</small></h2><div class="recent"><table id="tPeople"></table></div></section>
+      <section class="card span-7"><h2>Empresas e instituições <small>redes que não são operadoras de internet</small></h2><div class="table-scroll"><table id="tOrgs"></table></div></section>
+      <section class="card span-5"><h2>Tipo de conexão <small>pessoas</small></h2><table id="tNetKinds"></table><p class="note" id="netKindNote"></p></section>
+
+      <section class="card span-12"><h2>Todas as aberturas de página <small>horário de Montréal · clique na cidade para filtrar</small></h2><div class="recent"><table id="tRecent"></table></div></section>
     </div>
   </div>
 
@@ -403,8 +415,59 @@
   const fmtWhen = (ts) => new Intl.DateTimeFormat('pt-BR', { timeZone: TZ, day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }).format(ts);
   const fmtDur = (s) => (!s ? '–' : s < 60 ? `${Math.round(s)} s` : s < 3600 ? `${Math.floor(s / 60)} min ${String(Math.round(s % 60)).padStart(2, '0')} s` : `${Math.floor(s / 3600)} h ${Math.round((s % 3600) / 60)} min`);
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-  const isLinkedIn = (r) => /linkedin/i.test(r.src || '') || /linkedin|lnkd\.in/i.test(r.ref || '') || r.br === 'LinkedIn (app)';
-  const origin = (r) => (r.src ? r.src : r.ref ? r.ref : r.br === 'LinkedIn (app)' ? 'linkedin (app)' : 'direto / sem origem');
+  // origem: vem do endereço de onde a pessoa chegou (ref) e do app em que abriu. O campo src guarda o nome do site
+  // (o diorama grava src=diorama em toda visita), então não é origem.
+  const refOf = (r) => String(r.ref || '').toLowerCase();
+  const isLinkedIn = (r) => /linkedin|lnkd\.in/.test(refOf(r)) || /linkedin/i.test(r.src || '') || r.br === 'LinkedIn (app)';
+  function origin(r) {
+    const f = refOf(r);
+    if (isLinkedIn(r)) return 'LinkedIn';
+    if (/instagram|facebook|fb\.com/.test(f) || /instagram|facebook/i.test(r.src || '') || r.br === 'Facebook/Instagram (app)') return 'Instagram / Facebook';
+    if (/teams|microsoft|outlook|office|live\.com/.test(f)) return 'Microsoft Teams / Outlook';
+    if (/google\./.test(f)) return 'Google';
+    if (/montreal-live|web\.app|localhost/.test(f)) return 'navegação no próprio site';
+    if (f) return f;
+    return 'direto';
+  }
+  // tipo de rede: operadora de internet, empresa/instituição, VPN ou proxy corporativo, iCloud Private Relay ou servidor
+  const RELAY = /akamai|cloudflare/i;   // o iCloud Private Relay do Safari sai por Akamai e Cloudflare
+  const PROXY = /zscaler|netskope|palo alto|packethub|mozilla|nordvpn|expressvpn|proton|m247|datacamp|surfshark|forcepoint|cisco umbrella/i;
+  const DC = /\bovh|amazon|aws|google llc|google cloud|digitalocean|hetzner|linode|akamai connected|microsoft corp|azure|oracle|alibaba|tencent|contabo|scaleway|leaseweb|choopa|vultr|hostinger|ionos|fastly/i;
+  const ISP = /bell|vid[eé]otron|telus|rogers|fido|koodo|virgin|shaw|cogeco|ebox|sympatico|distributel|teksavvy|fizz|eastlink|sasktel|freedom mobile|\bfree\b|orange|sfr|bouygues|telef[oô]nica|vivo|claro|\btim\b|\boi\b|ligga|algar|unifique|brisanet|inet do brasil|hipernet|implantar|v tal|copel|at&t|verizon|t-mobile|comcast|charter|spectrum|\bcox\b|british telecom|\bbt\b|\bsky\b|vodafone|telekom|inwi|maroc telecom|dsl|pool for retail|home clients|ipv6|mobility|wireless|cable|broadband|telecom|communications|internet|fibra|net virtua|comunica|telecomunica|provedor|\bvero\b|static ip|\becn\b|conecta|pop ann|\bmeo\b|cablodistribution|mobile cust|costumers|customers|sogetel|nascimento|strong technology|signal/i;
+  function netKind(n) {
+    if (!n) return 'desconhecida';
+    if (RELAY.test(n)) return 'relay';
+    if (PROXY.test(n)) return 'proxy';
+    if (DC.test(n)) return 'servidor';
+    if (ISP.test(n)) return 'operadora';
+    return 'organizacao';
+  }
+  const KIND_LABEL = { operadora: 'operadora de internet (casa ou celular)', organizacao: 'empresa ou instituição', proxy: 'VPN ou proxy corporativo', relay: 'iCloud Private Relay (Safari)', servidor: 'servidor (data center)', desconhecida: 'rede não informada' };
+  // robô provável: rede de servidor (ou de relay) e nenhum segundo medido na página
+  const isBot = (r) => { const k = netKind(r.net); return (k === 'servidor' || k === 'relay') && !(r.dur > 2); };
+  const isTest = (r) => /teste|test/i.test(r.src || '');
+  // visitas: aberturas de página da mesma pessoa com menos de 30 min de intervalo contam como uma visita
+  function toSessions(rows) {
+    const open = new Map(), out = [];
+    for (const r of [...rows].sort((a, b) => a.ts - b.ts)) {
+      const k = r.vid || 'x' + r.ts, s = open.get(k), d = r.dur > 0 ? Math.min(r.dur, 1800) : 0;   // aba esquecida aberta: no máximo 30 min por abertura
+      if (s && r.ts - s.end < 30 * 60e3) { s.loads.push(r); s.dur += d; s.end = Math.max(s.end, r.ts + d * 1000); s.sites.add(siteOf(r)); if (!s.src && origin(r) !== 'navegação no próprio site') s.src = origin(r); }
+      else { const n = { vid: r.vid, start: r.ts, end: r.ts + d * 1000, dur: d, loads: [r], first: r, sites: new Set([siteOf(r)]), src: origin(r) === 'navegação no próprio site' ? '' : origin(r) }; open.set(k, n); out.push(n); }
+    }
+    for (const s of out) if (!s.src) s.src = 'navegação no próprio site';
+    return out;   // da mais antiga para a mais recente
+  }
+  function toPeople(sessions) {   // uma pessoa = um navegador (vid); sem vid, cada visita conta como uma pessoa
+    const m = new Map();
+    for (const s of sessions) {
+      const k = s.vid || 'x' + s.start;
+      let p = m.get(k);
+      if (!p) { p = { vid: s.vid, first: s.start, last: s.start, visits: 0, dur: 0, sites: new Set(), src: s.src, r: s.first, loads: 0 }; m.set(k, p); }
+      p.visits++; p.dur += s.dur; p.last = Math.max(p.last, s.start); p.loads += s.loads.length; s.sites.forEach((x) => p.sites.add(x)); p.r = s.loads[s.loads.length - 1];
+    }
+    return [...m.values()].sort((a, b) => b.last - a.last);
+  }
+  const median = (a) => { if (!a.length) return 0; const s = [...a].sort((x, y) => x - y), i = s.length >> 1; return s.length % 2 ? s[i] : (s[i - 1] + s[i]) / 2; };
   // filtro por lugar: clicar numa cidade/país filtra visitas, mapa e perguntas do Benoît daquele lugar
   let placeFilter = null;
   const placeLabel = () => !placeFilter ? '' : (placeFilter.kind === 'country' ? country(placeFilter.country) : `${placeFilter.city || '?'}, ${country(placeFilter.country)}`);
@@ -452,7 +515,9 @@
   $('loginForm').addEventListener('submit', (e) => { e.preventDefault(); ls.set('ml-panel-key', $('key').value.trim()); load(true); });
   $('logout').addEventListener('click', () => { ls.set('ml-panel-key', null); clearInterval(timer); showLogin(); });
   $('refresh').addEventListener('click', () => load());
-  $('incMe').addEventListener('change', () => render());
+  $('incMe').addEventListener('change', () => { render(); if (benoitLast) { renderBenoit(benoitLast); renderBenoitBody(); } });
+  $('incBots').checked = ls.get('ml-panel-bots') === '1';
+  $('incBots').addEventListener('change', () => { ls.set('ml-panel-bots', $('incBots').checked ? '1' : null); render(); });
   for (const b of $('period').querySelectorAll('button')) b.addEventListener('click', () => { days = +b.dataset.d; ls.set('ml-panel-days', String(days)); load(); });
 
   async function load(fromLogin) {
@@ -559,10 +624,13 @@
     return [...m.entries()].map(([w, n]) => ({ w, n })).sort((a, b) => b.n - a.n || a.w.localeCompare(b.w));
   }
   const bWho = (r) => [r.city || 'Cidade desconhecida', r.region, country(r.country)].filter(Boolean).join(', ');
+  let benoitLast = null;
   function renderBenoit(d) {
-    benoitRows = d.rows || []; benoitStats = d.stats || {};
+    benoitLast = d;
+    const all = d.rows || [];
+    benoitRows = all.filter((r) => $('incMe').checked || !r.me); benoitStats = d.stats || {};   // suas conversas (me) ficam fora, como as suas visitas
     let st = benoitStats;
-    if (placeFilter) { const fr = benoitRows.filter(placeMatch); st = { total: fr.length, voix: fr.filter((r) => r.canal === 'voix').length, refuse: fr.filter((r) => r.refuse).length, last: fr.length ? Math.max(...fr.map((r) => r.ts)) : null }; }
+    if (placeFilter || benoitRows.length !== all.length) { const fr = benoitRows.filter(placeMatch); st = { total: fr.length, voix: fr.filter((r) => r.canal === 'voix').length, refuse: fr.filter((r) => r.refuse).length, last: fr.length ? Math.max(...fr.map((r) => r.ts)) : null }; }
     const rowsP = benoitRows.filter(placeMatch);
     const people = count(rowsP, (r) => [r.city || '?', r.region || '', r.country || '', r.net || ''].join('|')).length;
     const rate = st.total ? Math.round((100 * (st.refuse || 0)) / st.total) : 0;
@@ -790,36 +858,38 @@
 
   function render() {
     if (!data) return;
-    const inc = $('incMe').checked, allRows = data.rows.filter((r) => inc || !mine(r)), baseRows = allRows.filter((r) => siteOf(r) !== 'about' && (siteFilter === 'todos' || siteOf(r) === siteFilter)), rows = baseRows.filter(placeMatch);
+    const inc = $('incMe').checked, bots = $('incBots').checked;
+    const allRows = data.rows.filter((r) => (inc || (!mine(r) && !isTest(r))) && (bots || !isBot(r)));
+    const baseRows = allRows.filter((r) => siteOf(r) !== 'about' && (siteFilter === 'todos' || siteOf(r) === siteFilter)), rows = baseRows.filter(placeMatch);
+    const hiddenBots = bots ? 0 : data.rows.filter((r) => (inc || (!mine(r) && !isTest(r))) && isBot(r) && siteOf(r) !== 'about').length;
     updatePlaceBar();
-    // quantas vezes cada pessoa (número do navegador) abriu no período: primeira visita ou retorno
-    const seen = new Map(); for (const r of rows) if (r.vid) seen.set(r.vid, (seen.get(r.vid) || 0) + 1);
+    // aberturas: n-ésima vez que o navegador abriu (para a lista de aberturas)
     const order = new Map(); const nth = new Map();
     for (const r of [...rows].reverse()) { if (!r.vid) continue; const k = (order.get(r.vid) || 0) + 1; order.set(r.vid, k); nth.set(r, k); }
-    const people = seen.size + rows.filter((r) => !r.vid).length;
-    const durs = rows.map((r) => r.dur).filter((d) => d > 0);
-    const viauRows = allRows.filter((r) => placeMatch(r) && siteOf(r) === 'viau');
-    const viauPeople = new Set(viauRows.filter((r) => r.vid).map((r) => r.vid)).size + viauRows.filter((r) => !r.vid).length;
-    const dioramaPeople = new Set(rows.filter((r) => r.vid).map((r) => r.vid)).size + rows.filter((r) => !r.vid).length;
-    const backPeople = [...seen.values()].filter((n) => n > 1).length;
-    const avgDur = durs.length ? durs.reduce((a, b) => a + b, 0) / durs.length : 0;
-    const retRate = people ? Math.round((100 * backPeople) / people) : 0;
-    $('fVisits').textContent = fmtN.format(rows.length);
-    $('fVisitsSub').textContent = siteFilter === 'todos' ? `${fmtN.format(rows.filter((r) => siteOf(r) === 'diorama').length)} no diorama · ${fmtN.format(viauRows.length)} no Viau` : (siteFilter === 'viau' ? 'só o Terminal Viau' : 'só o diorama');
+    // visitas (aberturas a menos de 30 min uma da outra) e pessoas (navegadores)
+    const sess = toSessions(rows), ppl = toPeople(sess);
+    const people = ppl.length, backPeople = ppl.filter((p) => p.visits > 1).length;
+    const sDurs = sess.map((s) => s.dur).filter((d) => d > 0), medDur = median(sDurs), avgDur = sDurs.length ? sDurs.reduce((a, b) => a + b, 0) / sDurs.length : 0;
+    const engaged = sess.filter((s) => s.dur >= 120).length;
+    const liPeople = ppl.filter((p) => p.src === 'LinkedIn').length;
+    const orgPeople = ppl.filter((p) => netKind(p.r.net) === 'organizacao');
+    const orgNames = count(orgPeople, (p) => p.r.net);
+    const viauSess = sess.filter((s) => s.sites.has('viau')).length, dioSess = sess.filter((s) => s.sites.has('diorama')).length;
     $('fPeople').textContent = fmtN.format(people);
-    $('fPeopleSub').textContent = people ? `${(rows.length / people).toFixed(1)} visita${(rows.length / people) >= 1.95 ? 's' : ''} por pessoa` : '';
-    $('fViau').textContent = fmtN.format(viauPeople);
-    $('fViauSub').textContent = dioramaPeople ? `${fmtN.format(viauRows.length)} visita${viauRows.length === 1 ? '' : 's'} · ${fmtN.format(dioramaPeople)} no diorama` : (viauPeople ? 'só no Terminal Viau' : 'nenhuma no período');
-    $('fReturn').textContent = fmtN.format(backPeople);
-    $('fReturnSub').textContent = people ? `${retRate}% de quem veio` : '';
-    $('fTime').textContent = avgDur ? fmtDur(avgDur) : '–';
-    $('fTimeSub').textContent = durs.length ? `${durs.length} visita${durs.length === 1 ? '' : 's'} com tempo medido` : 'sem tempo medido';
-    const linkedN = rows.filter(isLinkedIn).length;
-    $('fLinked').textContent = fmtN.format(linkedN);
-    $('fLinkedSub').textContent = rows.length ? `${Math.round((100 * linkedN) / rows.length)}% das visitas` : '';
+    $('fPeopleSub').textContent = people ? `${fmtN.format(people - backPeople)} novas · ${fmtN.format(backPeople)} voltaram` : '';
+    $('fVisits').textContent = fmtN.format(sess.length);
+    $('fVisitsSub').textContent = sess.length ? `${fmtN.format(rows.length)} páginas abertas · ${siteFilter === 'todos' ? `${dioSess} no diorama · ${viauSess} no Viau` : siteFilter === 'viau' ? 'só o Terminal Viau' : 'só o diorama'}` : '';
+    $('fTime').textContent = medDur ? fmtDur(medDur) : '–';
+    $('fTimeSub').textContent = sDurs.length ? `mediana · média ${fmtDur(avgDur)}` : 'sem tempo medido';
+    $('fEngaged').textContent = sess.length ? `${Math.round((100 * engaged) / sess.length)}%` : '–';
+    $('fEngagedSub').textContent = sess.length ? `${engaged} de ${sess.length} visitas` : '';
+    $('fLinked').textContent = fmtN.format(liPeople);
+    $('fLinkedSub').textContent = people ? `${Math.round((100 * liPeople) / people)}% das pessoas` : '';
+    $('fOrgs').textContent = fmtN.format(orgNames.length);
+    $('fOrgsSub').textContent = orgNames.length ? `${orgNames.slice(0, 2).map((o) => o.k).join(' · ')}` : 'nenhuma no período';
 
     // por dia (horário de Montréal), com os dias sem visita
-    const byDay = count(rows, (r) => dayKey(r.ts)), dm = new Map(byDay.map((e) => [e.k, e.n]));
+    const byDay = count(sess.map((s) => s.first), (r) => dayKey(r.ts)), dm = new Map(byDay.map((e) => [e.k, e.n]));
     const span = Math.min(days, 90), list = [];
     for (let i = span - 1; i >= 0; i--) { const k = dayKey(data.now - i * 864e5); list.push([k, dm.get(k) || 0]); }
     const top = Math.max(1, ...list.map((d) => d[1]));
@@ -829,33 +899,77 @@
 
     // visitas por hora do dia (horário de Montréal)
     const hourCount = new Array(24).fill(0);
-    for (const r of rows) hourCount[hourOf(r.ts)]++;
+    for (const s of sess) hourCount[hourOf(s.start)]++;
     const hourTop = Math.max(1, ...hourCount);
     $('chartHour').innerHTML = hourCount.map((n, h) => `<div class="bar" title="${h}h: ${n} visita${n === 1 ? '' : 's'}"><i class="${n ? '' : 'zero'}" style="height:${n ? Math.max(4, (n / hourTop) * 100) : 2}%"></i></div>`).join('');
 
     // leitura rápida: o que os números querem dizer
     const peakDay = [...byDay].sort((a, b) => b.n - a.n)[0] || null;
     const peakHour = hourCount.indexOf(hourTop);
-    const topCity = count(rows, (r) => [r.city || '?', country(r.country)].join(', ')).sort((a, b) => b.n - a.n)[0] || null;
-    const topSrc = count(rows, origin).sort((a, b) => b.n - a.n)[0] || null;
-    const mob = rows.filter((r) => /mobile|tablet|celular|phone/i.test((r.kind || '') + ' ' + (r.os || ''))).length;
-    const sun = [0, 6, 0, 0, 0, 0, 0, 6, 0].length && null; // placeholder removido abaixo
+    const topCity = count(ppl.map((p) => p.r), (r) => [r.city || '?', country(r.country)].join(', '))[0] || null;
+    const topSrc = count(ppl, (p) => p.src)[0] || null;
+    const mob = ppl.filter((p) => /celular|tablet|mobile/i.test(p.r.kind || '')).length;
+    const best = [...ppl].sort((a, b) => b.dur - a.dur)[0] || null;
     const parts = [
-      ['Dia de pico', peakDay ? `${short(peakDay.k)} · ${peakDay.n} visita${peakDay.n === 1 ? '' : 's'}` : '–', peakDay ? 'dia com mais acessos' : ''],
-      ['Hora de pico', rows.length ? `${peakHour}h · ${hourTop} visita${hourTop === 1 ? '' : 's'}` : '–', rows.length ? 'horário de Montréal' : ''],
-      ['Cidade que mais veio', topCity ? `${topCity.k}` : '–', topCity ? `${topCity.n} visita${topCity.n === 1 ? '' : 's'} (${Math.round((100 * topCity.n) / rows.length)}%)` : ''],
-      ['De onde veio', topSrc ? `${topSrc.k}` : '–', topSrc ? `${topSrc.n} visita${topSrc.n === 1 ? '' : 's'} · ${Math.round((100 * topSrc.n) / rows.length)}% do total` : ''],
-      ['Celular', rows.length ? `${Math.round((100 * mob) / rows.length)}%` : '–', rows.length ? `${mob} de ${rows.length} visitas no celular` : ''],
-      ['Retorno', people ? `${retRate}%` : '–', people ? `${backPeople} de ${people} pessoas voltaram` : '']
+      ['Dia de pico', peakDay ? `${short(peakDay.k)} · ${peakDay.n} visita${peakDay.n === 1 ? '' : 's'}` : '–', peakDay ? 'dia com mais visitas' : ''],
+      ['Hora de pico', sess.length ? `${peakHour}h · ${hourTop} visita${hourTop === 1 ? '' : 's'}` : '–', sess.length ? 'horário de Montréal' : ''],
+      ['Cidade que mais veio', topCity ? topCity.k : '–', topCity ? `${topCity.n} pessoa${topCity.n === 1 ? '' : 's'} (${Math.round((100 * topCity.n) / people)}%)` : ''],
+      ['Principal origem', topSrc ? topSrc.k : '–', topSrc ? `${topSrc.n} pessoa${topSrc.n === 1 ? '' : 's'} · ${Math.round((100 * topSrc.n) / people)}%` : ''],
+      ['Quem mais explorou', best && best.dur ? `${best.r.city || '?'} · ${fmtDur(best.dur)}` : '–', best && best.dur ? `${best.r.net || 'rede não informada'} · ${best.visits} visita${best.visits === 1 ? '' : 's'}` : ''],
+      ['Celular', people ? `${Math.round((100 * mob) / people)}%` : '–', people ? `${mob} de ${people} pessoas` : ''],
     ];
+    if (hiddenBots) parts.push(['Robôs fora da conta', `${hiddenBots}`, 'aberturas de servidor sem tempo na página']);
     $('insights').innerHTML = parts.map(([k, v, em]) => `<div class="insight"><span>${esc(k)}</span><b>${esc(v)}</b>${em ? `<em>${esc(em)}</em>` : ''}</div>`).join('');
 
-    const cities = count(baseRows, (r) => [r.city || '?', r.region || '', r.country || ''].join('|'));
+    const baseSess = toSessions(baseRows);
+    const cities = count(baseSess.map((s) => s.first), (r) => [r.city || '?', r.region || '', r.country || ''].join('|'));
     placeTable('tCities', ['Cidade', 'Visitas'], cities, 'city');
-    placeTable('tCountries', ['País', 'Visitas'], count(baseRows, (r) => r.country || ''), 'country');
-    table('tSources', ['Origem', 'Visitas'], count(baseRows, origin), (it) => `<td>${esc(it.k)}</td><td class="n">${it.n}</td>`);
-    table('tNets', ['Rede (operadora ou empresa)', 'Visitas'], count(baseRows, (r) => r.net || 'não informada'), (it) => `<td>${esc(it.k)}</td><td class="n">${it.n}</td>`);
-    table('tDevices', ['Aparelho', 'Visitas'], count(baseRows, (r) => `${r.kind || '?'} · ${r.br || '?'}`), (it) => `<td>${esc(it.k)}<div class="sub">${esc(it.r.os || '')}</div></td><td class="n">${it.n}</td>`);
+    placeTable('tCountries', ['País', 'Visitas'], count(baseSess.map((s) => s.first), (r) => r.country || ''), 'country');
+    const SRC_NOTE = { 'direto': 'link copiado, favorito, mensagem ou app que não informa a origem', 'LinkedIn': 'post, mensagem ou app do LinkedIn', 'Microsoft Teams / Outlook': 'link compartilhado no Teams ou num e-mail' };
+    table('tSources', ['Origem', 'Pessoas'], count(ppl, (p) => p.src), (it) => `<td>${esc(it.k)}${SRC_NOTE[it.k] ? `<div class="sub">${esc(SRC_NOTE[it.k])}</div>` : ''}</td><td class="n">${it.n}</td>`);
+    const STAY = [['menos de 30 s', 0, 30], ['30 s a 2 min', 30, 120], ['2 a 10 min', 120, 600], ['mais de 10 min', 600, 1e9]];
+    const stay = STAY.map(([k, a, b]) => ({ k, n: sess.filter((s) => s.dur >= a && s.dur < b && s.dur > 0).length }));
+    const noTime = sess.filter((s) => !s.dur).length;
+    if (noTime) stay.push({ k: 'sem tempo medido', n: noTime });
+    const stayMax = Math.max(1, ...stay.map((s) => s.n));
+    $('tStay').innerHTML = sess.length ? '<tr><th>Tempo na visita</th><th class="n">Visitas</th></tr>' + stay.map((s) => `<tr class="share" style="--p:${(s.n / stayMax) * 100}%"><td>${esc(s.k)}</td><td class="n">${s.n}</td></tr>`).join('') : '<tr><td class="empty">Nenhuma visita no período.</td></tr>';
+    table('tDevices', ['Aparelho', 'Pessoas'], count(ppl.map((p) => p.r), (r) => `${r.kind || '?'} · ${r.br || '?'}`), (it) => `<td>${esc(it.k)}<div class="sub">${esc(it.r.os || '')}</div></td><td class="n">${it.n}</td>`);
+
+    // quem são os visitantes: uma linha por pessoa
+    const tag = (p) => {
+      const k = netKind(p.r.net), t = [];
+      if (k === 'organizacao') t.push('<span class="tag org">empresa / instituição</span>');
+      else if (k === 'proxy') t.push('<span class="tag org">rede corporativa ou VPN</span>');
+      else if (k === 'relay') t.push('<span class="tag">Private Relay</span>');
+      if (p.src === 'LinkedIn') t.push('<span class="tag li">LinkedIn</span>');
+      if (p.dur >= 600) t.push('<span class="tag hot">explorou muito</span>');
+      if (isBot(p.r)) t.push('<span class="tag bot">robô provável</span>');
+      if (mine(p.r)) t.push('<span class="me-tag">você</span>');
+      return t.join('');
+    };
+    const siteNames = (p) => ['diorama', 'viau'].filter((s) => p.sites.has(s)).map((s) => (s === 'viau' ? 'Viau' : 'Diorama')).join(' + ');
+    $('tPeople').innerHTML = ppl.length
+      ? '<tr><th>Pessoa</th><th>Rede</th><th>Origem</th><th>Aparelho</th><th>Sites</th><th class="n">Visitas</th><th class="n">Tempo total</th><th>Primeira vez</th><th>Última vez</th></tr>' +
+        ppl.slice(0, 150).map((p) => `<tr${isBot(p.r) ? ' class="bot-row"' : ''}><td class="cell-place${placeSelCity(p.r) ? ' sel' : ''}" data-kind="city" data-city="${esc(p.r.city || '')}" data-region="${esc(p.r.region || '')}" data-country="${esc(p.r.country || '')}" title="Clique para filtrar por esta cidade">${esc(p.r.city || '?')}, ${esc(country(p.r.country))}${tag(p)}</td><td>${esc(p.r.net || '–')}</td><td>${esc(p.src)}</td><td>${esc(p.r.kind || '?')} · ${esc(p.r.br || '?')}</td><td>${esc(siteNames(p))}</td><td class="n">${p.visits}</td><td class="n">${fmtDur(p.dur)}</td><td>${fmtWhen(p.first)}</td><td>${fmtWhen(p.last)}</td></tr>`).join('')
+      : '<tr><td class="empty">Nenhuma pessoa no período.</td></tr>';
+    $('tPeople').querySelectorAll('td.cell-place').forEach((td) => td.onclick = () => togglePlace({ kind: 'city', city: td.dataset.city || '', region: td.dataset.region || '', country: td.dataset.country || '' }));
+    $('peopleNote').textContent = `${people} pessoa${people === 1 ? '' : 's'} · mais recentes primeiro · clique na cidade para filtrar${hiddenBots ? ` · ${hiddenBots} abertura${hiddenBots === 1 ? '' : 's'} de robô fora da lista` : ''}`;
+
+    // empresas e instituições: redes que não são operadoras (prefeitura, banco, escola, empresa, proxy corporativo)
+    const orgs = new Map();
+    for (const p of ppl) {
+      const k = netKind(p.r.net); if (k !== 'organizacao' && k !== 'proxy') continue;
+      const o = orgs.get(p.r.net) || { net: p.r.net, kind: k, people: 0, visits: 0, dur: 0, last: 0, cities: new Set(), li: 0 };
+      o.people++; o.visits += p.visits; o.dur += p.dur; o.last = Math.max(o.last, p.last); o.cities.add(p.r.city || '?'); if (p.src === 'LinkedIn') o.li++;
+      orgs.set(p.r.net, o);
+    }
+    const orgList = [...orgs.values()].sort((a, b) => (a.kind === 'proxy') - (b.kind === 'proxy') || b.dur - a.dur || b.visits - a.visits);   // empresas reais primeiro, proxies depois
+    $('tOrgs').innerHTML = orgList.length
+      ? '<tr><th>Rede</th><th>Cidade</th><th class="n">Pessoas</th><th class="n">Visitas</th><th class="n">Tempo total</th><th>Última vez</th></tr>' +
+        orgList.map((o) => `<tr><td>${esc(o.net)}${o.kind === 'proxy' ? '<div class="sub">proxy corporativo ou VPN: a empresa por trás não aparece</div>' : ''}${o.li ? '<span class="tag li">LinkedIn</span>' : ''}</td><td>${esc([...o.cities].join(', '))}</td><td class="n">${o.people}</td><td class="n">${o.visits}</td><td class="n">${fmtDur(o.dur)}</td><td>${fmtWhen(o.last)}</td></tr>`).join('')
+      : '<tr><td class="empty">Nenhuma empresa ou instituição no período.</td></tr>';
+    table('tNetKinds', ['Conexão', 'Pessoas'], count(ppl, (p) => KIND_LABEL[netKind(p.r.net)]), (it) => `<td>${esc(it.k)}</td><td class="n">${it.n}</td>`);
+    $('netKindNote').textContent = 'A rede vem do endereço IP: empresas e instituições aparecem quando a pessoa usa a internet do trabalho. Em casa ou no celular aparece só a operadora.';
 
     const recent = rows.slice(0, 200);
     $('tRecent').innerHTML = recent.length

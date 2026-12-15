@@ -492,7 +492,7 @@ export default {
       if (body.length > 4000) return json({ error: 'pergunta longa demais' }, 413, cors);
       let b; try { b = JSON.parse(body); } catch (e) { return json({ error: 'formato' }, 400, cors); }
       const cf = req.cf || {};
-      const r = await env.STATS.get(env.STATS.idFromName('visitas')).fetch(new Request('https://stats/benoit-q', { method: 'POST', body: JSON.stringify({ q: b.q, canal: b.canal, sujet: b.sujet, refuse: b.refuse, rep: b.rep, lang: b.lang, geo: { country: cf.country || null, region: cf.region || null, city: cf.city || null, net: cf.asOrganization || null } }) }));
+      const r = await env.STATS.get(env.STATS.idFromName('visitas')).fetch(new Request('https://stats/benoit-q', { method: 'POST', body: JSON.stringify({ q: b.q, canal: b.canal, sujet: b.sujet, refuse: b.refuse, rep: b.rep, lang: b.lang, me: !!b.me, geo: { country: cf.country || null, region: cf.region || null, city: cf.city || null, net: cf.asOrganization || null } }) }));
       return new Response(r.body, { status: r.status, headers: { 'Content-Type': 'application/json; charset=utf-8', ...cors } });
     }
     if (url.pathname === '/api/benoit') {
@@ -1192,6 +1192,7 @@ export class Stats extends DurableObject {
       lang TEXT, vid TEXT, country TEXT, region TEXT, city TEXT, net TEXT, read INTEGER DEFAULT 0)`);
     // perguntas feitas ao Benoît no diorama (voz): monitoramento na página /painel/
     this.sql.exec(`CREATE TABLE IF NOT EXISTS benoit (id INTEGER PRIMARY KEY AUTOINCREMENT, ts INTEGER NOT NULL, canal TEXT, q TEXT NOT NULL, sujet TEXT, refuse INTEGER DEFAULT 0, rep TEXT, lang TEXT, country TEXT, region TEXT, city TEXT, net TEXT)`);
+    try { this.sql.exec('ALTER TABLE benoit ADD COLUMN me INTEGER DEFAULT 0'); } catch (e) { /* coluna já existe: conversas do dono ficam marcadas e saem do painel */ }
   }
   async fetch(req) {
     const url = new URL(req.url);
@@ -1250,9 +1251,9 @@ export class Stats extends DurableObject {
       let b; try { b = await req.json(); } catch (e) { return json({ error: 'formato' }, 400); }
       const q = typeof b.q === 'string' ? b.q.trim() : '';
       if (q.length < 1 || q.length > 500) return json({ error: 'pergunta vazia ou longa demais' }, 400);
-      this.sql.exec('INSERT INTO benoit (ts, canal, q, sujet, refuse, rep, lang, country, region, city, net) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+      this.sql.exec('INSERT INTO benoit (ts, canal, q, sujet, refuse, rep, lang, country, region, city, net, me) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
         Date.now(), clip(b.canal, 10) || 'voix', q, clip(b.sujet, 80), b.refuse ? 1 : 0, clip(b.rep, 1200), clip(b.lang, 12),
-        (b.geo && b.geo.country) || null, (b.geo && b.geo.region) || null, (b.geo && b.geo.city) || null, clip(b.geo && b.geo.net, 80));
+        (b.geo && b.geo.country) || null, (b.geo && b.geo.region) || null, (b.geo && b.geo.city) || null, clip(b.geo && b.geo.net, 80), b.me ? 1 : 0);
       if (Math.random() < 0.02) this.sql.exec('DELETE FROM benoit WHERE ts < ?', Date.now() - 400 * 864e5);
       return json({ ok: true });
     }

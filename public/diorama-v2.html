@@ -9784,7 +9784,7 @@ function benoitSave() { try { localStorage.setItem('mtl-benoit-log-v1', JSON.str
 function benoitReport(entry) {   // monitoramento no Painel (/painel/): cada pergunta vai ao Worker (lugar das visitas)
   try {
     const base = String(window.LIVE_API || '').replace(/\/+$/, '');
-    fetch(base + '/api/benoit', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ q: entry.q, canal: entry.canal, sujet: entry.sujet, refuse: !!entry.refuse, rep: String(entry.rep || '').slice(0, 1200), lang: I18N_LANG || '' }), keepalive: true }).catch(() => {});
+    fetch(base + '/api/benoit', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ q: entry.q, canal: entry.canal, sujet: entry.sujet, refuse: !!entry.refuse, rep: String(entry.rep || '').slice(0, 1200), lang: I18N_LANG || '', me: (() => { try { return localStorage.getItem('ml-me') === '1'; } catch (e) { return false; } })() }), keepalive: true }).catch(() => {});
   } catch (e) {}
 }
 function benoitRefreshSch() {   // o horário pode estar fechado no explorar: recalcula contagens/km na hora da pergunta, sem inventar
