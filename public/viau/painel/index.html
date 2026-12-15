@@ -91,6 +91,13 @@
   .bar { flex: 1 1 0; min-width: 2px; display: flex; flex-direction: column; justify-content: flex-end; height: 100%; }
   .bar i { display: block; background: linear-gradient(180deg, #ff8a4d, var(--accent)); border-radius: 3px 3px 0 0; min-height: 2px; opacity: 0.92; }
   .bar i.zero { background: var(--line); }
+  .bar .lbl { font: 600 10.5px var(--mono); color: var(--muted); text-align: center; margin-bottom: 3px; }
+  .bar.now i { background: linear-gradient(180deg, #7fe0c4, var(--ok)); }
+  .bar.now .lbl { color: var(--ok); }
+  .today-list { max-height: 260px; }
+  .recent.today-list table { min-width: 0; }
+  .recent.today-list td { white-space: normal; }
+  .recent.today-list td:first-child { white-space: nowrap; }
   .bar:hover i { opacity: 1; filter: brightness(1.15); }
   .axis { display: flex; justify-content: space-between; color: var(--faint); font: 500 11.5px var(--mono); margin-top: 7px; }
   .hourchart { display: grid; grid-template-columns: repeat(24, 1fr); align-items: end; gap: 2px; height: 104px; margin-top: 4px; }
@@ -322,12 +329,18 @@
       <section class="card span-7"><h2>Onde estão <small id="mapNote"></small></h2><div id="map"></div></section>
 
       <section class="card span-5">
-        <h2>Visitas por dia <small id="chartNote"></small></h2>
+        <h2><span id="chartTitle">Visitas por dia</span> <small id="chartNote"></small></h2>
         <div class="chart" id="chart"></div>
-        <div class="axis"><span id="axFrom"></span><span id="axTo"></span></div>
-        <h2 style="margin-top:18px">Por hora <small>horário de Montréal</small></h2>
-        <div class="hourchart" id="chartHour"></div>
-        <div class="hour-axis"><span>0h</span><span>6h</span><span>12h</span><span>18h</span><span>23h</span></div>
+        <div class="axis"><span id="axFrom"></span><span id="axMid"></span><span id="axTo"></span></div>
+        <div id="hourBlock">
+          <h2 style="margin-top:18px">Por hora <small>horário de Montréal</small></h2>
+          <div class="hourchart" id="chartHour"></div>
+          <div class="hour-axis"><span>0h</span><span>6h</span><span>12h</span><span>18h</span><span>23h</span></div>
+        </div>
+        <div id="todayBlock" hidden>
+          <h2 style="margin-top:18px">Horários de hoje <small id="todayNote">horário de Montréal · mais recentes primeiro</small></h2>
+          <div class="recent today-list"><table id="tToday"></table></div>
+        </div>
       </section>
 
       <section class="card span-4"><h2>Leitura rápida</h2><div class="insights" id="insights"></div></section>
@@ -888,14 +901,38 @@
     $('fOrgs').textContent = fmtN.format(orgNames.length);
     $('fOrgsSub').textContent = orgNames.length ? `${orgNames.slice(0, 2).map((o) => o.k).join(' · ')}` : 'nenhuma no período';
 
-    // por dia (horário de Montréal), com os dias sem visita
-    const byDay = count(sess.map((s) => s.first), (r) => dayKey(r.ts)), dm = new Map(byDay.map((e) => [e.k, e.n]));
-    const span = Math.min(days, 90), list = [];
-    for (let i = span - 1; i >= 0; i--) { const k = dayKey(data.now - i * 864e5); list.push([k, dm.get(k) || 0]); }
-    const top = Math.max(1, ...list.map((d) => d[1]));
-    $('chart').innerHTML = list.map(([k, n]) => `<div class="bar" title="${k.split('-').reverse().slice(0, 2).join('/')}: ${n} visita${n === 1 ? '' : 's'}"><i class="${n ? '' : 'zero'}" style="height:${n ? Math.max(3, (n / top) * 100) : 1.5}%"></i></div>`).join('');
+    // Hoje: as visitas de hoje hora a hora (com o número em cima) e a lista com o horário de cada uma.
+    // Nos outros períodos: visitas por dia.
     const short = (k) => k.split('-').reverse().slice(0, 2).join('/');
-    $('axFrom').textContent = short(list[0][0]); $('axTo').textContent = days === 1 ? 'hoje' : short(list[list.length - 1][0]);
+    const byDay = count(sess.map((s) => s.first), (r) => dayKey(r.ts)), dm = new Map(byDay.map((e) => [e.k, e.n]));
+    const todayMode = days === 1;
+    $('hourBlock').hidden = todayMode; $('todayBlock').hidden = !todayMode;
+    if (todayMode) {
+      const today = dayKey(data.now), nowH = hourOf(data.now), tSess = sess.filter((s) => dayKey(s.start) === today);
+      const hc = new Array(24).fill(0); for (const s of tSess) hc[hourOf(s.start)]++;
+      const hTop = Math.max(1, ...hc);
+      $('chartTitle').textContent = 'Visitas de hoje, hora a hora';
+      $('chartNote').textContent = `${tSess.length} visita${tSess.length === 1 ? '' : 's'} · horário de Montréal`;
+      $('chart').innerHTML = hc.map((n, hh) => `<div class="bar${hh === nowH ? ' now' : ''}" title="${hh}h: ${n} visita${n === 1 ? '' : 's'}">${n ? `<span class="lbl">${n}</span>` : ''}<i class="${n ? '' : 'zero'}" style="height:${n ? Math.max(4, (n / hTop) * 82) : 1.5}%"></i></div>`).join('');
+      $('axFrom').textContent = '0h'; $('axMid').textContent = '12h'; $('axTo').textContent = '23h';
+      const nthAll = new Map(), cnt = new Map();   // primeira visita da pessoa ou retorno, contando todo o período carregado
+      for (const s of sess) { const k = s.vid || 'x' + s.start; const n = (cnt.get(k) || 0) + 1; cnt.set(k, n); nthAll.set(s, n); }
+      const hm = new Intl.DateTimeFormat('pt-BR', { timeZone: TZ, hour: '2-digit', minute: '2-digit' });
+      $('tToday').innerHTML = tSess.length
+        ? '<tr><th>Hora</th><th>Cidade</th><th>Origem</th><th class="n">Tempo</th></tr>' + [...tSess].reverse().map((s) => {
+            const r = s.first, k = netKind(r.net), sites = ['diorama', 'viau'].filter((x) => s.sites.has(x)).map((x) => (x === 'viau' ? 'Viau' : 'Diorama')).join(' + ');
+            const tags = (k === 'organizacao' ? '<span class="tag org">empresa</span>' : '') + (nthAll.get(s) > 1 ? '<span class="tag">voltou</span>' : '') + (mine(r) ? '<span class="me-tag">você</span>' : '');
+            return `<tr><td><b>${hm.format(s.start)}</b></td><td>${esc(r.city || '?')}, ${esc(country(r.country))}${tags}<div class="sub">${esc(r.net || '')}</div></td><td>${esc(s.src)}<div class="sub">${esc(sites)}</div></td><td class="n">${fmtDur(s.dur)}</td></tr>`;
+          }).join('')
+        : '<tr><td class="empty">Ninguém visitou hoje ainda.</td></tr>';
+    } else {
+      const span = Math.min(days, 90), list = [];
+      for (let i = span - 1; i >= 0; i--) { const k = dayKey(data.now - i * 864e5); list.push([k, dm.get(k) || 0]); }
+      const top = Math.max(1, ...list.map((d) => d[1]));
+      $('chartTitle').textContent = 'Visitas por dia'; $('chartNote').textContent = '';
+      $('chart').innerHTML = list.map(([k, n]) => `<div class="bar" title="${short(k)}: ${n} visita${n === 1 ? '' : 's'}"><i class="${n ? '' : 'zero'}" style="height:${n ? Math.max(3, (n / top) * 100) : 1.5}%"></i></div>`).join('');
+      $('axFrom').textContent = short(list[0][0]); $('axMid').textContent = ''; $('axTo').textContent = short(list[list.length - 1][0]);
+    }
 
     // visitas por hora do dia (horário de Montréal)
     const hourCount = new Array(24).fill(0);
