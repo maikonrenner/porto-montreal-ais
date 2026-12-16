@@ -28,6 +28,9 @@ const ymd = process.argv[2] || new Intl.DateTimeFormat('en-CA', { timeZone: 'Ame
   // page « à propos » de l'auteur (profil, CV en PDF et schéma de fonctionnement de l'app)
   fs.cpSync(path.join(root, 'public', 'about'), path.join(out, 'about'), { recursive: true });
 
+  // le pré face à la croix du mont Royal (scène autonome : tirez un morceau de nuage, il devient un mouton)
+  try { fs.cpSync(path.join(root, 'public', 'prado'), path.join(out, 'prado'), { recursive: true }); } catch (e) { console.log('[hosting] sem a pasta prado (' + e.message + ')'); }
+
   // image de partage (LinkedIn, Open Graph) pour la page du projet
   try { fs.cpSync(path.join(root, 'public', 'social'), path.join(out, 'social'), { recursive: true }); } catch (e) { console.log('[hosting] sem a pasta social (' + e.message + ')'); }
 
