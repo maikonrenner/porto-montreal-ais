@@ -9834,9 +9834,21 @@ document.querySelectorAll('#schSpeed button').forEach((b) => b.addEventListener(
 const BEN = { log: [], dg: null, dgMuted: false, dgStatus: '', pendingQ: null, pendingRep: '', lastBot: '' };
 try { const l = JSON.parse(localStorage.getItem('mtl-benoit-log-v1') || '[]'); if (Array.isArray(l)) BEN.log = l.slice(-120); } catch (e) {}
 function benoitSave() { try { localStorage.setItem('mtl-benoit-log-v1', JSON.stringify(BEN.log.slice(-120))); } catch (e) {} }
+function benoitApiBase() {   // no site publicado, LIVE_API é injetado; em localhost/arquivo, usa o Worker (origem liberada) para o teste aparecer no painel
+  const b = String(window.LIVE_API || '').replace(/\/+$/, '');
+  if (b) return b;
+  try { if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) || location.protocol === 'file:') return 'https://montreal-live-api.maikonrenner.workers.dev'; } catch (e) {}
+  return '';
+}
+function benoitSessao(ev) {   // abertura/falha do Benoît no painel: distingue "ninguém abriu" de "abriu e não perguntou" (microfone recusado, webview sem getUserMedia)
+  try {
+    let vid = null; try { vid = localStorage.getItem('ml-vid'); } catch (e) {}
+    fetch(benoitApiBase() + '/api/benoit-sessao', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ev, vid, lang: I18N_LANG || '', me: (() => { try { return localStorage.getItem('ml-me') === '1'; } catch (e) { return false; } })() }), keepalive: true }).catch(() => {});
+  } catch (e) {}
+}
 function benoitReport(entry) {   // monitoramento no Painel (/painel/): cada pergunta vai ao Worker (lugar das visitas)
   try {
-    const base = String(window.LIVE_API || '').replace(/\/+$/, '');
+    const base = benoitApiBase();
     fetch(base + '/api/benoit', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ q: entry.q, canal: entry.canal, sujet: entry.sujet, refuse: !!entry.refuse, rep: String(entry.rep || '').slice(0, 1200), lang: I18N_LANG || '', me: (() => { try { return localStorage.getItem('ml-me') === '1'; } catch (e) { return false; } })() }), keepalive: true }).catch(() => {});
   } catch (e) {}
 }
@@ -10204,7 +10216,7 @@ function startDeepgramBenoit() {
     const settle = (v) => { if (!settled) { settled = true; resolve(v); } };
     let lang = I18N_LANG === 'en' ? 'en' : 'fr';
     let ended = false, ready = false, ending = false, agentDone = true, warned = false;
-    let playAt = 0, lastSent = 0, lastActivity = Date.now(), startedAt = 0;
+    let playAt = 0, lastSent = 0, lastActivity = Date.now(), startedAt = 0, hadQ = false, sessaoFalha = false;
     let keepAlive = null, clock = null, endTimer = null, logTimer = null;
     let mic = null, ws = null;
     const playing = new Set(), cancelled = new Set();
@@ -10232,6 +10244,8 @@ function startDeepgramBenoit() {
     function finish(error) {
       if (ended) return;
       ended = true;
+      if (sessaoFalha) benoitSessao('erro');   // microfone recusado, serviço indisponível: abriu e falhou, sem pergunta
+      else if (ready && !hadQ) benoitSessao('sem-pergunta');   // sessão encerrou sem nenhuma pergunta concluída
       flushTurn();
       clearInterval(keepAlive); clearInterval(clock); clearTimeout(endTimer);
       try { mic && mic.getTracks().forEach((t) => t.stop()); } catch (e) {}
@@ -10308,7 +10322,7 @@ function startDeepgramBenoit() {
           try { msg = JSON.parse(e.data); } catch (err) { return; }
           switch (msg.type) {
             case 'SettingsApplied':
-              ready = true; agentDone = false; startedAt = Date.now(); touch(); benoitDgStatus('speaking'); settle(true);
+              ready = true; agentDone = false; startedAt = Date.now(); touch(); benoitDgStatus('speaking'); settle(true); benoitSessao('abriu');
               clock = setInterval(() => {
                 const now = Date.now(), busy = playing.size > 0 || !agentDone, elapsed = now - startedAt;
                 if (elapsed > 300000) finish();
@@ -10326,6 +10340,7 @@ function startDeepgramBenoit() {
                 if (l && l !== lang && ws && ws.readyState === WebSocket.OPEN) { lang = l; ws.send(JSON.stringify({ type: 'UpdateSpeak', speak: { provider: BEN_SPEAK[l] } })); }
                 BEN.pendingQ = content;
                 BEN.pendingRep = '';
+                hadQ = true;
                 benoitRender();
                 touch();
               } else if (msg.role === 'assistant' && content) {
@@ -10343,12 +10358,13 @@ function startDeepgramBenoit() {
             case 'AgentAudioDone': agentDone = true; drained(); break;
             case 'FunctionCallRequest': touch(); benoitDgStatus('thinking'); (msg.functions || []).forEach((f) => { answerFn(f); }); break;
             case 'FunctionCallCancelled': (msg.functions || []).forEach((f) => cancelled.add(f.id)); break;
-            case 'Error': console.warn('[benoit-deepgram]', msg); finish(ready ? tr3('O assistente encontrou um erro.', 'L’assistant a rencontré une erreur.', 'The assistant hit an error.') : tr3('Serviço de voz indisponível.', 'Service vocal indisponible.', 'Voice service unavailable.')); break;
+            case 'Error': console.warn('[benoit-deepgram]', msg); sessaoFalha = true; finish(ready ? tr3('O assistente encontrou um erro.', 'L’assistant a rencontré une erreur.', 'The assistant hit an error.') : tr3('Serviço de voz indisponível.', 'Service vocal indisponible.', 'Voice service unavailable.')); break;
           }
         };
-        ws.onerror = () => finish(ready ? undefined : tr3('Serviço de voz indisponível.', 'Service vocal indisponible.', 'Voice service unavailable.'));
-        ws.onclose = () => finish(ready ? undefined : tr3('Serviço de voz indisponível.', 'Service vocal indisponible.', 'Voice service unavailable.'));
+        ws.onerror = () => { if (!ready) sessaoFalha = true; finish(ready ? undefined : tr3('Serviço de voz indisponível.', 'Service vocal indisponible.', 'Voice service unavailable.')); };
+        ws.onclose = () => { if (!ready) sessaoFalha = true; finish(ready ? undefined : tr3('Serviço de voz indisponível.', 'Service vocal indisponible.', 'Voice service unavailable.')); };
       } catch (e) {
+        sessaoFalha = true;
         finish(e instanceof Error ? e.message : tr3('Não consegui iniciar a voz.', 'Impossible de démarrer la voix.', 'Couldn’t start the voice.'));
       }
     })();

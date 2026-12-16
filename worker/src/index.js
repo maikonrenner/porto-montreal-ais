@@ -501,6 +501,21 @@ export default {
       const r = await env.STATS.get(env.STATS.idFromName('visitas')).fetch(new Request('https://stats/benoit-q', { method: 'POST', body: JSON.stringify({ q: b.q, canal: b.canal, sujet: b.sujet, refuse: b.refuse, rep: b.rep, lang: b.lang, me: !!b.me, geo: { country: cf.country || null, region: cf.region || null, city: cf.city || null, net: cf.asOrganization || null } }) }));
       return new Response(r.body, { status: r.status, headers: { 'Content-Type': 'application/json; charset=utf-8', ...cors } });
     }
+    // aberturas e falhas do Benoît (abriu, fechou sem pergunta, erro de microfone/serviço): sem chave, com limite;
+    // serve para o painel distinguir "ninguém abriu" de "abriu, mas não concluiu pergunta" (ex.: webview do LinkedIn sem microfone)
+    if (url.pathname === '/api/benoit-sessao' && req.method === 'POST') {
+      if (!ok || isBotUA(req)) return new Response(null, { status: 403 });
+      const ip = req.headers.get('CF-Connecting-IP') || 'x', now = Date.now(), rk = 'benoit-sessao:' + ip;
+      const hits = (RATE.get(rk) || []).filter((t) => now - t < 600e3);
+      if (hits.length >= 60) return new Response(null, { status: 429, headers: cors });
+      hits.push(now); RATE.set(rk, hits); if (RATE.size > 5000) RATE.clear();
+      const body = await req.text();
+      if (body.length > 1000) return new Response(null, { status: 413, headers: cors });
+      const cf = req.cf || {};
+      const geo = { country: cf.country || null, region: cf.region || null, city: cf.city || null, net: cf.asOrganization || null, ua: (req.headers.get('User-Agent') || '').slice(0, 300) };
+      await env.STATS.get(env.STATS.idFromName('visitas')).fetch(new Request('https://stats/benoit-sessao', { method: 'POST', body: JSON.stringify({ body, geo }) }));
+      return new Response(null, { status: 204, headers: cors });
+    }
     if (url.pathname === '/api/benoit') {
       if (!env.ADMIN_KEY || req.headers.get('Authorization') !== 'Bearer ' + env.ADMIN_KEY) return json({ error: 'chave inválida' }, 401, cors);
       const r = await env.STATS.get(env.STATS.idFromName('visitas')).fetch(new Request('https://stats/benoit', { method: req.method, body: req.method === 'POST' ? await req.text() : undefined }));
@@ -1201,6 +1216,9 @@ export class Stats extends DurableObject {
     // perguntas feitas ao Benoît no diorama (voz): monitoramento na página /painel/
     this.sql.exec(`CREATE TABLE IF NOT EXISTS benoit (id INTEGER PRIMARY KEY AUTOINCREMENT, ts INTEGER NOT NULL, canal TEXT, q TEXT NOT NULL, sujet TEXT, refuse INTEGER DEFAULT 0, rep TEXT, lang TEXT, country TEXT, region TEXT, city TEXT, net TEXT)`);
     try { this.sql.exec('ALTER TABLE benoit ADD COLUMN me INTEGER DEFAULT 0'); } catch (e) { /* coluna já existe: conversas do dono ficam marcadas e saem do painel */ }
+    // aberturas/falhas do Benoît: quem abriu a voz mas não concluiu pergunta (conta separada das perguntas)
+    this.sql.exec(`CREATE TABLE IF NOT EXISTS benoit_sessao (id INTEGER PRIMARY KEY AUTOINCREMENT, ts INTEGER NOT NULL, ev TEXT NOT NULL, me INTEGER DEFAULT 0, vid TEXT,
+      lang TEXT, country TEXT, region TEXT, city TEXT, net TEXT, kind TEXT, br TEXT)`);
   }
   async fetch(req) {
     const url = new URL(req.url);
@@ -1265,6 +1283,17 @@ export class Stats extends DurableObject {
       if (Math.random() < 0.02) this.sql.exec('DELETE FROM benoit WHERE ts < ?', Date.now() - 400 * 864e5);
       return json({ ok: true });
     }
+    if (url.pathname === '/benoit-sessao') {
+      const { body, geo } = await req.json();
+      let b; try { b = JSON.parse(body); } catch (e) { return new Response(null, { status: 400 }); }
+      const ev = ['abriu', 'sem-pergunta', 'erro'].includes(b.ev) ? b.ev : 'abriu';
+      const dv = device(geo.ua || '');
+      this.sql.exec(`INSERT INTO benoit_sessao (ts, ev, me, vid, lang, country, region, city, net, kind, br)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, Date.now(), ev, b.me ? 1 : 0, clip(b.vid, 40), clip(b.lang, 12),
+        geo.country, geo.region, geo.city, clip(geo.net, 80), dv.kind, dv.br);
+      if (Math.random() < 0.02) this.sql.exec('DELETE FROM benoit_sessao WHERE ts < ?', Date.now() - 400 * 864e5);
+      return new Response(null, { status: 204 });
+    }
     if (url.pathname === '/benoit') {
       if (req.method === 'POST') {
         let b; try { b = await req.json(); } catch (e) { return json({ error: 'formato' }, 400); }
@@ -1272,9 +1301,12 @@ export class Stats extends DurableObject {
         if (b.action === 'delete') this.sql.exec('DELETE FROM benoit WHERE id = ?', id);
         else return json({ error: 'ação' }, 400);
       }
-      const rows = this.sql.exec('SELECT * FROM benoit ORDER BY ts DESC LIMIT 300').toArray();
-      const tot = this.sql.exec("SELECT COUNT(*) AS n, SUM(canal = 'voix') AS v, SUM(refuse) AS r, MAX(ts) AS last FROM benoit").toArray()[0] || {};
-      return json({ rows, stats: { total: tot.n || 0, voix: tot.v || 0, refuse: tot.r || 0, last: tot.last || null } });
+      const days = Math.max(1, Math.min(400, +url.searchParams.get('days') || 400));
+      const cut = Date.now() - days * 864e5;
+      const rows = this.sql.exec('SELECT * FROM benoit WHERE ts >= ? ORDER BY ts DESC LIMIT 300', cut).toArray();
+      const tot = this.sql.exec("SELECT COUNT(*) AS n, SUM(canal = 'voix') AS v, SUM(refuse) AS r, MAX(ts) AS last FROM benoit WHERE ts >= ?", cut).toArray()[0] || {};
+      const sessions = this.sql.exec('SELECT ts, ev, me, vid, lang, country, region, city, net, kind, br FROM benoit_sessao WHERE ts >= ? ORDER BY ts DESC LIMIT 500', cut).toArray();
+      return json({ rows, stats: { total: tot.n || 0, voix: tot.v || 0, refuse: tot.r || 0, last: tot.last || null }, sessions });
     }
     if (url.pathname === '/rows') {
       const days = Math.max(1, Math.min(400, +url.searchParams.get('days') || 30));
@@ -1288,7 +1320,7 @@ export class Stats extends DurableObject {
     if (url.pathname === '/purge') {   // apaga as visitas de um navegador (sid) ou de um número de teste (vid), usado só para limpar testes
       const sid = url.searchParams.get('sid') || '', vid = url.searchParams.get('vid') || '';
       if (sid) { this.sql.exec('DELETE FROM hits WHERE sid = ?', sid); this.sql.exec('DELETE FROM cv WHERE sid = ?', sid); }
-      if (vid) { this.sql.exec('DELETE FROM hits WHERE vid = ?', vid); this.sql.exec('DELETE FROM cv WHERE vid = ?', vid); }
+      if (vid) { this.sql.exec('DELETE FROM hits WHERE vid = ?', vid); this.sql.exec('DELETE FROM cv WHERE vid = ?', vid); this.sql.exec('DELETE FROM benoit_sessao WHERE vid = ?', vid); }
       return new Response(null, { status: 204 });
     }
     return new Response(null, { status: 404 });

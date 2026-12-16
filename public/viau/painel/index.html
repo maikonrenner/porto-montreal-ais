@@ -619,18 +619,18 @@
     document.title = (d.unread ? `(${d.unread}) ` : '') + 'Painel · Montréal Live';
   }
 
-  // perguntas feitas ao Benoît por voz no diorama (independem do período escolhido)
+  // perguntas feitas ao Benoît por voz no diorama (mesmo período do resto do painel; o dono fica fora salvo marcar "Incluir minhas visitas")
   async function loadBenoit(action) {
     const key = ls.get('ml-panel-key'); if (!key) return;
     try {
-      const url = action ? `${API}/api/benoit` : `${API}/api/benoit?days=${days}`;   // mesmo período do resto do painel
+      const url = `${API}/api/benoit?days=${days}`;   // mesmo período do resto do painel (também nas ações de apagar)
       const r = await fetch(url, action ? { method: 'POST', headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' }, body: JSON.stringify(action) } : { headers: { Authorization: 'Bearer ' + key }, cache: 'no-store' });
       if (!r.ok) throw new Error('HTTP ' + r.status);
       renderBenoit(await r.json());
     } catch (e) { $('benoitCount').textContent = '(não foi possível carregar agora)'; }
   }
   // Benoît (desenho do histórico de voz do AeroPlan): KPIs + abas Resumo/Conversas/Pessoas/Palavras; conversa abre em modal
-  let benoitRows = [], benoitStats = {}, benoitTab = 'conv', benoitAll = false, benoitWord = '', benoitOnlyRef = false;
+  let benoitRows = [], benoitStats = {}, benoitTab = 'conv', benoitAll = false, benoitWord = '', benoitOnlyRef = false, benoitSess = { total: 0, abriu: 0, sem: 0, erro: 0 };
   const benoitSearch = () => ($('benoitQ') ? $('benoitQ').value.trim().toLowerCase() : '');
   const benNormTxt = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
   const BEN_STOP = new Set(('le la les un une des du de et ou a au aux en dans sur pour par avec sans ce cet cette ces mon ma mes ton ta tes son sa ses notre nos votre vos leur leurs je tu il elle on nous vous ils elles me te se moi toi lui y est sont etait etaient etre avoir ai as ont avait fait faire fais que qui quoi dont ou quand comment pourquoi combien quel quelle quels quelles plus moins tres trop bien mal oui non merci bonjour salut svp the and or of to in on for with is are was were be been it this that these those my your his her our their i you he she we they me him them what how why when where which who do does did can could would should will just please thanks thank hello hi yes no not so very too much many some any from at by about as if than then there here').split(' '));
@@ -657,7 +657,12 @@
     const rate = st.total ? Math.round((100 * (st.refuse || 0)) / st.total) : 0;
     const voiceRate = st.total ? Math.round((100 * (st.voix || 0)) / st.total) : 0;
     const periodTxt = days === 1 ? 'hoje' : `${days} dias`;
-    $('benoitCount').innerHTML = st.total ? `${fmtN.format(st.total)} pergunta${st.total === 1 ? '' : 's'} · ${fmtN.format(st.voix || 0)} por voz · <b>${fmtN.format(st.refuse || 0)} fora de assunto</b>${placeFilter ? ` · filtrado por <b>${esc(placeLabel())}</b>` : ''}` : '';
+    const sess = (d.sessions || []).filter((r) => ($('incMe').checked || !r.me) && placeMatch(r));
+    benoitSess = { total: sess.filter((r) => r.ev === 'abriu').length, sem: sess.filter((r) => r.ev === 'sem-pergunta').length, erro: sess.filter((r) => r.ev === 'erro').length };
+    const sessTxt = benoitSess.total || benoitSess.sem || benoitSess.erro
+      ? ` · <b>${fmtN.format(benoitSess.total)} abertura${benoitSess.total === 1 ? '' : 's'} do Benoît</b>${benoitSess.sem ? ` (${fmtN.format(benoitSess.sem)} sem pergunta)` : ''}${benoitSess.erro ? ` · ${fmtN.format(benoitSess.erro)} erro${benoitSess.erro === 1 ? '' : 's'} (microfone/serviço)` : ''}`
+      : '';
+    $('benoitCount').innerHTML = st.total ? `${fmtN.format(st.total)} pergunta${st.total === 1 ? '' : 's'} · ${fmtN.format(st.voix || 0)} por voz · <b>${fmtN.format(st.refuse || 0)} fora de assunto</b>${sessTxt}${placeFilter ? ` · filtrado por <b>${esc(placeLabel())}</b>` : ''}` : (sessTxt ? sessTxt.replace(/^ · /, '').replace('<b>', '<b>').trim() : '');
     $('bkTotal').textContent = fmtN.format(st.total || 0);
     $('bkTotalSub').textContent = `no período · ${periodTxt}`;
     $('bkVoice').textContent = fmtN.format(st.voix || 0);
@@ -673,7 +678,10 @@
   function renderBenoitBody() {
     const rows = benoitRows.filter(placeMatch), body = $('benoitBody');
     if (!rows.length) {
-      body.innerHTML = `<section class="card"><p class="empty">${placeFilter ? `Nenhuma pergunta ao Benoît de ${esc(placeLabel())} no período. Limpe o filtro para ver todas.` : 'Nenhuma pergunta ao Benoît neste período. Quando alguém falar com ele no diorama, aparece aqui.'}</p></section>`;
+      const sessInfo = benoitSess.total || benoitSess.sem || benoitSess.erro
+        ? ` Foram ${fmtN.format(benoitSess.total)} abertura${benoitSess.total === 1 ? '' : 's'} da voz${benoitSess.sem ? `, ${fmtN.format(benoitSess.sem)} sem pergunta concluída` : ''}${benoitSess.erro ? ` e ${fmtN.format(benoitSess.erro)} erro${benoitSess.erro === 1 ? '' : 's'} (microfone recusado ou serviço indisponível, comum no navegador embutido do LinkedIn/Instagram)` : ''} — ninguém concluiu uma pergunta neste período.`
+        : '';
+      body.innerHTML = `<section class="card"><p class="empty">${placeFilter ? `Nenhuma pergunta ao Benoît de ${esc(placeLabel())} no período. Limpe o filtro para ver todas.` : `Nenhuma pergunta ao Benoît neste período. Quando alguém falar com ele no diorama, aparece aqui.${sessInfo}`}</p></section>`;
       return;
     }
     if (benoitTab === 'resumo') {
