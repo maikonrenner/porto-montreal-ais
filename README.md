@@ -95,6 +95,16 @@ Uma segunda maquete, separada do diorama da cidade, feita como estudo de caso: o
 - **Para editar**: os arquivos ficam em `public/viau/` (`index.html` e `src/`). Os textos estão em `src/content.js` (a página mostra francês e inglês).
 - Estudo independente, sem ligação com nenhuma empresa.
 
+## Le pré face à la croix du mont Royal (experimento encerrado, só no README)
+
+Cena separada que foi estudada aqui e **não fica publicada nem no repositório** — o arquivo foi removido a pedido e este registro é o que resta dela:
+
+- **O lugar**: um gramado do Parc Jeanne-Mance, ao pé do Mont Royal, olhando para a encosta leste e a cruz, na luz real de uma manhã de junho (sol calculado pela posição real para 21 de junho, pouco mais de uma hora após o nascer do sol; relevo do maciço com o cume de 233 m e a cruz de 31,4 m no ponto real). Tudo gerado em código, sem modelos nem texturas baixados.
+- **A interação** (referência: [Woolgathering](https://woolgathering.charlsyang.com)): puxar um pedaço de uma nuvem, arrastar e soltar — o pedaço **caía com gravidade, arrasto e vento, condensando durante a queda**, amassava ao pousar e **virava uma ovelha**, que pastava, olhava em volta e andava pelo gramado.
+- **Brincar com a ovelha**: segurar o dedo/mouse sobre ela a inflava em 1,3 s até virar nuvem e **estourar** (soltar antes, ela murchava); passar por cima atritando fazia **carinho** — ela parava, olhava para a câmera, soltava corações e um balido.
+- **Câmera e vento iguais aos do site de referência**: parallax de posição com olhar fixo (sem girar a vista), frentes de rajada atravessando a grama e as flores e balançando as folhas das copas, vento real de Montréal (Open-Meteo) com reserva estimada.
+- **Som sintetizado**: balido ao nascer e no carinho, sopro do inflar, estouro, atrito e rasgo da nuvem, com botão de mudo; botão de inclinação (giroscópio) para olhar em volta no celular.
+
 ## Modo apresentação e versão pública
 
 - **Modo apresentação**: o diorama abre numa tela limpa, com a maquete girando devagar, o relógio, um número de destaque e a linha do tempo. Com o horário do transporte disponível, o dia toca sozinho (2 min por dia) com o transporte em movimento e o número mostra quantos ônibus, metrôs e trens estão em serviço; sem ele, mostra o que está no mapa agora. **Explorar o mapa** abre os painéis de sempre; em **Camadas**, **Modo apresentação** volta para a abertura. Abrir com `#explorar` no fim do endereço pula a apresentação.
