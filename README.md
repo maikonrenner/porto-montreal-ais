@@ -95,9 +95,9 @@ Uma segunda maquete, separada do diorama da cidade, feita como estudo de caso: o
 - **Para editar**: os arquivos ficam em `public/viau/` (`index.html` e `src/`). Os textos estão em `src/content.js` (a página mostra francês e inglês).
 - Estudo independente, sem ligação com nenhuma empresa.
 
-## Le pré face à la croix du mont Royal (experimento encerrado, só no README)
+## Le pré face à la croix du mont Royal (experimento, não publicado)
 
-Cena separada que foi estudada aqui e **não fica publicada nem no repositório** — o arquivo foi removido a pedido e este registro é o que resta dela:
+Cena separada em estudo, com o **código em `public/prado/`** (não entra no build publicado — nada dela vai para o montreal-live.web.app):
 
 - **O lugar**: um gramado do Parc Jeanne-Mance, ao pé do Mont Royal, olhando para a encosta leste e a cruz, na luz real de uma manhã de junho (sol calculado pela posição real para 21 de junho, pouco mais de uma hora após o nascer do sol; relevo do maciço com o cume de 233 m e a cruz de 31,4 m no ponto real). Tudo gerado em código, sem modelos nem texturas baixados.
 - **A interação** (referência: [Woolgathering](https://woolgathering.charlsyang.com)): puxar um pedaço de uma nuvem, arrastar e soltar — o pedaço **caía com gravidade, arrasto e vento, condensando durante a queda**, amassava ao pousar e **virava uma ovelha**, que pastava, olhava em volta e andava pelo gramado.
